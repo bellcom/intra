@@ -857,3 +857,8 @@ if (file_exists($app_root . '/' . $site_path . '/os2web_logging.watchdog_setting
  * behaviour during the Drupal 11 upgrade.
  */
 $settings['enable_html5_validation'] = FALSE;
+
+// Indlæs installationsspecifikke indstillinger.
+if (is_file(__DIR__ . '/settings.local.php')) {
+  require __DIR__ . '/settings.local.php';
+}

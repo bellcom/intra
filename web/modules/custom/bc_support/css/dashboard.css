@@ -1,0 +1,507 @@
+/* Component-local support workspace embedded in the intranet theme. */
+.bc-support {
+  --bc-ink: #1F2A26;
+  --bc-muted: #3D4D3D;
+  --bc-border: #668066;
+  --bc-blue: #59B300;
+  --bc-bg: #f4f7f2;
+  box-sizing: border-box;
+  color: var(--bc-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  max-width: 1380px;
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0 auto 3rem;
+}
+.bc-support *, .bc-support *::before, .bc-support *::after { box-sizing: inherit; }
+.bc-support__heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+.bc-support__eyebrow { color: var(--bc-blue); font-size: .92rem; font-weight: 700; letter-spacing: .04em; margin: 0 0 .3rem; }
+.bc-support .bc-support__title { color: var(--bc-ink); font-size: clamp(1.9rem, 3vw, 2.4rem); font-weight: 750; line-height: 1.2; margin: 0; }
+.bc-support__subtitle { margin: .4rem 0 0; color: var(--bc-muted); }
+.bc-support__version { white-space: nowrap; background: #e9f0fb; border-radius: 999px; padding: .45rem .8rem; font-size: .9rem; font-weight: 650; color: #315b91; }
+.bc-support__navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .35rem;
+  border: 1px solid var(--bc-border);
+  background: #fff;
+  border-radius: 12px;
+  margin-bottom: 1.15rem;
+}
+.bc-support .bc-support__nav-item { display: inline-block; border-radius: 9px; padding: .7rem .85rem; text-decoration: none; color: var(--bc-muted); font-size: 1rem; font-weight: 650; }
+.bc-support .bc-support__nav-item.is-active { background: #e9f1ff; color: #214d8c; }
+.bc-support .bc-support__nav-item.is-disabled { opacity: .62; cursor: default; }
+.bc-support__main { display: grid; gap: 1.1rem; }
+.bc-support__welcome { padding: 1.25rem 1.5rem; border-radius: 13px; background: linear-gradient(115deg, #172e52, #285f9e); color: #fff; }
+.bc-support .bc-support__welcome h2 { color: #fff; font-size: 1.6rem; font-weight: 700; margin: 0 0 .35rem; }
+.bc-support__welcome p { color: #e6eeff; margin: 0; font-size: 1rem; }
+.bc-support__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; }
+.bc-support__metric { border: 1px solid var(--bc-border); background: #fff; border-radius: 12px; padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: .25rem; }
+.bc-support__metric-number { font-size: 2rem; font-weight: 760; line-height: 1.2; color: var(--bc-ink); }
+.bc-support__metric span { color: var(--bc-muted); font-size: 1rem; }
+.bc-support__workspace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.bc-support__panel { background: #fff; border: 1px solid var(--bc-border); border-radius: 13px; padding: 1.35rem; min-width: 0; }
+.bc-support .bc-support__panel h2 { font-size: 1.3rem; color: var(--bc-ink); font-weight: 720; margin: 0 0 1rem; }
+.bc-support__empty { color: var(--bc-muted); background: var(--bc-bg); padding: 1.6rem 1rem; border-radius: 9px; text-align: center; line-height: 1.5; }
+.bc-support__module { padding: .75rem 0; border-bottom: 1px solid var(--bc-border); }
+.bc-support__module:last-child { border: 0; padding-bottom: 0; }
+.bc-support__module strong { color: var(--bc-ink); font-size: 1.1rem; }
+.bc-support__module p { margin: .25rem 0 .55rem; font-size: 1rem; color: var(--bc-muted); }
+.bc-support__pending { display: inline-block; font-size: .85rem; background: #eff2f6; border-radius: 999px; padding: .22rem .6rem; color: #586a81; }
+@media (max-width: 900px) {
+  .bc-support__workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .bc-support__heading { align-items: flex-start; flex-direction: column; }
+  .bc-support__metrics { grid-template-columns: 1fr; }
+  .bc-support__navigation { flex-wrap: nowrap; overflow-x: auto; }
+  .bc-support .bc-support__nav-item { white-space: nowrap; }
+  .bc-support__welcome { padding: 1rem; }
+}
+
+/* Case detail: keep the intranet shell, improve the support workspace. */
+.bc-support-case-detail { padding-top: .4rem; }
+.bc-support .bc-support__back { display: inline-block; margin: .25rem 0 1.2rem; font-weight: 650; text-decoration: none; color: var(--bc-blue); }
+.bc-support-case-detail__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.bc-support .bc-support-case-detail__heading h1 { margin: 0; color: var(--bc-ink); font-size: clamp(1.6rem, 2.5vw, 2.2rem); line-height: 1.25; }
+.bc-support-case-detail__number { color: var(--bc-muted); font-weight: 600; margin: .3rem 0 1.25rem; }
+.bc-support-case-detail__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1.25rem; }
+.bc-support-case-detail__fact { border: 1px solid var(--bc-border); background: #fff; border-radius: 10px; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .3rem; }
+.bc-support-case-detail__fact span { color: var(--bc-muted); font-size: .9rem; }
+.bc-support-case-detail__fact strong { color: var(--bc-ink); overflow-wrap: anywhere; }
+.bc-support-case-detail__description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.bc-support-cases table { width: 100%; }
+.bc-support-cases table a { color: var(--bc-blue); font-weight: 650; }
+@media (max-width: 800px) {
+  .bc-support-case-detail__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .bc-support-case-detail__grid { grid-template-columns: 1fr; }
+}
+
+.bc-support-case-detail__messages { margin-top: 1.1rem; }
+.bc-support-case-detail__message { border-top: 1px solid var(--bc-border); padding: 1.1rem 0; }
+.bc-support-case-detail__message:first-of-type { border-top: 0; }
+.bc-support-case-detail__message-date { display: inline-block; color: var(--bc-muted); font-size: .9rem; margin-left: .65rem; }
+.bc-support-case-detail__message h3 { margin: .55rem 0; font-size: 1.02rem; color: var(--bc-ink); }
+
+
+/* Compact assigned-ticket preview on the BC Support home dashboard. */
+.bc-support__my-cases {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin-bottom: 1rem;
+}
+.bc-support__my-case {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+  padding: .8rem 1rem;
+  border: 1px solid #e0e9f4;
+  border-radius: 9px;
+  background: #f7faff;
+}
+.bc-support .bc-support__my-case-title {
+  color: #245997;
+  font-size: 1rem;
+  font-weight: 680;
+  text-decoration: none;
+  flex: 1 1 210px;
+}
+.bc-support .bc-support__my-case-title:hover {
+  text-decoration: underline;
+}
+.bc-support__my-case-meta {
+  color: #486786;
+  font-size: .88rem;
+  padding: .15rem .5rem;
+  border-radius: 6px;
+  background: #e8f0fa;
+}
+.bc-support .bc-support__all-cases-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9f1fc;
+  color: #24568f;
+  border: 1px solid #d5e3f6;
+  border-radius: 9px;
+  padding: .72rem 1.1rem;
+  font-size: .98rem;
+  font-weight: 700;
+  text-decoration: none;
+  margin-top: .2rem;
+  transition: background .15s ease;
+}
+.bc-support .bc-support__all-cases-link:hover,
+.bc-support .bc-support__all-cases-link:focus {
+  background: #dceafb;
+  color: #163f72;
+  text-decoration: none;
+}
+.bc-support__my-cases-empty { margin-bottom: .85rem; }
+
+
+/* Shared BC Support tabs stay within every support workspace page. */
+.bc-support .bc-support-top-nav-shell,
+.bc-support.bc-support-top-nav-shell {
+  max-width: none;
+  width: 100%;
+  margin: 0 0 1.2rem;
+  font-size: 16px;
+}
+.bc-support-top-nav-shell .bc-support__navigation { margin: 0; }
+.bc-support-with-sidebar > .bc-support-top-nav-shell {
+  grid-column: 1 / -1;
+}
+.bc-support-section {
+  max-width: 1380px;
+}
+.bc-support-section__header {
+  background: linear-gradient(115deg,#183459,#28609e);
+  color: #fff;
+  border-radius: 12px;
+  padding: 1.1rem 1.4rem;
+  margin-bottom: 1rem;
+}
+.bc-support .bc-support-section__header h1 {
+  font-size: 1.6rem;
+  color: #fff;
+  font-weight: 720;
+  margin: 0 0 .25rem;
+}
+.bc-support-section__header p {
+  margin: 0;
+  color: #e4edfa;
+}
+.bc-support-section__table {
+  border: 1px solid #dfe7f1;
+  background: #fff;
+  border-radius: 11px;
+  width: 100%;
+}
+.bc-support-section__table th {
+  background: #eaf1fa;
+  color: #315275;
+}
+.bc-support-section__table td,
+.bc-support-section__table th {
+  padding: .8rem 1rem;
+  font-size: 1rem;
+}
+.bc-support-section__table td a {
+  color: #245997;
+  font-weight: 650;
+}
+.bc-support-section__report {
+  margin: 0 0 1rem;
+  max-width: 800px;
+}
+.bc-support-section__report table { width: 100%; }
+@media (max-width: 650px) {
+  .bc-support-section { overflow-x: auto; }
+  .bc-support .bc-support-top-nav-shell { margin-bottom: 1rem; }
+}
+
+
+/* Overview: full-width assigned case list, with work areas underneath. */
+.bc-support.bc-support-dashboard .bc-support__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.bc-support.bc-support-dashboard .bc-support__workspace > .bc-support__panel {
+  min-width: 0;
+  width: 100%;
+}
+.bc-support.bc-support-dashboard .bc-support__my-cases {
+  gap: .55rem;
+}
+.bc-support.bc-support-dashboard .bc-support__my-case {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) max-content;
+  align-items: center;
+  justify-content: stretch;
+  gap: .6rem 1rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border: 1px solid #e0e9f4;
+  border-left: 4px solid #c3ceda;
+  border-radius: 9px;
+  background: #f7faff;
+}
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: #3b9673; }
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: #3970bb; }
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #e8b44b; }
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--on_hold) { border-left-color: #8794a5; }
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--resolved),
+.bc-support.bc-support-dashboard .bc-support__my-case:has(.bc-support-case-ref--closed) { border-left-color: #64748b; }
+.bc-support.bc-support-dashboard a.bc-support__my-case-ref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  padding: .35rem .5rem;
+  border-radius: 7px;
+  border: 1px solid #d5e0ec;
+  color: #284967;
+  background: #edf2f7;
+  font-size: .88rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.bc-support.bc-support-dashboard a.bc-support__my-case-ref:hover,
+.bc-support.bc-support-dashboard a.bc-support__my-case-ref:focus-visible { text-decoration: underline; }
+.bc-support.bc-support-dashboard .bc-support__my-case-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: none;
+}
+.bc-support.bc-support-dashboard .bc-support__my-case-meta {
+  flex: none;
+  white-space: nowrap;
+  font-size: .82rem;
+  border: 1px solid #d5e0ec;
+}
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--open {
+  background: #e6f5ee; color: #206646; border-color: #9bd5b6;
+}
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--in_progress {
+  background: #e6effc; color: #20558e; border-color: #a4c4ef;
+}
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--waiting {
+  background: #fff3da; color: #815516; border-color: #e9c981;
+}
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--on_hold {
+  background: #eef0f4; color: #505d6e; border-color: #bbc5d2;
+}
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--resolved,
+.bc-support.bc-support-dashboard :is(.bc-support__my-case-ref, .bc-support__my-case-meta).bc-support-case-ref--closed {
+  background: #e9edf2; color: #4a5969; border-color: #bbc6d3;
+}
+.bc-support.bc-support-dashboard .bc-support__modules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem;
+}
+.bc-support.bc-support-dashboard .bc-support__module {
+  padding: .9rem 1rem;
+  border: 1px solid #e0e9f4;
+  border-radius: 9px;
+  background: #f7faff;
+}
+.bc-support.bc-support-dashboard .bc-support__module p { margin-bottom: 0; }
+@media (max-width: 850px) {
+  .bc-support.bc-support-dashboard .bc-support__modules { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .bc-support.bc-support-dashboard .bc-support__my-case {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .bc-support.bc-support-dashboard .bc-support__my-case-ref { grid-column: 1; }
+  .bc-support.bc-support-dashboard .bc-support__my-case-title { grid-column: 1 / -1; grid-row: 2; }
+  .bc-support.bc-support-dashboard .bc-support__my-case-meta { grid-column: 2; grid-row: 1; }
+}
+
+/*
+ * BC Support brand palette.
+ * Black carries the surface, light green marks the primary action,
+ * dark green is hover, gray is neutral, red is what needs attention.
+ */
+.bc-support {
+  --bc-brand-black: #080B0A;
+  --bc-brand-ink: #1F2A26;
+  --bc-brand-green: #80FF00;
+  --bc-brand-green-dark: #59B300;
+  --bc-brand-gray: #668066;
+  --bc-brand-gray-dark: #3D4D3D;
+  --bc-brand-red: #FF2900;
+  --bc-brand-red-dark: #CC2100;
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a:hover,
+.bc-support a:focus-visible {
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--bc-brand-green-dark);
+  outline-offset: 2px;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) {
+  background: var(--bc-brand-black);
+  color: #fff;
+  border-bottom: 4px solid var(--bc-brand-green);
+  box-shadow: none;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) :is(h1, h2, .bc-support__title, p, span, .bc-support-ticket-meta, .bc-support__subtitle) {
+  color: #fff;
+}
+
+.bc-support :is(.bc-support-ticket-header, .bc-support-standard-header, .bc-support-customer-header) .bc-support__eyebrow,
+.bc-support .bc-support__welcome .bc-support__eyebrow {
+  color: var(--bc-brand-green);
+}
+
+.bc-support .bc-support__nav-item {
+  color: var(--bc-brand-gray-dark);
+}
+
+.bc-support .bc-support__nav-item.is-active,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
+  background: var(--bc-brand-ink);
+  color: var(--bc-brand-green);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+) {
+  background: var(--bc-brand-green);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+):hover {
+  background: var(--bc-brand-green-dark);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support .bc-support-side__start {
+  background: var(--bc-brand-ink);
+  border-color: var(--bc-brand-ink);
+  color: #fff;
+}
+
+.bc-support .bc-support-quick-form {
+  background: #fff;
+  border: 1px solid var(--bc-brand-green-dark);
+}
+
+.bc-support .bc-support-quick-form label,
+.bc-support .bc-support-quick-feedback {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support .bc-support-ticket-tab.is-active {
+  color: var(--bc-brand-ink);
+  box-shadow: inset 0 -3px 0 var(--bc-brand-green);
+}
+
+.bc-support .bc-support-queue-table th,
+.bc-support table th {
+  background: var(--bc-brand-ink);
+  color: #fff;
+  border-bottom: 3px solid var(--bc-brand-green);
+}
+
+.bc-support .bc-support-case-ref--open,
+.bc-support.bc-support-cases .bc-support-case-ref--open,
+.bc-support.bc-support-dashboard .bc-support-case-ref--open {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+}
+.bc-support .bc-support-case-ref--in_progress,
+.bc-support.bc-support-cases .bc-support-case-ref--in_progress,
+.bc-support.bc-support-dashboard .bc-support-case-ref--in_progress {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+  box-shadow: inset 3px 0 #80FF00;
+}
+.bc-support .bc-support-case-ref--waiting,
+.bc-support.bc-support-cases .bc-support-case-ref--waiting,
+.bc-support.bc-support-dashboard .bc-support-case-ref--waiting {
+  background: #fff4f1 !important;
+  color: #CC2100 !important;
+  border-color: #FF2900 !important;
+}
+.bc-support .bc-support-case-ref--on_hold,
+.bc-support.bc-support-cases .bc-support-case-ref--on_hold,
+.bc-support.bc-support-dashboard .bc-support-case-ref--on_hold {
+  background: #f4f6f4 !important;
+  color: #3D4D3D !important;
+  border-color: #668066 !important;
+}
+.bc-support :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-cases :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-dashboard :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed) {
+  background: #eef1ee !important;
+  color: #3D4D3D !important;
+  border-color: #3D4D3D !important;
+}
+
+.bc-support .bc-support-queue-status-open { box-shadow: inset 4px 0 #59B300; }
+.bc-support .bc-support-queue-status-in_progress { box-shadow: inset 4px 0 #80FF00; }
+.bc-support .bc-support-queue-status-waiting { box-shadow: inset 4px 0 #FF2900; }
+.bc-support .bc-support-queue-status-on_hold { box-shadow: inset 4px 0 #668066; }
+.bc-support :is(.bc-support-queue-status-resolved, .bc-support-queue-status-closed) { box-shadow: inset 4px 0 #3D4D3D; }
+
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: #59B300; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: #80FF00; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #FF2900; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--on_hold) { border-left-color: #668066; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--resolved),
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--closed) { border-left-color: #3D4D3D; }
+
+.bc-support .messages--error,
+.bc-support .form-item--error-message {
+  color: var(--bc-brand-red-dark);
+  border-color: var(--bc-brand-red);
+}
+
+.ui-dialog:has(.bc-support-note-modal) .ui-dialog-titlebar,
+.ui-dialog.bc-support-note-dialog .ui-dialog-titlebar {
+  background: #080B0A;
+  border-bottom: 4px solid #80FF00;
+}
+
+.bc-support-note-modal .form-actions input[type="submit"] {
+  background: #80FF00;
+  border-color: #59B300;
+  color: #080B0A;
+}
+
+.bc-support-customer-reply-form .form-actions input[type="submit"] {
+  background: #80FF00;
+  color: #080B0A;
+}

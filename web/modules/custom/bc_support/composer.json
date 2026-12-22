@@ -1,0 +1,10 @@
+{
+  "name": "bellcom/bc-support",
+  "description": "BC Support – Drupal 11 support platform for Bellcom",
+  "type": "drupal-module",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "drupal/core": "^11"
+  }
+}

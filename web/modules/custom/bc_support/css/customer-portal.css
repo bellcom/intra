@@ -1,0 +1,428 @@
+.bc-support-customer-portal .bc-support-customer-header { padding:1.2rem 1.5rem; border-radius:13px; margin-bottom:1rem; color:#fff; background:linear-gradient(115deg,#193b60,#2d639d); }
+.bc-support-customer-portal .bc-support-customer-header h1 { margin:0; color:#fff; font-size:clamp(1.5rem,3vw,2rem); }
+.bc-support-customer-portal .bc-support-customer-header p { color:#d5e7ff; margin:0 0 .4rem; }
+.bc-support-customer-portal .bc-support__navigation { margin-bottom:1rem; }
+.bc-support-customer-portal table:not(.bc-support-queue-table) { width:100%; border-collapse:collapse; }
+.bc-support-customer-portal table:not(.bc-support-queue-table) th { background:#e8f0fa; color:#254467; }
+.bc-support-customer-portal table:not(.bc-support-queue-table) :is(td,th) { text-align:left; padding:.75rem; border-bottom:1px solid #dfe6ef; }
+.bc-support-customer-portal .bc-support-customer-profile { max-width:790px; }
+.bc-support-customer-portal .form-item { margin-block:0 1rem; }
+.bc-support-customer-portal input[type="text"] { box-sizing:border-box; width:100%; padding:.75rem; border:1px solid #cad7e5; border-radius:8px; }
+.bc-support-customer-portal .form-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1rem; }
+.bc-support-customer-portal .form-actions :is(.button,input[type="submit"]) { padding:.7rem 1rem; border-radius:8px; }
+
+/* Customer ticket rows use exactly the staff queue's sizing, type and status
+   indicators. Legacy customer table styling must not override this component. */
+.bc-support-customer-portal.bc-support-cases .bc-support-queue-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: visible;
+}
+.bc-support-customer-portal.bc-support-cases .bc-support-queue-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.bc-support-customer-portal.bc-support-cases .bc-support-queue-table :is(th,td) {
+  font-family: var(--bc-shell-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+/*
+ * Customer workspace typography and tabs match the staff workspace.
+ * Keep the existing blue selected tab and the same status color palette.
+ */
+.bc-support.bc-support-customer-portal {
+  --bc-shell-font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --bc-shell-text: #1F2A26;
+  --bc-shell-muted: #3D4D3D;
+  --bc-shell-border: #668066;
+  --bc-shell-blue: #59B300;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto 2.5rem;
+  font-family: var(--bc-shell-font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--bc-shell-text);
+}
+.bc-support.bc-support-customer-portal :is(
+  p, a, span, strong, label, input, button, select, textarea, th, td
+) {
+  font-family: var(--bc-shell-font);
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-header h1 {
+  font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+  font-weight: 750;
+  line-height: 1.25;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-header p {
+  font-size: .92rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 6px;
+  margin: 0 0 16px;
+  border: 1px solid var(--bc-shell-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-navigation .bc-support__nav-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 9px 14px;
+  margin: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--bc-shell-muted);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-navigation .bc-support__nav-item.is-active {
+  background: #e9f1ff;
+  color: #214d8c;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-navigation .bc-support__nav-item:hover,
+.bc-support.bc-support-customer-portal .bc-support-customer-navigation .bc-support__nav-item:focus-visible {
+  background: #e9f1ff;
+  color: #214d8c;
+}
+.bc-support.bc-support-customer-portal .bc-support-queue-table {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.bc-support.bc-support-customer-portal .bc-support-queue-table th {
+  color: #284967;
+  background: #e8f0fa;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bc-support.bc-support-customer-portal .bc-support-queue-table td {
+  font-size: 15px;
+}
+.bc-support.bc-support-customer-portal .bc-support-queue-table td a {
+  font-size: inherit;
+}
+@media (max-width: 650px) {
+  .bc-support.bc-support-customer-portal .bc-support-customer-navigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+
+
+/* Customer ticket creation uses the same BC Support type scale and panels. */
+.bc-support.bc-support-customer-create {
+  width: 100%;
+  max-width: 1440px;
+}
+.bc-support.bc-support-customer-create > .form-item,
+.bc-support.bc-support-customer-create > .text-format-wrapper,
+.bc-support.bc-support-customer-create > .form-actions,
+.bc-support.bc-support-customer-create > .bc-support__subtitle {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 20px;
+}
+.bc-support.bc-support-customer-create > .form-item,
+.bc-support.bc-support-customer-create > .text-format-wrapper {
+  margin-bottom: 20px;
+}
+.bc-support.bc-support-customer-create .form-item label {
+  display: block;
+  margin-bottom: 7px;
+  color: #24364e;
+  font-size: 16px;
+  font-weight: 650;
+}
+.bc-support.bc-support-customer-create :is(input[type="text"], textarea, .ck.ck-editor) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  font-size: 16px;
+}
+.bc-support.bc-support-customer-create input[type="text"] {
+  min-height: 45px;
+  padding: 10px 12px;
+  border: 1px solid #cad7e5;
+  border-radius: 8px;
+  background: #fff;
+}
+.bc-support.bc-support-customer-create .ck-editor__editable {
+  min-height: 170px;
+}
+.bc-support.bc-support-customer-create > .form-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.bc-support.bc-support-customer-create .form-actions :is(.button, input[type="submit"]) {
+  width: auto;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* Match the staff support workspace width on list, detail, profile and
+   creation routes. Theme form widths must not constrain the customer shell. */
+.bc-support.bc-support-customer-portal,
+form.bc-support.bc-support-customer-create {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 1440px !important;
+  min-width: 0;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+.bc-support.bc-support-customer-portal > :is(
+  .bc-support-customer-header,
+  .bc-support-customer-navigation,
+  .bc-support-queue-scroll,
+  .bc-support__panel
+),
+form.bc-support.bc-support-customer-create > :is(
+  .bc-support-customer-header,
+  .bc-support-customer-navigation,
+  .form-item,
+  .text-format-wrapper,
+  .form-actions
+) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+
+/* Outgoing attachments stay under their corresponding visible support reply. */
+.bc-support-customer-portal .bc-support-message-attachments {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid #dfe6ef;
+  background: #f7faff;
+  border-radius: 0 0 8px 8px;
+  font: inherit;
+}
+.bc-support-customer-portal .bc-support-message-attachments > strong {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.bc-support-customer-portal .bc-support-message-attachment-list {
+  margin: 0;
+  padding-left: 20px;
+}
+.bc-support-customer-portal .bc-support-message-attachment-list a.bc-support-file-link {
+  color: #1F2A26;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * BC Support brand palette.
+ * Black carries the surface, light green marks the primary action,
+ * dark green is hover, gray is neutral, red is what needs attention.
+ */
+.bc-support {
+  --bc-brand-black: #080B0A;
+  --bc-brand-ink: #1F2A26;
+  --bc-brand-green: #80FF00;
+  --bc-brand-green-dark: #59B300;
+  --bc-brand-gray: #668066;
+  --bc-brand-gray-dark: #3D4D3D;
+  --bc-brand-red: #FF2900;
+  --bc-brand-red-dark: #CC2100;
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a:hover,
+.bc-support a:focus-visible {
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--bc-brand-green-dark);
+  outline-offset: 2px;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) {
+  background: var(--bc-brand-black);
+  color: #fff;
+  border-bottom: 4px solid var(--bc-brand-green);
+  box-shadow: none;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) :is(h1, h2, .bc-support__title, p, span, .bc-support-ticket-meta, .bc-support__subtitle) {
+  color: #fff;
+}
+
+.bc-support :is(.bc-support-ticket-header, .bc-support-standard-header, .bc-support-customer-header) .bc-support__eyebrow,
+.bc-support .bc-support__welcome .bc-support__eyebrow {
+  color: var(--bc-brand-green);
+}
+
+.bc-support .bc-support__nav-item {
+  color: var(--bc-brand-gray-dark);
+}
+
+.bc-support .bc-support__nav-item.is-active,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
+  background: var(--bc-brand-ink);
+  color: var(--bc-brand-green);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+) {
+  background: var(--bc-brand-green);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+):hover {
+  background: var(--bc-brand-green-dark);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support .bc-support-side__start {
+  background: var(--bc-brand-ink);
+  border-color: var(--bc-brand-ink);
+  color: #fff;
+}
+
+.bc-support .bc-support-quick-form {
+  background: #fff;
+  border: 1px solid var(--bc-brand-green-dark);
+}
+
+.bc-support .bc-support-quick-form label,
+.bc-support .bc-support-quick-feedback {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support .bc-support-ticket-tab.is-active {
+  color: var(--bc-brand-ink);
+  box-shadow: inset 0 -3px 0 var(--bc-brand-green);
+}
+
+.bc-support .bc-support-queue-table th,
+.bc-support table th {
+  background: var(--bc-brand-ink);
+  color: #fff;
+  border-bottom: 3px solid var(--bc-brand-green);
+}
+
+.bc-support .bc-support-case-ref--open,
+.bc-support.bc-support-cases .bc-support-case-ref--open,
+.bc-support.bc-support-dashboard .bc-support-case-ref--open {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+}
+.bc-support .bc-support-case-ref--in_progress,
+.bc-support.bc-support-cases .bc-support-case-ref--in_progress,
+.bc-support.bc-support-dashboard .bc-support-case-ref--in_progress {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+  box-shadow: inset 3px 0 #80FF00;
+}
+.bc-support .bc-support-case-ref--waiting,
+.bc-support.bc-support-cases .bc-support-case-ref--waiting,
+.bc-support.bc-support-dashboard .bc-support-case-ref--waiting {
+  background: #fff4f1 !important;
+  color: #CC2100 !important;
+  border-color: #FF2900 !important;
+}
+.bc-support .bc-support-case-ref--on_hold,
+.bc-support.bc-support-cases .bc-support-case-ref--on_hold,
+.bc-support.bc-support-dashboard .bc-support-case-ref--on_hold {
+  background: #f4f6f4 !important;
+  color: #3D4D3D !important;
+  border-color: #668066 !important;
+}
+.bc-support :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-cases :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-dashboard :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed) {
+  background: #eef1ee !important;
+  color: #3D4D3D !important;
+  border-color: #3D4D3D !important;
+}
+
+.bc-support .bc-support-queue-status-open { box-shadow: inset 4px 0 #59B300; }
+.bc-support .bc-support-queue-status-in_progress { box-shadow: inset 4px 0 #80FF00; }
+.bc-support .bc-support-queue-status-waiting { box-shadow: inset 4px 0 #FF2900; }
+.bc-support .bc-support-queue-status-on_hold { box-shadow: inset 4px 0 #668066; }
+.bc-support :is(.bc-support-queue-status-resolved, .bc-support-queue-status-closed) { box-shadow: inset 4px 0 #3D4D3D; }
+
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: #59B300; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: #80FF00; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #FF2900; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--on_hold) { border-left-color: #668066; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--resolved),
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--closed) { border-left-color: #3D4D3D; }
+
+.bc-support .messages--error,
+.bc-support .form-item--error-message {
+  color: var(--bc-brand-red-dark);
+  border-color: var(--bc-brand-red);
+}
+
+.ui-dialog:has(.bc-support-note-modal) .ui-dialog-titlebar,
+.ui-dialog.bc-support-note-dialog .ui-dialog-titlebar {
+  background: #080B0A;
+  border-bottom: 4px solid #80FF00;
+}
+
+.bc-support-note-modal .form-actions input[type="submit"] {
+  background: #80FF00;
+  border-color: #59B300;
+  color: #080B0A;
+}
+
+.bc-support-customer-reply-form .form-actions input[type="submit"] {
+  background: #80FF00;
+  color: #080B0A;
+}

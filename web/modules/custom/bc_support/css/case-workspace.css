@@ -1,0 +1,934 @@
+/* Internal BC Support ticket workspace. */
+.bc-support .bc-support-ticket-header { margin-bottom: 1rem; }
+.bc-support .bc-support-ticket-header h1 { margin: .25rem 0; color: var(--bc-ink); font-size: clamp(1.5rem, 2.5vw, 2.2rem); font-weight: 750; }
+.bc-support-ticket-meta { color: var(--bc-muted); display:flex; gap:1rem; flex-wrap:wrap; font-size:.95rem; }
+.bc-support-ticket-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin:1rem 0; }
+.bc-support-ticket-actions .button { border:1px solid #cbd6df; border-radius:8px; background:#fff; padding:.65rem 1rem; font-weight:650; text-decoration:none; color:#213d60; }
+.bc-support-ticket-actions .button:hover { background:#ebf3ff; }
+.bc-support .bc-support-quick-form { display:grid; grid-template-columns:repeat(5,minmax(125px,1fr)); align-items:end; gap:.75rem; background:#a6ca80; border:1px solid #91b46c; padding:1rem; border-radius:12px; }
+.bc-support .bc-support-quick-form .form-item { margin:0; min-width:0; }
+.bc-support .bc-support-quick-form label { display:block; margin-bottom:.25rem; font-size:.85rem; font-weight:750; color:#224224; }
+.bc-support .bc-support-quick-form select { color:#18341e; background:#fff; width:100%; max-width:100%; border:1px solid #729955; border-radius:7px; padding:.55rem; }
+.bc-support .bc-support-quick-actions { grid-column:1/-1; display:flex; gap:.65rem; flex-wrap:wrap; margin:0; }
+.bc-support .bc-support-quick-form .form-actions { margin:0; }
+.bc-support .bc-support-quick-feedback { grid-column:1/-1; min-height:1.3rem; font-weight:650; color:#244922; }
+.bc-support-ticket-tabs { display:flex; flex-wrap:wrap; gap:.25rem; margin-top:1rem; border-bottom:2px solid #dce5ef; }
+.bc-support .bc-support-ticket-tab { display:block; padding:.75rem 1.1rem; text-decoration:none; font-weight:650; border:1px solid #dce5ef; border-bottom:0; background:#eef2f7; border-radius:9px 9px 0 0; color:#334c68; }
+.bc-support .bc-support-ticket-tab.is-active { background:#fff; color:#234f87; }
+.bc-support-ticket-pane { border:1px solid #dce5ef; border-top:0; padding:1.25rem; background:#fff; border-radius:0 0 12px 12px; }
+.bc-support-ticket-pane .bc-support__panel { margin:0 0 1rem; }
+.bc-support-ticket-entry { border-bottom:1px solid #e3e7ed; padding:.85rem 0; }
+.bc-support-ticket-entry:last-child { border-bottom:0; }
+.bc-support-ticket-entry strong { display:block; }
+.bc-support-ticket-entry p { margin:.3rem 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.bc-support-ticket-entry small { color:#67768a; }
+.bc-support-ticket-audit { width:100%; display:block; overflow-x:auto; }
+.bc-support-ticket-audit table { width:100%; }
+.bc-support-ticket-audit pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+@media(max-width:1050px){.bc-support .bc-support-quick-form {grid-template-columns:repeat(3,minmax(130px,1fr));}}
+@media(max-width:650px){.bc-support .bc-support-quick-form {grid-template-columns:1fr 1fr;}.bc-support-ticket-pane{padding:.75rem;}}
+@media(max-width:430px){.bc-support .bc-support-quick-form {grid-template-columns:1fr;}}
+
+
+/* Dashboard-consistent visual refresh: blue header, pale workspace,
+   discreet green quick-edit accent, white cards and compact controls. */
+.bc-support.bc-support-internal-ticket {
+  --bc-work-blue: #1F2A26;
+  --bc-work-blue-2: #59B300;
+  --bc-work-border: #668066;
+  width: 100%;
+  max-width: 1380px;
+  margin-inline: auto;
+  padding: 0 0 3rem;
+}
+.bc-support-internal-ticket .bc-support__back {
+  display: inline-flex;
+  margin: .5rem 0 1.2rem;
+  align-items: center;
+  color: #245aa5;
+}
+.bc-support-internal-ticket .bc-support-ticket-header {
+  border-radius: 14px;
+  padding: 1.15rem 1.5rem;
+  background: linear-gradient(112deg,#193457,#2a609f);
+  color: #fff;
+  margin: 0 0 .9rem;
+  box-shadow: 0 4px 14px rgba(31,62,106,.08);
+}
+.bc-support-internal-ticket .bc-support-ticket-header .bc-support__eyebrow {
+  color: #c0dafa;
+  text-transform: uppercase;
+  font-weight: 720;
+  letter-spacing: .07em;
+  font-size: .75rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-header h1 {
+  color: #fff;
+  font-weight: 760;
+  font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+  line-height: 1.2;
+  margin: .2rem 0 .4rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-meta {
+  font-size: .84rem;
+  color: #e2eafa;
+  line-height: 1.5;
+}
+.bc-support-internal-ticket .bc-support-ticket-actions {
+  margin: 0 0 .9rem;
+  padding: .7rem .85rem;
+  background: #fff;
+  border: 1px solid var(--bc-work-border);
+  border-radius: 13px;
+  gap: .6rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-actions .button {
+  margin: 0;
+  padding: .48rem .8rem;
+  font-size: .88rem;
+  line-height: 1.35;
+  border-radius: 8px;
+  color: #214f87;
+  background: #eef4ff;
+  border: 1px solid #dce8f7;
+  box-shadow: none;
+  white-space: normal;
+}
+.bc-support-internal-ticket .bc-support-ticket-actions .button:hover { background: #deebff; }
+.bc-support-internal-ticket #bc-support-quick-wrapper {
+  background: #fff;
+  border: 1px solid var(--bc-work-border);
+  border-left: 5px solid #7db165;
+  border-radius: 13px;
+  padding: .85rem 1rem;
+  margin-bottom: 1rem;
+}
+.bc-support-internal-ticket .bc-support-quick-form {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:end;
+  gap:.65rem .75rem;
+  margin:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+}
+.bc-support-internal-ticket .bc-support-quick-form .form-item { margin: 0; }
+.bc-support-internal-ticket .bc-support-quick-form label {
+  color: #617188;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: .78rem;
+  margin: 0 0 .22rem;
+}
+.bc-support-internal-ticket .bc-support-quick-form select {
+  height: 40px;
+  min-height: 40px;
+  padding: .35rem .65rem;
+  background: #f9fbfd;
+  color: #20334a;
+  border: 1px solid #d1deeb;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: .88rem;
+}
+.bc-support-internal-ticket .bc-support-quick-form select:focus {
+  border-color: #306ab1;
+  outline: 2px solid #d0e3ff;
+}
+.bc-support-internal-ticket .bc-support-quick-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  display:flex;
+  gap:.4rem;
+  padding-top:.25rem;
+}
+.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"] {
+  border: 1px solid #d9e6f6;
+  border-radius: 8px;
+  background: #edf4ff;
+  color: #24558c;
+  min-height: 37px;
+  padding: .42rem .9rem;
+  font-size: .84rem;
+  font-weight: 680;
+  margin: 0;
+}
+.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"]:first-child {
+  background: #295d9d;
+  color: #fff;
+  border-color: #295d9d;
+}
+.bc-support-internal-ticket .bc-support-quick-feedback {
+  grid-column: 1 / -1;
+  min-height: 0;
+  font-size: .82rem;
+  padding: 0;
+  color: #28623a;
+}
+.bc-support-internal-ticket .bc-support-ticket-tabs {
+  margin: 0;
+  padding: .3rem .3rem 0;
+  border: 1px solid var(--bc-work-border);
+  border-bottom: 0;
+  background: #fff;
+  border-radius: 12px 12px 0 0;
+  gap: .25rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-tab {
+  padding: .6rem .85rem;
+  font-size: .86rem;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: #61748c;
+}
+.bc-support-internal-ticket .bc-support-ticket-tab.is-active {
+  color: #27599a;
+  background: #e8f0ff;
+  box-shadow: inset 0 -2px 0 #3972b5;
+}
+.bc-support-internal-ticket .bc-support-ticket-pane {
+  border: 1px solid var(--bc-work-border);
+  border-radius: 0 0 13px 13px;
+  background: #fff;
+  padding: 1.3rem 1.4rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-pane > h2,
+.bc-support-internal-ticket .bc-support-ticket-pane > .form-wrapper > h2 {
+  color: #1d3453;
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+.bc-support-internal-ticket .bc-support-ticket-entry {
+  background: #f6f9fc;
+  border: 1px solid #e4ebf4;
+  border-radius: 10px;
+  margin: .5rem 0;
+  padding: .85rem 1rem;
+}
+.bc-support-internal-ticket .bc-support-ticket-entry p { margin: .5rem 0 0; }
+.bc-support-internal-ticket .bc-support-ticket-pane textarea {
+  border-radius: 9px;
+  border: 1px solid #d1deeb;
+  width: 100%;
+}
+.bc-support-internal-ticket .bc-support-ticket-pane input[type="submit"] {
+  border-radius: 8px;
+  padding: .6rem 1rem;
+}
+.bc-support-internal-ticket .bc-support-upload-help {
+  color: #5d7189;
+  font-size: .83rem;
+  margin-top: -.2rem;
+}
+@media (max-width: 1050px) {
+  .bc-support-internal-ticket .bc-support-quick-form { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 680px) {
+  .bc-support-internal-ticket .bc-support-ticket-header { padding: 1rem; }
+  .bc-support-internal-ticket .bc-support-quick-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bc-support-internal-ticket .bc-support-ticket-pane { padding: .9rem; }
+  .bc-support-internal-ticket #bc-support-quick-wrapper { padding: .75rem; }
+}
+@media (max-width: 430px) {
+  .bc-support-internal-ticket .bc-support-quick-form { grid-template-columns: 1fr; }
+}
+
+
+/* Compact internal note previews above the quick-edit panel. */
+.bc-support-internal-ticket .bc-support-ticket-notes {
+  margin: 0 0 .9rem;
+  padding: .85rem 1rem;
+  background: #fff;
+  border: 1px solid #dfe7f1;
+  border-radius: 13px;
+}
+.bc-support-internal-ticket .bc-support-ticket-notes > h2 {
+  margin: 0 0 .7rem;
+  font-size: 1rem;
+  font-weight: 720;
+  color: #234b80;
+}
+.bc-support-internal-ticket .bc-support-ticket-notes__empty {
+  margin: .25rem 0 .7rem;
+  font-size: .85rem;
+  color: #6a788a;
+}
+.bc-support-internal-ticket .bc-support-ticket-note {
+  background: #f6f9fd;
+  border: 1px solid #e1e9f4;
+  border-radius: 8px;
+  margin: .35rem 0;
+  overflow: hidden;
+}
+.bc-support-internal-ticket .bc-support-ticket-note__summary {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  padding: .62rem .8rem;
+  cursor: pointer;
+}
+.bc-support-internal-ticket .bc-support-ticket-note__summary:hover { background: #edf3fb; }
+.bc-support-internal-ticket .bc-support-ticket-note__meta {
+  font-size: .77rem;
+  font-weight: 700;
+  color: #24538b;
+  flex: 0 0 auto;
+}
+.bc-support-internal-ticket .bc-support-ticket-note__teaser {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: .85rem;
+  color: #41546b;
+  overflow-wrap: anywhere;
+}
+.bc-support-internal-ticket .bc-support-ticket-note__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: .8rem 1rem;
+  border-top: 1px solid #dfe8f3;
+  color: #233750;
+}
+.bc-support-internal-ticket .bc-support-ticket-note-editor {
+  margin: .65rem 0 .05rem;
+  padding: .65rem .8rem;
+  border: 1px dashed #cbd9eb;
+  border-radius: 8px;
+}
+.bc-support-internal-ticket .bc-support-ticket-note-editor > summary {
+  color: #245a99;
+  font-size: .88rem;
+  font-weight: 690;
+  cursor: pointer;
+}
+.bc-support-internal-ticket .bc-support-ticket-note-editor form { margin-top: .65rem; }
+.bc-support-internal-ticket .bc-support-customer-history__table { width: 100%; }
+@media (max-width: 650px) {
+  .bc-support-internal-ticket .bc-support-ticket-note__summary {
+    flex-direction: column;
+    gap: .18rem;
+  }
+}
+
+
+/* Ticket workspace sidebar: compact intranet-style quick filters. */
+.bc-support.bc-support-with-sidebar {
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
+  max-width: 1500px;
+}
+.bc-support-with-sidebar__content { min-width: 0; }
+.bc-support-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  font-size: .86rem;
+  position: sticky;
+  top: 1rem;
+}
+.bc-support-side__start {
+  display: block;
+  background: #e8f0fd;
+  border: 1px solid #d5e5fb;
+  color: #23558f;
+  border-radius: 10px;
+  padding: .7rem .85rem;
+  text-decoration: none;
+  font-weight: 750;
+}
+.bc-support-side__panel {
+  background: #fff;
+  border: 1px solid #dfe7f1;
+  border-radius: 12px;
+  padding: .75rem;
+  min-width: 0;
+}
+.bc-support-side__panel > h2 {
+  margin: 0 0 .45rem;
+  padding: .12rem .25rem .4rem;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  font-weight: 760;
+  color: #59718c;
+  border-bottom: 1px solid #e8eef6;
+}
+.bc-support-side__filter {
+  display: flex;
+  align-items: center;
+  margin: .1rem 0;
+  padding: .43rem .62rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #315779;
+  font-size: .87rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.bc-support-side__filter:hover, .bc-support-side__filter.is-active {
+  background: #e7f0ff;
+  color: #174e90;
+  font-weight: 720;
+}
+.bc-support-side__fact {
+  display:flex;
+  flex-direction:column;
+  gap:.07rem;
+  padding:.48rem .3rem;
+  border-bottom:1px solid #edf1f7;
+  overflow-wrap:anywhere;
+}
+.bc-support-side__fact:last-child { border-bottom:0; }
+.bc-support-side__fact span { color:#718095; font-size:.73rem; }
+.bc-support-side__fact strong { color:#263950; font-size:.85rem; font-weight:650; }
+.bc-support-side__settings {
+  display: block;
+  font-size: .78rem;
+  margin-top: .5rem;
+  padding: .4rem .5rem;
+  color:#245aa5;
+}
+.bc-support-side__empty { font-size:.8rem; color:#7b8998; padding:.3rem; }
+.bc-support-cases .bc-support-cases__add {
+  display: inline-flex;
+  width: auto;
+  padding: .55rem 1rem;
+  margin: 0 0 .8rem;
+  border-radius: 9px;
+  text-decoration: none;
+  background: #285d9d;
+  color: #fff;
+  font-size: .87rem;
+  font-weight: 700;
+}
+.bc-support-with-sidebar__content > h2 { margin: 0 0 1rem; }
+.bc-support-cases .bc-support-with-sidebar__content table {
+  width: 100%;
+  border: 1px solid #dde7f3;
+  background: #fff;
+  border-radius: 10px;
+}
+.bc-support-cases .bc-support-with-sidebar__content table th {
+  background: #eaf1fa;
+  color: #304d71;
+  border-bottom: 1px solid #dbe5f1;
+  font-size: .82rem;
+}
+.bc-support-cases .bc-support-with-sidebar__content table td { font-size: .86rem; }
+@media (max-width: 900px) {
+  .bc-support.bc-support-with-sidebar {
+    grid-template-columns: 1fr;
+    row-gap: 1rem;
+  }
+  .bc-support-side {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bc-support-side__start { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .bc-support-side { grid-template-columns: 1fr; }
+  .bc-support-with-sidebar__content { overflow-x: auto; }
+}
+
+
+/* Larger readable ticket list and sidebar typography. */
+.bc-support.bc-support-cases {
+  max-width: 1540px;
+  margin: 0 auto;
+  font-size: 1rem;
+}
+.bc-support.bc-support-with-sidebar {
+  grid-template-columns: minmax(238px, 280px) minmax(0, 1fr);
+  column-gap: 1.15rem;
+}
+.bc-support-side { font-size: .99rem; }
+.bc-support-side__start,
+.bc-support-side__filter,
+.bc-support-side__create { font-size: .96rem; }
+.bc-support-side__panel { padding: .9rem; }
+.bc-support-side__panel > h2 { font-size: .86rem; }
+.bc-support-side__fact span { font-size: .84rem; }
+.bc-support-side__fact strong { font-size: .96rem; }
+.bc-support-side__empty, .bc-support-side__settings { font-size: .9rem; }
+.bc-support-side__create {
+  display: block;
+  background: #275b98;
+  border: 1px solid #275b98;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 9px;
+  padding: .75rem .85rem;
+  font-weight: 720;
+}
+.bc-support-side__create:hover { color: #fff; background: #194879; }
+.bc-support-cases .bc-support-with-sidebar__content table th,
+.bc-support-cases .bc-support-with-sidebar__content table td {
+  font-size: .98rem;
+  line-height: 1.5;
+  padding: .78rem;
+}
+.bc-support-cases .bc-support-with-sidebar__content > h2 { font-size: 1.45rem; }
+.bc-support-group-admin {
+  max-width: 1100px;
+  font-size: 1rem;
+}
+.bc-support-group-admin .bc-support-admin-intro,
+.bc-support-group-admin .bc-support-admin-card {
+  background: #fff;
+  border: 1px solid #dde7f1;
+  border-radius: 13px;
+  padding: 1.1rem 1.25rem;
+  margin: 0 0 1.1rem;
+}
+.bc-support-group-admin .bc-support-admin-intro {
+  background: #edf4ff;
+  border-color: #d7e5f7;
+}
+.bc-support-group-admin .bc-support-admin-intro h2,
+.bc-support-group-admin .bc-support-admin-card h3 {
+  color: #1e4678;
+  font-size: 1.26rem;
+  margin: 0 0 .65rem;
+}
+.bc-support-group-admin .bc-support-admin-card table {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.bc-support-group-admin .bc-support-admin-card table th {
+  background: #eef4fa;
+  color: #335477;
+}
+.bc-support-group-admin .bc-support-admin-card table td,
+.bc-support-group-admin .bc-support-admin-card table th {
+  padding: .68rem;
+  font-size: .98rem;
+}
+.bc-support-group-admin .bc-support-admin-card input[type="text"],
+.bc-support-group-admin .bc-support-admin-card select {
+  max-width: 100%;
+  border-radius: 8px;
+  padding: .65rem;
+  min-height: 43px;
+  font-size: 1rem;
+}
+.bc-support-group-admin .bc-support-admin-rule-builder {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(165px, 1fr) minmax(180px, 1.5fr);
+  gap: .75rem;
+  align-items: start;
+}
+.bc-support-group-admin .bc-support-admin-rule-builder .form-item { margin: 0; }
+.bc-support-group-admin .form-actions input[type="submit"] {
+  border-radius: 9px;
+  background: #285d9d;
+  color: #fff;
+  padding: .68rem 1.25rem;
+}
+@media (max-width: 900px) {
+  .bc-support.bc-support-with-sidebar { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .bc-support-group-admin .bc-support-admin-rule-builder { grid-template-columns: 1fr; }
+}
+
+
+/*
+ * BC Support layout hardening (2026-12).
+ * Keep all rules inside the support component: never modify the host theme.
+ * Important: Drupal admin themes often impose minimum widths on form selects,
+ * table cells and form item wrappers. Constrain those inside the ticket.
+ */
+.bc-support.bc-support-internal-ticket,
+.bc-support.bc-support-cases {
+  --bc-ticket-font: 1rem;
+  --bc-ticket-small: .9rem;
+  --bc-ticket-border: #dde6f0;
+  --bc-ticket-light: #f5f8fc;
+  font-size: var(--bc-ticket-font);
+  line-height: 1.55;
+}
+.bc-support.bc-support-with-sidebar {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(218px, 260px) minmax(0, 1fr);
+  gap: 1.1rem;
+}
+.bc-support.bc-support-with-sidebar > .bc-support-with-sidebar__content,
+.bc-support.bc-support-with-sidebar > .bc-support-side {
+  min-width: 0;
+  max-width: 100%;
+}
+.bc-support.bc-support-with-sidebar .bc-support-with-sidebar__content > *,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-header,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-notes {
+  min-width: 0;
+  max-width: 100%;
+}
+.bc-support.bc-support-internal-ticket .bc-support-with-sidebar__content {
+  container: bc-ticket-content / inline-size;
+}
+.bc-support.bc-support-internal-ticket #bc-support-quick-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form > .form-item,
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form > .js-form-item,
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form > .form-wrapper {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form .form-item label {
+  font-size: var(--bc-ticket-small);
+  line-height: 1.35;
+  font-weight: 650;
+  color: #435b79;
+  margin-bottom: .35rem;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form select {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  padding: .6rem 1.8rem .6rem .65rem;
+  font-size: .96rem;
+  line-height: 1.3;
+  color: #20334a;
+  border: 1px solid #cbd9ea;
+  background-color: #fff;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form .bc-support-quick-actions,
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form .bc-support-quick-feedback {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.bc-support.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"],
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button {
+  font-size: .96rem;
+  min-height: 42px;
+  padding: .6rem .95rem;
+  line-height: 1.4;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-tab {
+  font-size: .97rem;
+  padding: .72rem .95rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane p,
+.bc-support.bc-support-internal-ticket .bc-support-case-detail__description,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-entry {
+  font-size: 1rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-notes > h2 {
+  font-size: 1.13rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-note__meta,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-note__teaser,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-note-editor > summary {
+  font-size: .95rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-header .bc-support__eyebrow {
+  font-size: .84rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-meta {
+  font-size: .95rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane input,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane select,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 1rem;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane textarea {
+  min-width: 0;
+}
+.bc-support.bc-support-internal-ticket table,
+.bc-support.bc-support-cases table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.bc-support.bc-support-internal-ticket table th,
+.bc-support.bc-support-internal-ticket table td,
+.bc-support.bc-support-cases table th,
+.bc-support.bc-support-cases table td {
+  font-size: .96rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-audit {
+  display: table;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane {
+  overflow-x: auto;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-audit pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__filter,
+.bc-support.bc-support-with-sidebar .bc-support-side__create,
+.bc-support.bc-support-with-sidebar .bc-support-side__start {
+  font-size: .98rem;
+  line-height: 1.5;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__fact span {
+  font-size: .87rem;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__fact strong {
+  font-size: 1rem;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__panel > h2 {
+  font-size: .95rem;
+}
+
+/* Adapt to the width of the actual ticket content, not the browser viewport. */
+@container bc-ticket-content (max-width: 920px) {
+  form.bc-support-quick-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container bc-ticket-content (max-width: 570px) {
+  form.bc-support-quick-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container bc-ticket-content (max-width: 370px) {
+  form.bc-support-quick-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .bc-support.bc-support-with-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-support.bc-support-with-sidebar .bc-support-with-sidebar__content {
+    width: 100%;
+  }
+}
+
+/*
+ * BC Support brand palette.
+ * Black carries the surface, light green marks the primary action,
+ * dark green is hover, gray is neutral, red is what needs attention.
+ */
+.bc-support {
+  --bc-brand-black: #080B0A;
+  --bc-brand-ink: #1F2A26;
+  --bc-brand-green: #80FF00;
+  --bc-brand-green-dark: #59B300;
+  --bc-brand-gray: #668066;
+  --bc-brand-gray-dark: #3D4D3D;
+  --bc-brand-red: #FF2900;
+  --bc-brand-red-dark: #CC2100;
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a:hover,
+.bc-support a:focus-visible {
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--bc-brand-green-dark);
+  outline-offset: 2px;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) {
+  background: var(--bc-brand-black);
+  color: #fff;
+  border-bottom: 4px solid var(--bc-brand-green);
+  box-shadow: none;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) :is(h1, h2, .bc-support__title, p, span, .bc-support-ticket-meta, .bc-support__subtitle) {
+  color: #fff;
+}
+
+.bc-support :is(.bc-support-ticket-header, .bc-support-standard-header, .bc-support-customer-header) .bc-support__eyebrow,
+.bc-support .bc-support__welcome .bc-support__eyebrow {
+  color: var(--bc-brand-green);
+}
+
+.bc-support .bc-support__nav-item {
+  color: var(--bc-brand-gray-dark);
+}
+
+.bc-support .bc-support__nav-item.is-active,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
+  background: var(--bc-brand-ink);
+  color: var(--bc-brand-green);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+) {
+  background: var(--bc-brand-green);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+):hover {
+  background: var(--bc-brand-green-dark);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support .bc-support-side__start {
+  background: var(--bc-brand-ink);
+  border-color: var(--bc-brand-ink);
+  color: #fff;
+}
+
+.bc-support .bc-support-quick-form {
+  background: #fff;
+  border: 1px solid var(--bc-brand-green-dark);
+}
+
+.bc-support .bc-support-quick-form label,
+.bc-support .bc-support-quick-feedback {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support .bc-support-ticket-tab.is-active {
+  color: var(--bc-brand-ink);
+  box-shadow: inset 0 -3px 0 var(--bc-brand-green);
+}
+
+.bc-support .bc-support-queue-table th,
+.bc-support table th {
+  background: var(--bc-brand-ink);
+  color: #fff;
+  border-bottom: 3px solid var(--bc-brand-green);
+}
+
+.bc-support .bc-support-case-ref--open,
+.bc-support.bc-support-cases .bc-support-case-ref--open,
+.bc-support.bc-support-dashboard .bc-support-case-ref--open {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+}
+.bc-support .bc-support-case-ref--in_progress,
+.bc-support.bc-support-cases .bc-support-case-ref--in_progress,
+.bc-support.bc-support-dashboard .bc-support-case-ref--in_progress {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+  box-shadow: inset 3px 0 #80FF00;
+}
+.bc-support .bc-support-case-ref--waiting,
+.bc-support.bc-support-cases .bc-support-case-ref--waiting,
+.bc-support.bc-support-dashboard .bc-support-case-ref--waiting {
+  background: #fff4f1 !important;
+  color: #CC2100 !important;
+  border-color: #FF2900 !important;
+}
+.bc-support .bc-support-case-ref--on_hold,
+.bc-support.bc-support-cases .bc-support-case-ref--on_hold,
+.bc-support.bc-support-dashboard .bc-support-case-ref--on_hold {
+  background: #f4f6f4 !important;
+  color: #3D4D3D !important;
+  border-color: #668066 !important;
+}
+.bc-support :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-cases :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-dashboard :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed) {
+  background: #eef1ee !important;
+  color: #3D4D3D !important;
+  border-color: #3D4D3D !important;
+}
+
+.bc-support .bc-support-queue-status-open { box-shadow: inset 4px 0 #59B300; }
+.bc-support .bc-support-queue-status-in_progress { box-shadow: inset 4px 0 #80FF00; }
+.bc-support .bc-support-queue-status-waiting { box-shadow: inset 4px 0 #FF2900; }
+.bc-support .bc-support-queue-status-on_hold { box-shadow: inset 4px 0 #668066; }
+.bc-support :is(.bc-support-queue-status-resolved, .bc-support-queue-status-closed) { box-shadow: inset 4px 0 #3D4D3D; }
+
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: #59B300; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: #80FF00; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #FF2900; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--on_hold) { border-left-color: #668066; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--resolved),
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--closed) { border-left-color: #3D4D3D; }
+
+.bc-support .messages--error,
+.bc-support .form-item--error-message {
+  color: var(--bc-brand-red-dark);
+  border-color: var(--bc-brand-red);
+}
+
+.ui-dialog:has(.bc-support-note-modal) .ui-dialog-titlebar,
+.ui-dialog.bc-support-note-dialog .ui-dialog-titlebar {
+  background: #080B0A;
+  border-bottom: 4px solid #80FF00;
+}
+
+.bc-support-note-modal .form-actions input[type="submit"] {
+  background: #80FF00;
+  border-color: #59B300;
+  color: #080B0A;
+}
+
+.bc-support-customer-reply-form .form-actions input[type="submit"] {
+  background: #80FF00;
+  color: #080B0A;
+}

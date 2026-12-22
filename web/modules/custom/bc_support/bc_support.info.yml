@@ -1,0 +1,5 @@
+name: 'BC Support'
+type: module
+description: 'Grundmodul til Bellcoms supportplatform.'
+package: 'Bellcom'
+core_version_requirement: ^11

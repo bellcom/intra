@@ -1,0 +1,16 @@
+/* Hide Drupal's long text-format explanation in BC Support forms only.
+   The CKEditor 5 toolbar and accessibility labels remain available. */
+.bc-support .filter-wrapper,
+.bc-support .filter-guidelines,
+.bc-support .filter-help,
+.bc-support .text-format-wrapper > .description,
+.bc-support .text-format-wrapper > .form-item__description {
+  display: none !important;
+}
+.bc-support .ck.ck-editor {
+  width: 100%;
+  max-width: 100%;
+}
+.bc-support .ck.ck-editor__editable {
+  min-height: 170px;
+}

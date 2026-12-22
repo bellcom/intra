@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * @file
+ * Shared top navigation for the BC Support staff workspace.
+ */
+
+/**
+ * Implements hook_page_top().
+ */
+function bc_support_page_top(array &$page_top): void {
+  $route = \Drupal::routeMatch()->getRouteName();
+  if (!is_string($route)) {
+    return;
+  }
+  // Main workspace controllers embed the same tabs below their headings.
+  // Show page-top tabs for standalone Drupal forms only.
+  $supported = in_array($route, [
+    'bc_support_case.add',
+    'bc_support_case.edit',
+    'bc_support_case.workspace_settings',
+    'bc_support_mail.import',
+    'bc_support_mail.settings',
+  ], TRUE);
+  if (!$supported || !\Drupal::currentUser()->hasPermission('manage bc support cases')) {
+    return;
+  }
+  $page_top['bc_support_navigation'] = \Drupal\bc_support\SupportNavigation::build($route);
+}

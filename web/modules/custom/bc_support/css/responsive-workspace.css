@@ -1,0 +1,768 @@
+/*
+ * BC Support responsive workspace – single, theme-independent layout contract.
+ * 80vw on desktop = 10% margin at each side; smaller viewports keep a safe gutter.
+ * This stylesheet is loaded LAST and is scoped to the BC Support staff interface.
+ */
+.bc-support:is(.bc-support-dashboard,.bc-support-internal-ticket,.bc-support-cases,.bc-support-standard-page) {
+  --bc-rw-font: system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --bc-rw-border: #668066;
+  --bc-rw-radius: 12px;
+  --bc-rw-sidebar: clamp(250px,19vw,320px);
+  --bc-rw-gap: 20px;
+  --bc-rw-banner: 100px;
+  position: relative;
+  box-sizing: border-box;
+  width: 80vw;
+  max-width: none;
+  min-width: 0;
+  margin-left: calc(50% - 40vw);
+  margin-right: calc(50% - 40vw);
+  margin-bottom: 36px;
+  padding: 0;
+  font: 400 16px/1.5 var(--bc-rw-font);
+}
+.bc-support:is(.bc-support-dashboard,.bc-support-internal-ticket,.bc-support-cases,.bc-support-standard-page),
+.bc-support:is(.bc-support-dashboard,.bc-support-internal-ticket,.bc-support-cases,.bc-support-standard-page) * {
+  box-sizing: border-box;
+}
+.bc-support.bc-support-with-sidebar {
+  display: grid;
+  grid-template-columns: minmax(0,var(--bc-rw-sidebar)) minmax(0,1fr);
+  column-gap: var(--bc-rw-gap);
+  row-gap: 16px;
+  align-items: start;
+}
+.bc-support.bc-support-with-sidebar > .bc-support-top-nav-shell {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.bc-support.bc-support-with-sidebar > :is(.bc-support-side,.bc-support-with-sidebar__content) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+.bc-support.bc-support-with-sidebar > .bc-support-with-sidebar__content {
+  padding: 0;
+}
+.bc-support.bc-support-with-sidebar > .bc-support-side {
+  gap: 12px;
+}
+.bc-support.bc-support-with-sidebar .bc-support__navigation {
+  min-height: 60px;
+  border: 1px solid var(--bc-rw-border);
+  border-radius: var(--bc-rw-radius);
+  margin: 0;
+  padding: 6px;
+  background: #fff;
+}
+.bc-support.bc-support-with-sidebar .bc-support__nav-item {
+  font: 600 16px/1.4 var(--bc-rw-font);
+  min-height: 46px;
+  padding: 11px 15px;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__start {
+  display: flex;
+  align-items: center;
+  height: var(--bc-rw-banner);
+  min-height: var(--bc-rw-banner);
+  max-height: var(--bc-rw-banner);
+  padding: 14px 18px;
+  font-size: 16px;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__create {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+  padding: 12px 18px;
+  font-size: 16px;
+}
+.bc-support.bc-support-with-sidebar :is(.bc-support-ticket-header,.bc-support-standard-header) {
+  width: 100%;
+  height: var(--bc-rw-banner);
+  min-height: var(--bc-rw-banner);
+  max-height: var(--bc-rw-banner);
+  margin: 0 0 14px;
+  padding: 10px 24px;
+  overflow: hidden;
+  border-radius: var(--bc-rw-radius);
+  justify-content: center;
+}
+.bc-support.bc-support-with-sidebar :is(.bc-support-ticket-header,.bc-support-standard-header) :is(h1,.bc-support__title) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 750 26px/1.25 var(--bc-rw-font);
+  margin: 2px 0;
+}
+.bc-support.bc-support-with-sidebar :is(.bc-support-ticket-header,.bc-support-standard-header) :is(p,.bc-support__subtitle,.bc-support-ticket-meta) {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--bc-rw-font);
+  font-size: 15px;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__panel,
+.bc-support.bc-support-dashboard :is(.bc-support__panel,.bc-support__metric),
+.bc-support.bc-support-internal-ticket :is(.bc-support-ticket-actions,.bc-support-ticket-notes,.bc-support-ticket-pane,#bc-support-quick-wrapper) {
+  border-radius: var(--bc-rw-radius);
+  border-color: var(--bc-rw-border);
+  box-shadow: none;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__filter {
+  font-size: 16px;
+  min-height: 46px;
+}
+.bc-support.bc-support-with-sidebar .bc-support-side__panel > h2 {
+  font-size: 15px;
+}
+
+/* Case-list controls share a single baseline at desktop widths. */
+.bc-support.bc-support-cases > .bc-support-with-sidebar__content {
+  container: bc-queue-content / inline-size;
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters {
+  display: grid;
+  grid-template-columns: minmax(220px,2fr) repeat(3,minmax(120px,1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  margin: 0 0 14px;
+  border: 1px solid var(--bc-rw-border);
+  border-radius: var(--bc-rw-radius);
+  background: #fff;
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters .form-item {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters label {
+  display: block;
+  margin: 0 0 7px;
+  font: 650 15px/1.4 var(--bc-rw-font);
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters :is(input[type=search],select) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #bdcddd;
+  border-radius: 8px;
+  background: #fff;
+  font: 400 16px/1.35 var(--bc-rw-font);
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters .form-actions {
+  grid-column: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.bc-support.bc-support-cases form.bc-support-queue-filters .form-actions :is(a,input[type=submit]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  padding: 10px 14px;
+  margin: 0;
+  white-space: nowrap;
+  border-radius: 8px;
+  font: 650 15px/1.4 var(--bc-rw-font);
+}
+@container bc-queue-content (max-width: 1130px) {
+  form.bc-support-queue-filters { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  form.bc-support-queue-filters .form-actions { grid-column: 1 / -1 !important; }
+}
+@container bc-queue-content (max-width: 540px) {
+  form.bc-support-queue-filters { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* Tables get the available width; only their contents scroll when necessary. */
+.bc-support.bc-support-cases .bc-support-queue-scroll,
+.bc-support.bc-support-standard-page .bc-support-table-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--bc-rw-border);
+  border-radius: var(--bc-rw-radius);
+  background: #fff;
+  scrollbar-width: thin;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table {
+  table-layout: fixed;
+  min-width: 1140px;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(td,th) {
+  padding: 13px 10px;
+  font: 400 15px/1.45 var(--bc-rw-font);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 0;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th { font-weight: 700; }
+.bc-support.bc-support-cases table.bc-support-queue-table td a {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 64px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 22%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(3) { width: 17%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 11%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(5) { width: 9%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(6) { width: 12%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(7) { width: 68px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 12%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 13%; }
+
+.bc-support.bc-support-standard-page .bc-support-section__table {
+  width: 100%;
+  min-width: 650px;
+  max-width: none;
+  border: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0;
+}
+.bc-support.bc-support-standard-page .bc-support-section__table :is(th,td) {
+  padding: 13px 16px;
+  font: 400 15px/1.5 var(--bc-rw-font);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-support.bc-support-standard-page .bc-support-section__table th { font-weight: 700; }
+.bc-support.bc-support-standard-page .bc-support-section__table a {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-support.bc-support-standard-page .bc-support-section__report {
+  width: 100%;
+  max-width: none;
+  padding: 20px;
+  margin: 0 0 14px;
+  border: 1px solid var(--bc-rw-border);
+  border-radius: var(--bc-rw-radius);
+  background: #fff;
+}
+.bc-support.bc-support-standard-page .bc-support-section__report h2 {
+  font: 700 20px/1.35 var(--bc-rw-font);
+}
+.bc-support.bc-support-internal-ticket :is(.bc-support-ticket-pane,.bc-support-ticket-actions,.bc-support-ticket-notes,#bc-support-quick-wrapper) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 12px;
+}
+.bc-support.bc-support-internal-ticket form.bc-support-quick-form :is(input,select) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane :is(p,input,select,textarea,label,button) {
+  font-family: var(--bc-rw-font);
+  font-size: 16px;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-audit {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-audit table {
+  width: 100%;
+  min-width: 620px;
+  max-width: none;
+}
+/* Laptop: expand instead of compressing every control into narrow columns. */
+@media (max-width: 1280px) {
+  .bc-support:is(.bc-support-dashboard,.bc-support-internal-ticket,.bc-support-cases,.bc-support-standard-page) {
+    width: calc(100vw - 48px);
+    margin-left: calc(50% - (100vw - 48px)/2);
+    margin-right: calc(50% - (100vw - 48px)/2);
+  }
+  .bc-support.bc-support-with-sidebar {
+    --bc-rw-sidebar: clamp(230px,24vw,290px);
+    --bc-rw-gap: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .bc-support.bc-support-with-sidebar { grid-template-columns: minmax(0,1fr); }
+  .bc-support.bc-support-with-sidebar .bc-support__navigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .bc-support.bc-support-internal-ticket form.bc-support-quick-form {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (max-width: 600px) {
+  .bc-support:is(.bc-support-dashboard,.bc-support-internal-ticket,.bc-support-cases,.bc-support-standard-page) {
+    width: calc(100vw - 24px);
+    margin-left: calc(50% - (100vw - 24px)/2);
+    margin-right: calc(50% - (100vw - 24px)/2);
+  }
+  .bc-support.bc-support-internal-ticket form.bc-support-quick-form {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+
+/* Ticket queue: full public references, status tint and readable columns.
+   This table intentionally scrolls horizontally on narrow screens. */
+.bc-support.bc-support-cases table.bc-support-queue-table {
+  min-width: 1480px;
+  table-layout: fixed;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 176px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 240px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(3) { width: 215px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 142px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(5) { width: 112px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(6) { width: 170px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(7) { width: 98px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 140px; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 187px; }
+.bc-support.bc-support-cases table.bc-support-queue-table :is(td,th):first-child {
+  /* Do not remove the cell's width constraint: with table-layout: fixed
+     the unconstrained first cell can consume the whole table. */
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td:nth-child(7) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td:nth-child(9) {
+  font-variant-numeric: tabular-nums;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td a.bc-support-case-ref {
+  display: inline-block;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  padding: .3rem .5rem;
+  border-radius: 7px;
+  border: 1px solid #d5e0ec;
+  color: #284967;
+  background: #edf2f7;
+  text-decoration: none;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td a.bc-support-case-ref:hover,
+.bc-support.bc-support-cases table.bc-support-queue-table td a.bc-support-case-ref:focus-visible {
+  text-decoration: underline;
+  outline-offset: 2px;
+}
+.bc-support.bc-support-cases .bc-support-case-ref--open {
+  background: #e6f5ee !important;
+  color: #206646 !important;
+  border-color: #9bd5b6 !important;
+}
+.bc-support.bc-support-cases .bc-support-case-ref--in_progress {
+  background: #e6effc !important;
+  color: #20558e !important;
+  border-color: #a4c4ef !important;
+}
+.bc-support.bc-support-cases .bc-support-case-ref--waiting {
+  background: #fff3da !important;
+  color: #815516 !important;
+  border-color: #e9c981 !important;
+}
+.bc-support.bc-support-cases .bc-support-case-ref--on_hold {
+  background: #eef0f4 !important;
+  color: #505d6e !important;
+  border-color: #bbc5d2 !important;
+}
+.bc-support.bc-support-cases :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed) {
+  background: #e9edf2 !important;
+  color: #4a5969 !important;
+  border-color: #bbc6d3 !important;
+}
+
+/* Keep all nine queue columns in a predictable width budget. */
+.bc-support.bc-support-cases .bc-support-queue-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table {
+  table-layout: fixed !important;
+  width: 1480px;
+  min-width: 1480px;
+  max-width: none;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(th,td) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 0;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td:first-child a.bc-support-case-ref {
+  display: inline-block;
+  max-width: 100%;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/*
+ * One unified queue layout for inbox, mine, unassigned, closed and groups.
+ * The old 1480px fixed width caused horizontal scrolling and uneven padding.
+ */
+.bc-support.bc-support-cases .bc-support-queue-scroll {
+  overflow-x: visible;
+  max-width: 100%;
+  width: 100%;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(td,th) {
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 11px 9px;
+  vertical-align: middle;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 14%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 15%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(3) { width: 15%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 11%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(5) { width: 8%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(6) { width: 11%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(7) { width: 7%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 9%; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 10%; }
+.bc-support.bc-support-cases table.bc-support-queue-table :is(td,th):first-child {
+  max-width: none;
+  padding-inline: 9px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td:first-child a.bc-support-case-ref {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  padding: 6px 6px;
+  font-size: clamp(11px, .82vw, 14px);
+  line-height: 1.4;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th {
+  white-space: normal;
+  overflow-wrap: normal;
+  font-size: 13px;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td a:not(.bc-support-case-ref) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table td:nth-child(9) {
+  white-space: nowrap;
+  font-size: 12px;
+}
+@media (max-width: 1150px) {
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(6),
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(7) {
+    display: none;
+  }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 18%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 20%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(3) { width: 20%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 14%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(5) { width: 10%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 9%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 9%; }
+}
+@media (max-width: 750px) {
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(3),
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(5),
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(8),
+  .bc-support.bc-support-cases table.bc-support-queue-table :is(th,td):nth-child(9) {
+    display: none;
+  }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 43%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 33%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 24%; }
+  .bc-support.bc-support-cases table.bc-support-queue-table td:first-child a.bc-support-case-ref {
+    font-size: 12px;
+  }
+}
+
+
+/* Ticket titles are ordinary text links; only the ticket number is colored. */
+.bc-support.bc-support-cases .bc-support-queue-table td:nth-child(2) a {
+  display: inline !important;
+  width: auto !important;
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #245aa5 !important;
+  font: inherit;
+  font-weight: 650;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.bc-support.bc-support-cases .bc-support-queue-table td:nth-child(2) a:hover,
+.bc-support.bc-support-cases .bc-support-queue-table td:nth-child(2) a:focus-visible {
+  text-decoration: underline;
+}
+.bc-support.bc-support-cases .bc-support-queue-table td:nth-child(9) {
+  font-family: var(--bc-shell-font, system-ui, -apple-system, "Segoe UI", Arial, sans-serif) !important;
+  font-size: 15px !important;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
+/*
+ * BC Support brand palette.
+ * Black carries the surface, light green marks the primary action,
+ * dark green is hover, gray is neutral, red is what needs attention.
+ */
+.bc-support {
+  --bc-brand-black: #080B0A;
+  --bc-brand-ink: #1F2A26;
+  --bc-brand-green: #80FF00;
+  --bc-brand-green-dark: #59B300;
+  --bc-brand-gray: #668066;
+  --bc-brand-gray-dark: #3D4D3D;
+  --bc-brand-red: #FF2900;
+  --bc-brand-red-dark: #CC2100;
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support a:hover,
+.bc-support a:focus-visible {
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--bc-brand-green-dark);
+  outline-offset: 2px;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) {
+  background: var(--bc-brand-black);
+  color: #fff;
+  border-bottom: 4px solid var(--bc-brand-green);
+  box-shadow: none;
+}
+
+.bc-support :is(
+  .bc-support-ticket-header,
+  .bc-support-standard-header,
+  .bc-support__welcome,
+  .bc-support-customer-header
+) :is(h1, h2, .bc-support__title, p, span, .bc-support-ticket-meta, .bc-support__subtitle) {
+  color: #fff;
+}
+
+.bc-support :is(.bc-support-ticket-header, .bc-support-standard-header, .bc-support-customer-header) .bc-support__eyebrow,
+.bc-support .bc-support__welcome .bc-support__eyebrow {
+  color: var(--bc-brand-green);
+}
+
+.bc-support .bc-support__nav-item {
+  color: var(--bc-brand-gray-dark);
+}
+
+.bc-support .bc-support__nav-item.is-active,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
+  background: var(--bc-brand-ink);
+  color: var(--bc-brand-green);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+) {
+  background: var(--bc-brand-green);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+):hover {
+  background: var(--bc-brand-green-dark);
+  border-color: var(--bc-brand-green-dark);
+  color: var(--bc-brand-black);
+}
+
+.bc-support .bc-support-side__start {
+  background: var(--bc-brand-ink);
+  border-color: var(--bc-brand-ink);
+  color: #fff;
+}
+
+.bc-support .bc-support-quick-form {
+  background: #fff;
+  border: 1px solid var(--bc-brand-green-dark);
+}
+
+.bc-support .bc-support-quick-form label,
+.bc-support .bc-support-quick-feedback {
+  color: var(--bc-brand-ink);
+}
+
+.bc-support .bc-support-ticket-tab.is-active {
+  color: var(--bc-brand-ink);
+  box-shadow: inset 0 -3px 0 var(--bc-brand-green);
+}
+
+.bc-support .bc-support-queue-table th,
+.bc-support table th {
+  background: var(--bc-brand-ink);
+  color: #fff;
+  border-bottom: 3px solid var(--bc-brand-green);
+}
+
+.bc-support .bc-support-case-ref--open,
+.bc-support.bc-support-cases .bc-support-case-ref--open,
+.bc-support.bc-support-dashboard .bc-support-case-ref--open {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+}
+.bc-support .bc-support-case-ref--in_progress,
+.bc-support.bc-support-cases .bc-support-case-ref--in_progress,
+.bc-support.bc-support-dashboard .bc-support-case-ref--in_progress {
+  background: #f4f8f1 !important;
+  color: #1F2A26 !important;
+  border-color: #59B300 !important;
+  box-shadow: inset 3px 0 #80FF00;
+}
+.bc-support .bc-support-case-ref--waiting,
+.bc-support.bc-support-cases .bc-support-case-ref--waiting,
+.bc-support.bc-support-dashboard .bc-support-case-ref--waiting {
+  background: #fff4f1 !important;
+  color: #CC2100 !important;
+  border-color: #FF2900 !important;
+}
+.bc-support .bc-support-case-ref--on_hold,
+.bc-support.bc-support-cases .bc-support-case-ref--on_hold,
+.bc-support.bc-support-dashboard .bc-support-case-ref--on_hold {
+  background: #f4f6f4 !important;
+  color: #3D4D3D !important;
+  border-color: #668066 !important;
+}
+.bc-support :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-cases :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed),
+.bc-support.bc-support-dashboard :is(.bc-support-case-ref--resolved, .bc-support-case-ref--closed) {
+  background: #eef1ee !important;
+  color: #3D4D3D !important;
+  border-color: #3D4D3D !important;
+}
+
+.bc-support .bc-support-queue-status-open { box-shadow: inset 4px 0 #59B300; }
+.bc-support .bc-support-queue-status-in_progress { box-shadow: inset 4px 0 #80FF00; }
+.bc-support .bc-support-queue-status-waiting { box-shadow: inset 4px 0 #FF2900; }
+.bc-support .bc-support-queue-status-on_hold { box-shadow: inset 4px 0 #668066; }
+.bc-support :is(.bc-support-queue-status-resolved, .bc-support-queue-status-closed) { box-shadow: inset 4px 0 #3D4D3D; }
+
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: #59B300; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: #80FF00; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #FF2900; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--on_hold) { border-left-color: #668066; }
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--resolved),
+.bc-support .bc-support__my-case:has(.bc-support-case-ref--closed) { border-left-color: #3D4D3D; }
+
+.bc-support .messages--error,
+.bc-support .form-item--error-message {
+  color: var(--bc-brand-red-dark);
+  border-color: var(--bc-brand-red);
+}
+
+.ui-dialog:has(.bc-support-note-modal) .ui-dialog-titlebar,
+.ui-dialog.bc-support-note-dialog .ui-dialog-titlebar {
+  background: #080B0A;
+  border-bottom: 4px solid #80FF00;
+}
+
+.bc-support-note-modal .form-actions input[type="submit"] {
+  background: #80FF00;
+  border-color: #59B300;
+  color: #080B0A;
+}
+
+.bc-support-customer-reply-form .form-actions input[type="submit"] {
+  background: #80FF00;
+  color: #080B0A;
+}

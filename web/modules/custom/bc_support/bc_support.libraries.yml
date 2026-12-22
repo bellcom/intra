@@ -1,0 +1,58 @@
+dashboard:
+  version: 1.x
+  css:
+    theme:
+      css/dashboard.css: {}
+
+case_workspace:
+  version: 1.x
+  js:
+    js/case-workspace.js: {}
+  css:
+    theme:
+      css/case-workspace.css: {}
+      css/ticket-harmony.css: {}
+      css/support-shell.css: {}
+      css/responsive-workspace.css: {}
+  dependencies:
+    - core/drupal
+    - core/once
+
+simple_editor:
+  css:
+    theme:
+      css/simple-editor.css: {}
+
+note_modal:
+  css:
+    theme:
+      css/note-modal.css: {}
+  js:
+    js/note-modal.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+    - core/drupal.dialog.ajax
+
+customer_portal:
+  css:
+    theme:
+      css/customer-portal.css: {}
+
+case_create:
+  js:
+    js/case-create.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+
+customer_reply:
+  js:
+    js/customer-reply.js: {}
+  css:
+    theme:
+      css/customer-reply.css: {}
+  dependencies:
+    - core/drupal
+    - core/once

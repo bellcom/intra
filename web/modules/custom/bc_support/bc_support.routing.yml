@@ -1,0 +1,32 @@
+bc_support.dashboard:
+  path: '/support'
+  defaults:
+    _controller: '\Drupal\bc_support\Controller\SupportDashboardController::dashboard'
+    _title: 'BC Support'
+  requirements:
+    _permission: 'manage bc support cases'
+
+
+bc_support.customers:
+  path: '/support/kunder'
+  defaults:
+    _controller: '\Drupal\bc_support\Controller\SupportSectionsController::customers'
+    _title: 'Kunder'
+  requirements:
+    _permission: 'manage bc support cases'
+
+bc_support.emails:
+  path: '/support/email'
+  defaults:
+    _controller: '\Drupal\bc_support\Controller\SupportSectionsController::emails'
+    _title: 'E-mail'
+  requirements:
+    _permission: 'manage bc support cases'
+
+bc_support.reports:
+  path: '/support/rapporter'
+  defaults:
+    _controller: '\Drupal\bc_support\Controller\SupportSectionsController::reports'
+    _title: 'Rapporter'
+  requirements:
+    _permission: 'manage bc support cases'

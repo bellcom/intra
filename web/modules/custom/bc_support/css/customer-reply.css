@@ -188,11 +188,12 @@
 .bc-support.bc-support-standard-page .bc-support-standard-header,
 .bc-support .bc-support__welcome,
 .bc-support .bc-support-customer-header {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.5)),
-    linear-gradient(120deg, rgba(15, 110, 74, 0.16), rgba(214, 186, 122, 0.12));
+  background-color: #fff;
+  background-image:
+    linear-gradient(108deg, #ffffff 0%, #ffffff 42%, rgba(255, 255, 255, 0.72) 68%, rgba(255, 255, 255, 0.38) 100%),
+    linear-gradient(122deg, #ffffff 0%, #ffffff 46%, #d7f5a4 66%, #80FF00 84%, #59B300 100%);
   border: 0;
-  box-shadow: var(--bc-glass-shadow);
+  box-shadow: 0 15px 32px rgba(31, 42, 38, 0.12);
   color: var(--bc-ink);
 }
 
@@ -255,9 +256,9 @@
 .bc-support .bc-support__version,
 .bc-support.bc-support-dashboard .bc-support-ticket-header .bc-support__version,
 .bc-support:is(.bc-support-dashboard, .bc-support-internal-ticket) .bc-support-ticket-header .bc-support__version {
-  background: var(--bc-accent-soft);
-  border: 1px solid rgba(15, 110, 74, 0.16);
-  color: var(--bc-accent);
+  background: #fff !important;
+  border: 1px solid #8a8a8a !important;
+  color: var(--bc-accent) !important;
 }
 
 .bc-support .bc-support__nav-item,
@@ -346,8 +347,7 @@
   text-decoration: none !important;
 }
 
-.bc-support .bc-support-side__start,
-.bc-support .bc-support__all-cases-link {
+.bc-support .bc-support-side__start {
   background: var(--bc-card-strong);
   border: 0;
   color: var(--bc-ink);
@@ -355,12 +355,39 @@
 }
 
 .bc-support .bc-support-side__start:hover,
-.bc-support .bc-support-side__start:focus-visible,
-.bc-support .bc-support__all-cases-link:hover,
-.bc-support .bc-support__all-cases-link:focus-visible {
-  background: var(--bc-accent-soft);
-  color: var(--bc-accent);
+.bc-support .bc-support-side__start:focus-visible {
+  background: #f4f6f5;
+  color: var(--bc-ink);
   text-decoration: none;
+}
+
+.bc-support .bc-support__all-cases-link,
+.bc-support a.bc-support__all-cases-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid rgba(28, 36, 33, 0.14);
+  border-radius: 10px;
+  color: #1c2421 !important;
+  box-shadow: none;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none !important;
+}
+
+.bc-support .bc-support__all-cases-link:hover,
+.bc-support .bc-support__all-cases-link:focus,
+.bc-support .bc-support__all-cases-link:focus-visible,
+.bc-support a.bc-support__all-cases-link:hover,
+.bc-support a.bc-support__all-cases-link:focus-visible {
+  background: #f6f4f2;
+  border-color: rgba(28, 36, 33, 0.22);
+  color: #1c2421 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support-quick-form {
@@ -624,10 +651,28 @@
   color: var(--bc-accent) !important;
 }
 
+.bc-support .bc-support-side__filter,
 .bc-support .bc-support-side__filter:hover,
+.bc-support .bc-support-side__filter:focus-visible,
+.bc-support.bc-support-with-sidebar .bc-support-side__filter,
+.bc-support.bc-support-with-sidebar .bc-support-side__filter:hover,
+.bc-support.bc-support-with-sidebar .bc-support-side__filter:focus-visible {
+  color: #1c2421 !important;
+  text-decoration: none;
+}
+
+.bc-support .bc-support-side__filter:hover,
+.bc-support .bc-support-side__filter:focus-visible {
+  background: rgba(28, 36, 33, 0.05);
+}
+
 .bc-support .bc-support-side__filter.is-active,
-.bc-support .bc-support__all-cases-link:hover,
-.bc-support .bc-support__all-cases-link:focus,
+.bc-support .bc-support-side__filter.is-active:hover,
+.bc-support .bc-support-side__filter.is-active:focus-visible {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent) !important;
+}
+
 .bc-support .bc-support-ticket-note__summary:hover {
   background: var(--bc-accent-soft);
   color: var(--bc-accent);
@@ -1014,6 +1059,15 @@
     .bc-support-queue-filters,
     .bc-support-queue-scroll
   ) {
+    background: #fff;
+  }
+
+  .bc-support.bc-support-dashboard .bc-support-ticket-header,
+  .bc-support.bc-support-internal-ticket .bc-support-ticket-header,
+  .bc-support.bc-support-cases .bc-support-standard-header,
+  .bc-support.bc-support-standard-page .bc-support-standard-header,
+  .bc-support .bc-support__welcome,
+  .bc-support .bc-support-customer-header {
     background: #fff;
   }
 }

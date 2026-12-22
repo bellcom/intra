@@ -1054,6 +1054,158 @@
   outline: none;
 }
 
+/* Internal note form on the case page uses the same field and button language. */
+.bc-support.bc-support-internal-ticket .bc-support-ticket-note-editor {
+  padding: 14px 16px 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(28, 36, 33, 0.14);
+  border-radius: 12px;
+}
+
+.bc-support.bc-support-internal-ticket .bc-support-ticket-note-editor > summary {
+  margin: 0;
+  color: var(--bc-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#bc-support-case-note-form {
+  margin-top: 12px;
+  color: #1c2421;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+}
+
+#bc-support-case-note-form .form-item,
+#bc-support-case-note-form .js-form-item,
+#bc-support-case-note-form .text-format-wrapper {
+  margin: 0 0 16px;
+}
+
+#bc-support-case-note-form #edit-description {
+  margin: 0 0 16px;
+  color: #5c6b64;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#bc-support-case-note-form label:not(.ck-label):not(.ck-voice-label),
+#bc-support-case-note-form .form-label:not(.ck-label):not(.ck-voice-label) {
+  display: block;
+  margin: 0 0 6px;
+  color: #1c2421 !important;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.35;
+}
+
+#bc-support-case-note-form .ck-voice-label,
+#bc-support-case-note-form .ck-label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+}
+
+#bc-support-case-note-form :is(input[type="text"], input[type="email"], input[type="search"], select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px !important;
+  background: #fff !important;
+  border: 1px solid rgba(28, 36, 33, 0.14) !important;
+  border-radius: 10px !important;
+  color: #1c2421 !important;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.4;
+  box-shadow: none !important;
+}
+
+#bc-support-case-note-form :is(input[type="text"], input[type="email"], input[type="search"], select, textarea):focus {
+  border-color: #0f6e4a !important;
+  outline: 2px solid rgba(15, 110, 74, 0.22);
+  outline-offset: 1px;
+}
+
+#bc-support-case-note-form .ck.ck-editor {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(28, 36, 33, 0.14);
+  border-radius: 10px;
+  background: #fff;
+}
+
+#bc-support-case-note-form .ck.ck-editor__top,
+#bc-support-case-note-form .ck.ck-sticky-panel,
+#bc-support-case-note-form .ck.ck-sticky-panel__content,
+#bc-support-case-note-form .ck.ck-toolbar,
+#bc-support-case-note-form .ck.ck-editor__main,
+#bc-support-case-note-form .ck.ck-editor__editable {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#bc-support-case-note-form .ck.ck-toolbar {
+  background: #f7faf8 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(28, 36, 33, 0.1) !important;
+}
+
+#bc-support-case-note-form .ck.ck-editor__editable {
+  min-height: 180px;
+  padding: 12px 14px !important;
+  background: #fff !important;
+  color: #1c2421 !important;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: 15px !important;
+}
+
+#bc-support-case-note-form .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+
+#bc-support-case-note-form #edit-submit,
+#bc-support-case-note-form .form-actions input[type="submit"] {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-height: 44px;
+  padding: 10px 18px !important;
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c) !important;
+  border: 1px solid rgba(12, 89, 60, 0.35) !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+  text-decoration: none !important;
+  text-shadow: none !important;
+}
+
+#bc-support-case-note-form #edit-submit:hover,
+#bc-support-case-note-form #edit-submit:focus,
+#bc-support-case-note-form #edit-submit:focus-visible,
+#bc-support-case-note-form .form-actions input[type="submit"]:hover,
+#bc-support-case-note-form .form-actions input[type="submit"]:focus-visible {
+  background: linear-gradient(135deg, #14764f, #0c593c) !important;
+  border-color: #0c593c !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
 /* Reply form on the case page uses the same field and button language. */
 #bc-support-case-reply-form {
   color: #1c2421;

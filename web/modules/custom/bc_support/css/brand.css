@@ -21,7 +21,55 @@
   --bc-hold: #475467;
   --bc-hold-soft: #f2f4f7;
   --bc-glass-shadow: 0 10px 28px rgba(28, 48, 40, 0.06);
+  --bc-font: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--bc-ink);
+  font-family: var(--bc-font);
+}
+
+.bc-support,
+.bc-support * {
+  transition: none !important;
+}
+
+.bc-support :is(h1, h2, h3, h4, h5, h6, p, a, span, strong, label, button, input, select, textarea, th, td, summary, legend) {
+  font-family: var(--bc-font) !important;
+}
+
+.bc-support h1,
+.bc-support .bc-support__title {
+  font-weight: 750 !important;
+}
+
+.bc-support h2,
+.bc-support h3,
+.bc-support h4 {
+  font-weight: 700 !important;
+}
+
+.bc-support :is(a.button, .button, .form-submit, input[type="submit"], button),
+.bc-support :is(a.button, .button, .form-submit, input[type="submit"], button):hover,
+.bc-support :is(a.button, .button, .form-submit, input[type="submit"], button):focus,
+.bc-support :is(a.button, .button, .form-submit, input[type="submit"], button):focus-visible,
+.bc-support #edit-submit,
+.bc-support #edit-submit:hover,
+.bc-support #edit-submit:focus,
+.bc-support #edit-submit:focus-visible {
+  transition: none !important;
+  text-decoration: none !important;
+  outline-offset: 2px;
+}
+
+.bc-support :is(.form-submit, input[type="submit"], button[type="submit"], #edit-submit),
+.bc-support :is(.form-submit, input[type="submit"], button[type="submit"], #edit-submit):hover,
+.bc-support :is(.form-submit, input[type="submit"], button[type="submit"], #edit-submit):focus,
+.bc-support :is(.form-submit, input[type="submit"], button[type="submit"], #edit-submit):focus-visible {
+  font-weight: 700 !important;
+}
+
+.bc-support pre,
+.bc-support code,
+.bc-support .bc-support-ticket-audit pre {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important;
 }
 
 .bc-support:not(.bc-support-top-nav-shell) {
@@ -178,6 +226,15 @@
   background: transparent;
 }
 
+.bc-support .bc-support__nav-item:hover,
+.bc-support .bc-support__nav-item:focus-visible,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item:hover,
+.bc-support.bc-support-with-sidebar .bc-support__nav-item:focus-visible {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+  text-decoration: none;
+}
+
 .bc-support .bc-support__nav-item.is-active,
 .bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(231, 245, 238, 0.88));
@@ -185,9 +242,13 @@
   box-shadow: inset 0 0 0 1px rgba(15, 110, 74, 0.12);
 }
 
-.bc-support .bc-support-side__panel > h2 {
+.bc-support .bc-support-side__panel > h2,
+.bc-support.bc-support-with-sidebar .bc-support-side__panel > h2 {
   color: var(--bc-muted);
   border-bottom-color: rgba(28, 36, 33, 0.08);
+  font-family: var(--bc-font) !important;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .bc-support :is(
@@ -201,6 +262,17 @@
   border: 1px solid rgba(12, 89, 60, 0.35);
   color: #fff;
   box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bc-support #edit-submit {
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c) !important;
+  border: 1px solid rgba(12, 89, 60, 0.35) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support :is(
@@ -209,10 +281,29 @@
   .button--primary,
   input[type="submit"],
   button[type="submit"]
-):hover {
+):hover,
+.bc-support :is(
+  .bc-support-side__create,
+  .bc-support-cases__add,
+  .button--primary,
+  input[type="submit"],
+  button[type="submit"]
+):focus-visible {
   background: linear-gradient(135deg, #14764f, #0c593c);
   border-color: #0c593c;
   color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bc-support #edit-submit:hover,
+.bc-support #edit-submit:focus,
+.bc-support #edit-submit:focus-visible {
+  background: linear-gradient(135deg, #14764f, #0c593c) !important;
+  border: 1px solid #0c593c !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support-side__start,
@@ -221,6 +312,15 @@
   border: 0;
   color: var(--bc-ink);
   box-shadow: var(--bc-glass-shadow);
+}
+
+.bc-support .bc-support-side__start:hover,
+.bc-support .bc-support-side__start:focus-visible,
+.bc-support .bc-support__all-cases-link:hover,
+.bc-support .bc-support__all-cases-link:focus-visible {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+  text-decoration: none;
 }
 
 .bc-support .bc-support-quick-form {
@@ -245,24 +345,116 @@
   color: var(--bc-muted);
 }
 
+.bc-support table,
+.bc-support table thead,
+.bc-support table tbody,
+.bc-support table tr,
+.bc-support table th,
+.bc-support table td {
+  border-color: transparent;
+}
+
+.bc-support table,
+.bc-support .bc-support-queue-table,
+.bc-support .bc-support-section__table,
+.bc-support.bc-support-standard-page table {
+  border: 0 !important;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+}
+
+.bc-support table thead,
+.bc-support table thead tr {
+  background: #fff !important;
+  color: #1c2421 !important;
+  border: 0 !important;
+}
+
 .bc-support table th,
 .bc-support table thead th,
+.bc-support table thead,
 .bc-support .bc-support-queue-table th,
 .bc-support.bc-support-cases .bc-support-with-sidebar__content table th,
 .bc-support.bc-support-cases table.bc-support-queue-table th,
 .bc-support.bc-support-cases .bc-support-queue-table th,
 .bc-support.bc-support-standard-page .bc-support-section__table th,
 .bc-support.bc-support-standard-page table th {
-  background: #dfe8e3 !important;
+  background: #fff !important;
   color: #1c2421 !important;
-  border-bottom: 1px solid rgba(28, 36, 33, 0.12);
-  font-weight: 700;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(28, 36, 33, 0.1) !important;
+  font-weight: 700 !important;
+}
+
+.bc-support table thead a,
+.bc-support table thead th a,
+.bc-support table thead tr th a {
+  color: #1c2421 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support-queue-table td,
-.bc-support table td {
+.bc-support table td,
+.bc-support table tbody th {
   background: transparent;
-  border-bottom-color: rgba(28, 36, 33, 0.06);
+  border: 0 !important;
+  border-bottom: 1px solid rgba(28, 36, 33, 0.06) !important;
+  color: var(--bc-ink);
+}
+
+.bc-support .bc-support-queue-scroll,
+.bc-support .bc-support-table-scroll,
+.bc-support.bc-support-cases .bc-support-queue-scroll,
+.bc-support.bc-support-standard-page .bc-support-table-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.bc-support .bc-support-section__report {
+  overflow: hidden;
+  border: 0 !important;
+}
+
+.bc-support .bc-support-section__report h2 {
+  font-family: var(--bc-font) !important;
+  font-weight: 700 !important;
+  color: var(--bc-ink);
+}
+
+.bc-support .bc-support-section__report table {
+  width: 100%;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.bc-support .pager a,
+.bc-support .pager__item a {
+  color: var(--bc-accent) !important;
+  text-decoration: none;
+}
+
+.bc-support .pager a:hover,
+.bc-support .pager__item a:hover {
+  color: var(--bc-accent-hover) !important;
+}
+
+.bc-support table thead th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.bc-support table thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.bc-support .bc-support-section__table a,
+.bc-support.bc-support-standard-page table a,
+.bc-support.bc-support-standard-page .bc-support-section__table a {
+  color: var(--bc-accent) !important;
 }
 
 .bc-support .bc-support__empty {
@@ -402,24 +594,28 @@
 }
 
 .bc-support .bc-support-quick-actions input[type="submit"] {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(15, 110, 74, 0.22);
-  color: var(--bc-accent);
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 110, 74, 0.22) !important;
+  color: var(--bc-accent) !important;
   box-shadow: none;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support-quick-actions input[type="submit"]:hover,
 .bc-support .bc-support-quick-actions input[type="submit"]:focus-visible {
-  background: var(--bc-accent-soft);
-  border-color: rgba(15, 110, 74, 0.35);
-  color: var(--bc-accent-hover);
+  background: var(--bc-accent-soft) !important;
+  border-color: rgba(15, 110, 74, 0.35) !important;
+  color: var(--bc-accent-hover) !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support-quick-actions input[type="submit"]:first-child,
 .bc-support.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"]:first-child {
-  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
-  border: 1px solid rgba(12, 89, 60, 0.35);
-  color: #fff;
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c) !important;
+  border: 1px solid rgba(12, 89, 60, 0.35) !important;
+  color: #fff !important;
   box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
 }
 
@@ -427,9 +623,11 @@
 .bc-support .bc-support-quick-actions input[type="submit"]:first-child:focus-visible,
 .bc-support.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"]:first-child:hover,
 .bc-support.bc-support-internal-ticket .bc-support-quick-actions input[type="submit"]:first-child:focus-visible {
-  background: linear-gradient(135deg, #14764f, #0c593c);
-  border-color: #0c593c;
-  color: #fff;
+  background: linear-gradient(135deg, #14764f, #0c593c) !important;
+  border-color: #0c593c !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support .bc-support__modules {
@@ -484,31 +682,47 @@
   border-bottom-color: rgba(28, 36, 33, 0.08);
 }
 
-.bc-support.bc-support-cases form.bc-support-queue-filters :is(input[type="search"], input[type="text"], select),
-.bc-support.bc-support-cases .bc-support-queue-table {
+.bc-support.bc-support-cases form.bc-support-queue-filters :is(input[type="search"], input[type="text"], select) {
   border-color: rgba(28, 36, 33, 0.12);
+  color: var(--bc-ink);
+}
+
+.bc-support.bc-support-cases .bc-support-queue-table {
+  border: 0 !important;
   color: var(--bc-ink);
 }
 
 .bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button),
 .bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):hover,
 .bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus,
-.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus-visible {
+.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus-visible,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:hover,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:focus,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:focus-visible {
   color: #fff !important;
   border: 1px solid rgba(12, 89, 60, 0.35) !important;
   box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
-.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button) {
+.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button),
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit {
   background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c) !important;
 }
 
 .bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):hover,
 .bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus,
-.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus-visible {
+.bc-support.bc-support-cases .bc-support-queue-filters .form-actions :is(input[type="submit"], button, .button):focus-visible,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:hover,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:focus,
+.bc-support.bc-support-cases .bc-support-queue-filters #edit-submit:focus-visible {
   background: linear-gradient(135deg, #14764f, #0c593c) !important;
   border-color: #0c593c !important;
   color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 /* Case page: readable header, no overlap, one green action system. */
@@ -584,37 +798,41 @@
 }
 
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button--primary {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(28, 36, 33, 0.12);
-  color: var(--bc-ink);
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(28, 36, 33, 0.12) !important;
+  color: var(--bc-ink) !important;
   box-shadow: none;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button:hover,
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button:focus-visible,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button:hover,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button--primary:hover {
-  background: var(--bc-accent-soft);
-  border-color: rgba(15, 110, 74, 0.28);
-  color: var(--bc-accent-hover);
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button:hover {
+  background: var(--bc-accent-soft) !important;
+  border-color: rgba(15, 110, 74, 0.28) !important;
+  color: var(--bc-accent-hover) !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button--primary,
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button--primary {
-  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
-  border: 1px solid rgba(12, 89, 60, 0.35);
-  color: #fff;
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c) !important;
+  border: 1px solid rgba(12, 89, 60, 0.35) !important;
+  color: #fff !important;
   box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
 }
 
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button--primary:hover,
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions .button--primary:focus-visible,
 .bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.button--primary:hover {
-  background: linear-gradient(135deg, #14764f, #0c593c);
-  border-color: #0c593c;
-  color: #fff;
+  background: linear-gradient(135deg, #14764f, #0c593c) !important;
+  border-color: #0c593c !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
 }
 
 .bc-support.bc-support-internal-ticket .bc-support-ticket-notes__empty {
@@ -719,6 +937,14 @@
 .bc-support a.button,
 .bc-support .button--primary {
   border-radius: 10px;
+}
+
+.bc-support a.button:hover,
+.bc-support .button:hover,
+.bc-support a.button:focus,
+.bc-support .button:focus {
+  border-width: 1px !important;
+  outline: none;
 }
 
 @media (max-width: 700px) {

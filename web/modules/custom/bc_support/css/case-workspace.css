@@ -742,27 +742,49 @@
 }
 
 /*
- * BC Support, modern workspace.
- * Light surfaces, dark text, one green accent, status colors that stay readable.
+ * BC Support, glass workspace.
+ * Soft gradient canvas, frosted panels, and one green accent.
  */
 .bc-support {
   --bc-ink: #1c2421;
   --bc-muted: #5c6b64;
-  --bc-line: #e2e8e4;
-  --bc-card: #ffffff;
-  --bc-soft: #f4f7f5;
+  --bc-line: rgba(255, 255, 255, 0.72);
+  --bc-card: rgba(255, 255, 255, 0.62);
+  --bc-card-strong: rgba(255, 255, 255, 0.82);
+  --bc-soft: rgba(255, 255, 255, 0.42);
   --bc-accent: #0f6e4a;
   --bc-accent-hover: #0c593c;
-  --bc-accent-soft: #e7f5ee;
+  --bc-accent-soft: rgba(15, 110, 74, 0.12);
   --bc-danger: #b42318;
   --bc-danger-soft: #fef3f2;
   --bc-warn: #8a5a00;
   --bc-warn-soft: #fff6e8;
-  --bc-info: #175cd3;
-  --bc-info-soft: #eef4ff;
+  --bc-info: #0f5f6b;
+  --bc-info-soft: #e7f4f6;
   --bc-hold: #475467;
   --bc-hold-soft: #f2f4f7;
+  --bc-glass-blur: 18px;
+  --bc-glass-shadow: 0 18px 40px rgba(28, 48, 40, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78);
   color: var(--bc-ink);
+}
+
+.bc-support:not(.bc-support-top-nav-shell) {
+  padding: 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse 70% 55% at 8% 0%, rgba(126, 196, 164, 0.42), transparent 58%),
+    radial-gradient(ellipse 55% 50% at 96% 8%, rgba(156, 186, 220, 0.4), transparent 55%),
+    radial-gradient(ellipse 50% 45% at 78% 100%, rgba(232, 206, 150, 0.28), transparent 58%),
+    linear-gradient(165deg, #eef6f2 0%, #e8eef6 48%, #f4f1ea 100%);
+  box-shadow: 0 24px 60px rgba(28, 48, 40, 0.08);
+}
+
+.bc-support.bc-support-top-nav-shell {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .bc-support a {
@@ -783,16 +805,52 @@
   .bc-support-ticket-header,
   .bc-support-standard-header,
   .bc-support__welcome,
-  .bc-support-customer-header
+  .bc-support-customer-header,
+  .bc-support__navigation,
+  .bc-support-side__panel,
+  .bc-support__panel,
+  .bc-support__metric,
+  .bc-support-ticket-pane,
+  .bc-support-ticket-actions,
+  .bc-support-ticket-notes,
+  #bc-support-quick-wrapper,
+  .bc-support-queue-filters,
+  .bc-support-queue-scroll,
+  .bc-support-table-scroll,
+  .bc-support-case-detail__fact,
+  .bc-support__my-case,
+  .bc-support-customer-reply,
+  .bc-support-section__report
 ),
-.bc-support.bc-support-dashboard .bc-support-ticket-header,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-header,
-.bc-support.bc-support-cases .bc-support-standard-header,
-.bc-support.bc-support-standard-page .bc-support-standard-header {
+.bc-support.bc-support-with-sidebar .bc-support__navigation,
+.bc-support.bc-support-with-sidebar .bc-support-side__panel,
+.bc-support.bc-support-dashboard :is(.bc-support__panel, .bc-support__metric),
+.bc-support.bc-support-internal-ticket :is(.bc-support-ticket-actions, .bc-support-ticket-notes, .bc-support-ticket-pane, #bc-support-quick-wrapper),
+.bc-support.bc-support-cases form.bc-support-queue-filters,
+.bc-support.bc-support-cases .bc-support-queue-scroll,
+.bc-support.bc-support-standard-page .bc-support-table-scroll {
   background: var(--bc-card);
   color: var(--bc-ink);
   border: 1px solid var(--bc-line);
-  box-shadow: none;
+  box-shadow: var(--bc-glass-shadow);
+  backdrop-filter: blur(var(--bc-glass-blur)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--bc-glass-blur)) saturate(1.25);
+}
+
+.bc-support.bc-support-dashboard .bc-support-ticket-header,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-header,
+.bc-support.bc-support-cases .bc-support-standard-header,
+.bc-support.bc-support-standard-page .bc-support-standard-header,
+.bc-support .bc-support__welcome,
+.bc-support .bc-support-customer-header {
+  background-color: rgba(255, 255, 255, 0.55);
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.5)),
+    linear-gradient(120deg, rgba(15, 110, 74, 0.14), rgba(23, 92, 211, 0.1));
+  border: 1px solid var(--bc-line);
+  box-shadow: var(--bc-glass-shadow);
+  backdrop-filter: blur(var(--bc-glass-blur)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--bc-glass-blur)) saturate(1.25);
 }
 
 .bc-support :is(
@@ -804,8 +862,21 @@
 .bc-support.bc-support-dashboard .bc-support-ticket-header :is(h1, .bc-support__title),
 .bc-support.bc-support-internal-ticket .bc-support-ticket-header h1,
 .bc-support.bc-support-cases .bc-support-standard-header h1,
-.bc-support.bc-support-standard-page .bc-support-standard-header h1 {
+.bc-support.bc-support-standard-page .bc-support-standard-header h1,
+.bc-support:is(.bc-support-dashboard, .bc-support-internal-ticket) .bc-support-ticket-header h1,
+.bc-support.bc-support-cases .bc-support-standard-header :is(.bc-support__eyebrow, h1, p),
+.bc-support.bc-support-standard-page .bc-support-standard-header :is(.bc-support__eyebrow, h1, p) {
   color: var(--bc-ink);
+}
+
+.bc-support.bc-support-with-sidebar.bc-support-cases .bc-support-standard-header p,
+.bc-support.bc-support-with-sidebar.bc-support-standard-page .bc-support-standard-header p {
+  color: var(--bc-muted);
+}
+
+.bc-support.bc-support-with-sidebar.bc-support-cases .bc-support-standard-header .bc-support__eyebrow,
+.bc-support.bc-support-with-sidebar.bc-support-standard-page .bc-support-standard-header .bc-support__eyebrow {
+  color: var(--bc-accent);
 }
 
 .bc-support :is(
@@ -817,7 +888,8 @@
 .bc-support.bc-support-dashboard .bc-support-ticket-header :is(p, .bc-support__subtitle),
 .bc-support.bc-support-internal-ticket .bc-support-ticket-header :is(p, .bc-support-ticket-meta),
 .bc-support.bc-support-cases .bc-support-standard-header p,
-.bc-support.bc-support-standard-page .bc-support-standard-header p {
+.bc-support.bc-support-standard-page .bc-support-standard-header p,
+.bc-support:is(.bc-support-dashboard, .bc-support-internal-ticket) .bc-support-ticket-header :is(p, .bc-support-ticket-meta, .bc-support__subtitle) {
   color: var(--bc-muted);
 }
 
@@ -826,7 +898,8 @@
 .bc-support .bc-support-customer-header .bc-support__eyebrow,
 .bc-support .bc-support__welcome .bc-support__eyebrow,
 .bc-support.bc-support-dashboard .bc-support-ticket-header .bc-support__eyebrow,
-.bc-support.bc-support-internal-ticket .bc-support-ticket-header .bc-support__eyebrow {
+.bc-support.bc-support-internal-ticket .bc-support-ticket-header .bc-support__eyebrow,
+.bc-support:is(.bc-support-dashboard, .bc-support-internal-ticket) .bc-support-ticket-header .bc-support__eyebrow {
   color: var(--bc-accent);
 }
 
@@ -835,16 +908,12 @@
   color: var(--bc-accent);
 }
 
-.bc-support .bc-support__version {
+.bc-support .bc-support__version,
+.bc-support.bc-support-dashboard .bc-support-ticket-header .bc-support__version,
+.bc-support:is(.bc-support-dashboard, .bc-support-internal-ticket) .bc-support-ticket-header .bc-support__version {
   background: var(--bc-accent-soft);
-  border: 0;
+  border: 1px solid rgba(15, 110, 74, 0.16);
   color: var(--bc-accent);
-}
-
-.bc-support .bc-support__navigation,
-.bc-support.bc-support-with-sidebar .bc-support__navigation {
-  background: var(--bc-card);
-  border-color: var(--bc-line);
 }
 
 .bc-support .bc-support__nav-item,
@@ -855,25 +924,14 @@
 
 .bc-support .bc-support__nav-item.is-active,
 .bc-support.bc-support-with-sidebar .bc-support__nav-item.is-active {
-  background: var(--bc-accent-soft);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(231, 245, 238, 0.88));
   color: var(--bc-accent);
-}
-
-.bc-support :is(
-  .bc-support-side__panel,
-  .bc-support__panel,
-  .bc-support__metric,
-  .bc-support-ticket-pane,
-  .bc-support-queue-filters,
-  .bc-support-queue-scroll
-) {
-  background: var(--bc-card);
-  border-color: var(--bc-line);
+  box-shadow: inset 0 0 0 1px rgba(15, 110, 74, 0.12);
 }
 
 .bc-support .bc-support-side__panel > h2 {
   color: var(--bc-muted);
-  border-bottom-color: var(--bc-line);
+  border-bottom-color: rgba(28, 36, 33, 0.08);
 }
 
 .bc-support :is(
@@ -883,9 +941,10 @@
   input[type="submit"],
   button[type="submit"]
 ) {
-  background: var(--bc-accent);
-  border: 1px solid var(--bc-accent);
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
+  border: 1px solid rgba(12, 89, 60, 0.35);
   color: #fff;
+  box-shadow: 0 10px 20px rgba(15, 110, 74, 0.22);
 }
 
 .bc-support :is(
@@ -895,19 +954,21 @@
   input[type="submit"],
   button[type="submit"]
 ):hover {
-  background: var(--bc-accent-hover);
-  border-color: var(--bc-accent-hover);
+  background: linear-gradient(135deg, #14764f, #0c593c);
+  border-color: #0c593c;
   color: #fff;
 }
 
-.bc-support .bc-support-side__start {
-  background: var(--bc-card);
+.bc-support .bc-support-side__start,
+.bc-support .bc-support__all-cases-link {
+  background: var(--bc-card-strong);
   border: 1px solid var(--bc-line);
   color: var(--bc-ink);
+  box-shadow: var(--bc-glass-shadow);
 }
 
 .bc-support .bc-support-quick-form {
-  background: var(--bc-soft);
+  background: rgba(255, 255, 255, 0.5);
   border: 1px solid var(--bc-line);
 }
 
@@ -916,23 +977,40 @@
   color: var(--bc-ink);
 }
 
+.bc-support :is(input[type="text"], input[type="search"], input[type="email"], select, textarea) {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(28, 36, 33, 0.12);
+  color: var(--bc-ink);
+}
+
 .bc-support .bc-support-ticket-tab {
-  background: var(--bc-soft);
+  background: rgba(255, 255, 255, 0.38);
   border-color: var(--bc-line);
   color: var(--bc-muted);
 }
 
 .bc-support .bc-support-ticket-tab.is-active {
-  background: var(--bc-card);
+  background: var(--bc-card-strong);
   color: var(--bc-ink);
   box-shadow: inset 0 -2px 0 var(--bc-accent);
 }
 
 .bc-support .bc-support-queue-table th,
 .bc-support table th {
-  background: var(--bc-soft);
+  background: rgba(255, 255, 255, 0.46);
   color: var(--bc-muted);
-  border-bottom: 1px solid var(--bc-line);
+  border-bottom: 1px solid rgba(28, 36, 33, 0.08);
+}
+
+.bc-support .bc-support-queue-table td,
+.bc-support table td {
+  background: transparent;
+  border-bottom-color: rgba(28, 36, 33, 0.06);
+}
+
+.bc-support .bc-support__empty {
+  background: rgba(255, 255, 255, 0.38);
+  color: var(--bc-muted);
 }
 
 .bc-support .bc-support-case-ref--open,
@@ -948,7 +1026,7 @@
 .bc-support.bc-support-dashboard .bc-support-case-ref--in_progress {
   background: var(--bc-info-soft) !important;
   color: var(--bc-info) !important;
-  border-color: #c7d7fe !important;
+  border-color: #b7d9de !important;
   box-shadow: none;
 }
 .bc-support .bc-support-case-ref--waiting,
@@ -979,10 +1057,6 @@
 .bc-support .bc-support-queue-status-on_hold { box-shadow: inset 3px 0 var(--bc-hold); }
 .bc-support :is(.bc-support-queue-status-resolved, .bc-support-queue-status-closed) { box-shadow: inset 3px 0 #98a2b3; }
 
-.bc-support .bc-support__my-case {
-  background: var(--bc-card);
-  border-color: var(--bc-line);
-}
 .bc-support .bc-support__my-case:has(.bc-support-case-ref--open) { border-left-color: var(--bc-accent); }
 .bc-support .bc-support__my-case:has(.bc-support-case-ref--in_progress) { border-left-color: var(--bc-info); }
 .bc-support .bc-support__my-case:has(.bc-support-case-ref--waiting) { border-left-color: #d97706; }
@@ -1000,10 +1074,19 @@
   border-color: var(--bc-danger);
 }
 
+.ui-dialog:has(.bc-support-note-modal),
+.ui-dialog.bc-support-note-dialog {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 24px 70px rgba(28, 48, 40, 0.18);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+}
+
 .ui-dialog:has(.bc-support-note-modal) .ui-dialog-titlebar,
 .ui-dialog.bc-support-note-dialog .ui-dialog-titlebar {
-  background: #fff;
-  border-bottom: 1px solid #e2e8e4;
+  background: rgba(255, 255, 255, 0.55);
+  border-bottom: 1px solid rgba(28, 36, 33, 0.08);
 }
 
 .ui-dialog:has(.bc-support-note-modal) .ui-dialog-title,
@@ -1011,13 +1094,86 @@
   color: #1c2421;
 }
 
+.ui-dialog:has(.bc-support-note-modal) .ui-dialog-content,
+.ui-dialog.bc-support-note-dialog .ui-dialog-content {
+  background: transparent;
+}
+
 .bc-support-note-modal .form-actions input[type="submit"] {
-  background: #0f6e4a;
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
   border-color: #0f6e4a;
   color: #fff;
 }
 
 .bc-support-customer-reply-form .form-actions input[type="submit"] {
-  background: #0f6e4a;
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
   color: #fff;
+}
+
+.bc-support .bc-support__my-case-title,
+.bc-support .bc-support__my-case-title:hover,
+.bc-support a.bc-support-file-link,
+.bc-support .bc-support-internal-ticket .bc-support__back,
+.bc-support.bc-support-cases .bc-support-queue-table td:nth-child(2) a,
+.bc-support.bc-support-cases .bc-support-queue-table td a:not(.bc-support-case-ref) {
+  color: var(--bc-accent) !important;
+}
+
+.bc-support .bc-support-side__filter:hover,
+.bc-support .bc-support-side__filter.is-active,
+.bc-support .bc-support-ticket-actions .button:hover,
+.bc-support .bc-support__all-cases-link:hover,
+.bc-support .bc-support__all-cases-link:focus,
+.bc-support .bc-support-ticket-note__summary:hover,
+.bc-support .bc-support-ticket-tab.is-active {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+}
+
+.bc-support .bc-support-quick-actions input[type="submit"] {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 110, 74, 0.2);
+  color: var(--bc-accent);
+}
+
+.bc-support .bc-support-quick-actions input[type="submit"]:first-child {
+  background: linear-gradient(135deg, #17875a, #0f6e4a 58%, #0c593c);
+  border-color: #0f6e4a;
+  color: #fff;
+}
+
+.bc-support .bc-support__modules {
+  display: grid;
+  gap: 12px;
+}
+
+.bc-support .bc-support__panel > .bc-support__module + .bc-support__module {
+  margin-top: 12px;
+}
+
+.bc-support.bc-support-dashboard .bc-support__module {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--bc-line);
+  border-radius: 14px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bc-support:not(.bc-support-top-nav-shell),
+  .bc-support :is(
+    .bc-support-ticket-header,
+    .bc-support-standard-header,
+    .bc-support__welcome,
+    .bc-support-customer-header,
+    .bc-support__navigation,
+    .bc-support-side__panel,
+    .bc-support__panel,
+    .bc-support__metric,
+    .bc-support-ticket-pane,
+    .bc-support-queue-filters,
+    .bc-support-queue-scroll
+  ) {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

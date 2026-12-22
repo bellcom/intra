@@ -61,6 +61,6 @@ bc_support_case.note_edit:
 bc_support_case.public_preview:
   path: '/support/billede/miniature'
   defaults:
-    _controller: '\\Drupal\\bc_support_case\\Controller\\PublicPreviewController::view'
+    _controller: '\Drupal\bc_support_case\Controller\PublicPreviewController::view'
   requirements:
     _user_is_logged_in: 'TRUE'

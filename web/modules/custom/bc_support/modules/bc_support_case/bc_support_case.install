@@ -250,5 +250,8 @@ function bc_support_case_update_11010(): void {
  * Install a shared Drupal image style for mobile-safe correspondence previews.
  */
 function bc_support_case_update_11011(): void {
+  if (!\Drupal::moduleHandler()->moduleExists('image')) {
+    \Drupal::service('module_installer')->install(['image']);
+  }
   \Drupal\bc_support_case\PreviewImage::ensureStyle();
 }

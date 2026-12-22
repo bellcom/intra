@@ -198,29 +198,36 @@ final class ReplyAttachments {
     ];
     foreach ($files as $file) {
       $name = (string) $file->filename;
+      $download = Url::fromRoute('bc_support_case.reply_file', [
+        'file_id' => (int) $file->id,
+      ]);
       $is_image = in_array((string) $file->mime, ['image/jpeg', 'image/png', 'image/webp'], TRUE);
-      $build['items']['#items'][] = [
-        '#type' => 'link',
-        '#title' => t('@name (@size KB)', [
-          '@name' => $name,
-          '@size' => (string) max(1, ceil((int) $file->filesize / 1024)),
-        ]),
-        '#url' => Url::fromRoute('bc_support_case.reply_file', ['file_id' => (int) $file->id]),
-        '#attributes' => ['class' => ['bc-support-file-link']],
-      ];
+
       if ($is_image) {
-        // Previews use the same permission-controlled endpoint as downloads.
+        // Only the image appears; clicking it downloads the original.
+        $preview = Url::fromRoute('bc_support_case.reply_file', [
+          'file_id' => (int) $file->id,
+        ], ['query' => ['inline' => '1']]);
         $build['preview_' . $file->id] = [
-          '#type' => 'html_tag',
-          '#tag' => 'img',
-          '#attributes' => [
-            'src' => Url::fromRoute('bc_support_case.reply_file', [
-              'file_id' => (int) $file->id,
-            ], ['query' => ['inline' => '1']])->toString(),
+          '#type' => 'inline_template',
+          '#template' => '<a href="{{ href }}" class="bc-support-image-link" title="{{ label }}"><img src="{{ src }}" alt="{{ alt }}" loading="lazy" style="display:block;max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;margin:.75rem 0 1.25rem;"></a>',
+          '#context' => [
+            'href' => $download->toString(),
+            'src' => $preview->toString(),
             'alt' => $name,
-            'loading' => 'lazy',
-            'style' => 'display:block;max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;margin:.75rem 0 1.25rem;',
+            'label' => (string) t('Download @name', ['@name' => $name]),
           ],
+        ];
+      }
+      else {
+        $build['items']['#items'][] = [
+          '#type' => 'link',
+          '#title' => t('@name (@size KB)', [
+            '@name' => $name,
+            '@size' => (string) max(1, ceil((int) $file->filesize / 1024)),
+          ]),
+          '#url' => $download,
+          '#attributes' => ['class' => ['bc-support-file-link']],
         ];
       }
     }

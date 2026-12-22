@@ -28,9 +28,14 @@
         image.alt = link.textContent.trim().slice(0, 160) || Drupal.t('Vedhæftet billede');
         image.className = 'bc-support-inline-linked-image';
         image.style.cssText = 'display:block;max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;margin:.75rem 0 1.25rem;';
-        image.addEventListener('error', () => image.remove(), { once: true });
+        const originalLabel = link.textContent;
+        image.addEventListener('error', () => {
+          link.textContent = originalLabel;
+        }, { once: true });
+        link.replaceChildren(image);
+        link.classList.add('bc-support-image-link');
+        link.title = Drupal.t('Åbn billedet');
         image.src = url.href;
-        link.insertAdjacentElement('afterend', image);
       });
     },
   };

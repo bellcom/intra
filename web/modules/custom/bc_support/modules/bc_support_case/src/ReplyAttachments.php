@@ -109,6 +109,8 @@ final class ReplyAttachments {
     return [
       '#type' => 'managed_file',
       '#title' => t('Vedhæft filer'),
+      '#attributes' => ['class' => ['bc-support-reply-attachments']],
+      '#attached' => ['library' => ['bc_support/reply_form']],
       '#description' => t('Op til 10 filer, højst 4 MB pr. fil og 25 MB samlet. PDF, TXT, JPG, PNG, WebP, DOCX og XLSX.'),
       '#upload_location' => 'temporary://',
       '#upload_validators' => [

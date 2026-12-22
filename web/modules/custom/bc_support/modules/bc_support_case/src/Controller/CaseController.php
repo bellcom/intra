@@ -275,8 +275,8 @@ final class CaseController extends ControllerBase {
           '#attributes' => ['class' => ['bc-support-ticket-meta']],
           '#plain_text' => (string) $this->t('Kunde: @customer · Oprettet: @created · Opdateret: @updated', [
             '@customer' => $recipient ?? (string) $this->t('Ukendt'),
-            '@created' => $date->format((int) $record->created, 'short'),
-            '@updated' => $date->format((int) $record->changed, 'short'),
+            '@created' => $date->format((int) $record->created, 'custom', 'd-m-Y H:i'),
+            '@updated' => $date->format((int) $record->changed, 'custom', 'd-m-Y H:i'),
           ]),
         ],
       ],
@@ -380,7 +380,7 @@ final class CaseController extends ControllerBase {
       $rows = [];
       foreach ($events as $event) {
         $rows[] = [
-          $date->format((int) $event->created, 'short'),
+          $date->format((int) $event->created, 'custom', 'd-m-Y H:i'),
           (string) $event->actor_uid,
           $event->action,
           $event->source,
@@ -464,7 +464,7 @@ final class CaseController extends ControllerBase {
             '#type' => 'html_tag',
             '#tag' => 'span',
             '#attributes' => ['class' => ['bc-support-ticket-note__meta']],
-            '#plain_text' => $author . ' · ' . $formatter->format((int) $item->created, 'short'),
+            '#plain_text' => $author . ' · ' . $formatter->format((int) $item->created, 'custom', 'd-m-Y H:i'),
           ],
           'teaser' => [
             '#type' => 'html_tag',
@@ -596,8 +596,8 @@ final class CaseController extends ControllerBase {
         ['data' => Link::fromTextAndUrl($case->title,
           Url::fromRoute('bc_support_case.view', ['case_id' => $case->id]))->toRenderable()],
         $this->statusLabels()[$case->status] ?? $case->status,
-        \Drupal::service('date.formatter')->format((int) $case->created, 'short'),
-        \Drupal::service('date.formatter')->format((int) $case->changed, 'short'),
+        \Drupal::service('date.formatter')->format((int) $case->created, 'custom', 'd-m-Y H:i'),
+        \Drupal::service('date.formatter')->format((int) $case->changed, 'custom', 'd-m-Y H:i'),
       ];
     }
     $result['table'] = [
@@ -633,7 +633,7 @@ final class CaseController extends ControllerBase {
       'heading' => ['#type' => 'html_tag', '#tag' => 'strong', '#plain_text' => $heading],
       'time' => [
         '#type' => 'html_tag', '#tag' => 'small',
-        '#value' => \Drupal::service('date.formatter')->format($created, 'short'),
+        '#value' => \Drupal::service('date.formatter')->format($created, 'custom', 'd-m-Y H:i'),
       ],
       'body' => [
         '#type' => 'html_tag', '#tag' => 'p',

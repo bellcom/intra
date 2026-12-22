@@ -62,7 +62,7 @@ final class CaseListFilterForm extends FormBase {
           'group' => (string) $query->get('group', ''),
         ], static fn($value) => $value !== ''),
       ]),
-      '#attributes' => ['class' => ['button']],
+      '#attributes' => ['class' => ['button', 'bc-support-reset-filters']],
     ];
     return $form;
   }

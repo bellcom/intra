@@ -277,6 +277,14 @@ class CaseMessageForm extends FormBase {
         : $this->t('Noten kunne ikke gemmes. Kontrollér sagen før nyt forsøg.'));
       return;
     }
+    if ($kind === 'reply') {
+      // Persist only after the send and ticket history both succeeded.
+      // A deliberately empty CC list must stay empty on subsequent replies.
+      \Drupal::state()->set('bc_support_mail.recipients.' . $id, [
+        'to' => $recipient,
+        'cc' => implode(', ', $cc),
+      ]);
+    }
     $this->messenger()->addStatus($kind === 'reply'
       ? $this->t('Svaret er overdraget til mailtransporten.')
       : $this->t('Den interne note er gemt.'));

@@ -2284,3 +2284,19 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
     background: #fff;
   }
 }
+
+/* Accessible reset control: always readable, including keyboard focus. */
+.bc-support.bc-support-cases .bc-support-queue-filters a.bc-support-reset-filters,
+.bc-support.bc-support-cases .bc-support-queue-filters a.bc-support-reset-filters:visited {
+  color: #17365e !important;
+  background: #fff !important;
+  border: 1px solid #879bb7 !important;
+  opacity: 1 !important;
+  text-decoration: none !important;
+}
+.bc-support.bc-support-cases .bc-support-queue-filters a.bc-support-reset-filters:hover,
+.bc-support.bc-support-cases .bc-support-queue-filters a.bc-support-reset-filters:focus-visible {
+  color: #fff !important;
+  background: #17365e !important;
+  border-color: #17365e !important;
+}

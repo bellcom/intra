@@ -18,6 +18,14 @@ final class ReplyRecipients {
    */
   public static function forCase(int $case_id, string $fallback): array {
     $result = ['to' => $fallback, 'cc' => ''];
+    // A staff-approved recipient list overrides the original headers,
+    // including the deliberate removal of every CC address.
+    $saved = \Drupal::state()->get('bc_support_mail.recipients.' . $case_id);
+    if (is_array($saved) && isset($saved['to'], $saved['cc'])
+      && self::validAddress((string) $saved['to']) !== NULL
+      && is_string($saved['cc'])) {
+      return ['to' => (string) $saved['to'], 'cc' => (string) $saved['cc']];
+    }
     $db = \Drupal::database();
     if (!$db->schema()->tableExists('bc_support_mail_message')) {
       return $result;

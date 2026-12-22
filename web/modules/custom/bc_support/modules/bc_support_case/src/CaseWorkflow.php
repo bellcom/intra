@@ -11,7 +11,7 @@ namespace Drupal\bc_support_case;
  */
 final class CaseWorkflow {
 
-  public const ACTIVE = ['open', 'in_progress', 'waiting', 'on_hold'];
+  public const ACTIVE = ['open', 'in_progress', 'waiting'];
   public const FINISHED = ['resolved', 'closed'];
 
   public static function statuses(): array {
@@ -19,7 +19,6 @@ final class CaseWorkflow {
       'open' => t('Åben'),
       'in_progress' => t('Under behandling'),
       'waiting' => t('Afventer kunde'),
-      'on_hold' => t('On hold'),
       'resolved' => t('Løst'),
       'closed' => t('Lukket'),
     ];

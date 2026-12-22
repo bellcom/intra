@@ -234,3 +234,13 @@ function bc_support_case_update_11009(): void {
 function bc_support_case_install(): void {
   \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
 }
+
+/**
+ * Merge legacy on-hold cases into the existing waiting-for-customer status.
+ */
+function bc_support_case_update_11010(): void {
+  \Drupal::database()->update('bc_support_case')
+    ->fields(['status' => 'waiting'])
+    ->condition('status', 'on_hold')
+    ->execute();
+}

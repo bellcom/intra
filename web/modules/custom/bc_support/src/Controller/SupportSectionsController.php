@@ -123,7 +123,7 @@ final class SupportSectionsController extends ControllerBase {
         ['data' => Link::fromTextAndUrl($email, Url::fromRoute('bc_support_case.view', ['case_id' => $stats['case_id']]))->toRenderable()],
         $stats['count'],
         $stats['active'],
-        $date->format($stats['latest'], 'short'),
+        $date->format($stats['latest'], 'custom', 'd-m-Y H:i'),
       ];
     }
     $build['list'] = [
@@ -160,7 +160,7 @@ final class SupportSectionsController extends ControllerBase {
     $date = \Drupal::service('date.formatter');
     foreach ($query->execute() as $message) {
       $rows[] = [
-        $date->format((int) $message->received, 'short'),
+        $date->format((int) $message->received, 'custom', 'd-m-Y H:i'),
         ['data' => ['#plain_text' => $message->sender]],
         ['data' => Link::fromTextAndUrl((string) $message->subject,
           Url::fromRoute('bc_support_case.view', ['case_id' => $message->case_id]))->toRenderable()],

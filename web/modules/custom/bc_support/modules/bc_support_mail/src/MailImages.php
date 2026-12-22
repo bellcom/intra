@@ -59,6 +59,7 @@ final class MailImages {
         'part_id' => $section,
         'mime' => $mime,
         'image_data' => base64_encode($data),
+        'content_id' => mb_substr(mb_strtolower(trim((string) ($part->id ?? ''), " \t\r\n<>")), 0, 255),
       ])->execute();
       $added++;
     }
@@ -66,6 +67,31 @@ final class MailImages {
       \Drupal::service('cache_tags.invalidator')->invalidateTags(['bc_support_case:' . $case_id]);
     }
     return $added;
+  }
+
+  /**
+   * CID URLs are private, tied to the exact incoming mail and verified sender.
+   */
+  public static function inlineSources(int $message_id, ?string $sender = NULL): array {
+    $db = \Drupal::database();
+    if (!$db->schema()->fieldExists('bc_support_mail_image', 'content_id')) {
+      return [];
+    }
+    $query = $db->select('bc_support_mail_image', 'i')
+      ->fields('i', ['id', 'content_id'])
+      ->condition('i.message_id', $message_id);
+    if ($sender !== NULL) {
+      $query->join('bc_support_mail_message', 'm', 'm.id = i.message_id');
+      $query->condition('m.sender', $sender);
+    }
+    $urls = [];
+    foreach ($query->execute() as $row) {
+      $cid = mb_strtolower(trim((string) $row->content_id, " \t\r\n<>"));
+      if ($cid !== '') {
+        $urls[$cid] = Url::fromRoute('bc_support_mail.image', ['image_id' => (int) $row->id])->toString();
+      }
+    }
+    return $urls;
   }
 
   private static function collect(object $part, string $section, array &$found, int $depth): void {

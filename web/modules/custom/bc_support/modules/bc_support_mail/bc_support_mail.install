@@ -35,6 +35,7 @@ function bc_support_mail_schema(): array {
         'part_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
         'mime' => ['type' => 'varchar', 'length' => 50, 'not null' => TRUE],
         'image_data' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+        'content_id' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
       ],
       'primary key' => ['id'],
       'unique keys' => ['message_part' => ['message_id', 'part_id']],
@@ -54,6 +55,7 @@ function bc_support_mail_schema(): array {
         'cc_addresses' => ['type' => 'text', 'not null' => FALSE],
         'subject' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE],
         'body' => ['type' => 'text', 'size' => 'big', 'not null' => FALSE],
+        'html_body' => ['type' => 'text', 'size' => 'big', 'not null' => FALSE],
         'received' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
       ],
       'primary key' => ['id'],
@@ -200,4 +202,19 @@ function bc_support_mail_update_11010(): void {
  */
 function bc_support_mail_update_11011(): void {
   \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
+}
+
+/**
+ * Store HTML for newly imported mail, and MIME Content-IDs of images.
+ */
+function bc_support_mail_update_11012(): void {
+  $schema = \Drupal::database()->schema();
+  foreach (['bc_support_mail_message' => 'html_body', 'bc_support_mail_image' => 'content_id'] as $table => $column) {
+    if (!$schema->tableExists($table)) {
+      throw new \RuntimeException('BC Support mail table missing: ' . $table);
+    }
+    if (!$schema->fieldExists($table, $column)) {
+      $schema->addField($table, $column, bc_support_mail_schema()[$table]['fields'][$column]);
+    }
+  }
 }

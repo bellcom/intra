@@ -134,6 +134,7 @@ final class ImapImporter {
         $subject = trim(self::decodeHeader((string) ($header->subject ?? '')));
         $subject = mb_substr($subject ?: '(Uden emne)', 0, 255);
         $body = self::readText($stream, $sequence);
+        $html_body = self::readHtml($stream, $sequence);
         $received = isset($header->udate) ? max(0, (int) $header->udate) : \Drupal::time()->getRequestTime();
         $message_id = mb_substr(trim((string) ($header->message_id ?? '')), 0, 255);
 
@@ -208,6 +209,7 @@ final class ImapImporter {
             'cc_addresses' => $cc_addresses,
             'subject' => $subject,
             'body' => $body,
+            'html_body' => $html_body,
             'received' => $received,
           ])->execute();
           // An invalid image must not suppress the PDF/text attachments in
@@ -453,9 +455,28 @@ final class ImapImporter {
   }
 
   /**
+   * Preserve MIME HTML from new messages; it remains untrusted until rendered.
+   */
+  private static function readHtml($stream, int $sequence): string {
+    $structure = @imap_fetchstructure($stream, $sequence);
+    if (!$structure) {
+      return '';
+    }
+    $parts = ['plain' => [], 'html' => []];
+    $visited = 0;
+    self::collectTextParts($stream, $sequence, $structure, '', $parts, $visited, 0, TRUE);
+    foreach ($parts['html'] as $html) {
+      if (trim($html) !== '') {
+        return mb_substr($html, 0, 100000);
+      }
+    }
+    return '';
+  }
+
+  /**
    * Walk MIME parts including multipart/alternative and multipart/mixed.
    */
-  private static function collectTextParts($stream, int $sequence, object $part, string $section, array &$candidates, int &$visited, int $depth): void {
+  private static function collectTextParts($stream, int $sequence, object $part, string $section, array &$candidates, int &$visited, int $depth, bool $preserve_html = FALSE): void {
     if ($depth > 8 || ++$visited > 80) {
       return;
     }
@@ -470,7 +491,7 @@ final class ImapImporter {
     if ((int) ($part->type ?? -1) === 1 && !empty($part->parts)) {
       foreach ($part->parts as $index => $child) {
         $child_section = $section === '' ? (string) ($index + 1) : $section . '.' . ($index + 1);
-        self::collectTextParts($stream, $sequence, $child, $child_section, $candidates, $visited, $depth + 1);
+        self::collectTextParts($stream, $sequence, $child, $child_section, $candidates, $visited, $depth + 1, $preserve_html);
       }
       return;
     }
@@ -509,8 +530,7 @@ final class ImapImporter {
     }
 
     if ($subtype === 'HTML') {
-      $data = self::htmlToPlainText($data);
-      $candidates['html'][] = $data;
+      $candidates['html'][] = $preserve_html ? $data : self::htmlToPlainText($data);
     }
     else {
       $candidates['plain'][] = $data;

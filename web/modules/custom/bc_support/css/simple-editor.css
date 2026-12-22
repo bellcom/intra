@@ -4,7 +4,10 @@
 .bc-support .filter-guidelines,
 .bc-support .filter-help,
 .bc-support .text-format-wrapper > .description,
-.bc-support .text-format-wrapper > .form-item__description {
+.bc-support .text-format-wrapper > .form-item__description,
+#bc-support-case-form .filter-wrapper,
+#bc-support-case-form .filter-guidelines,
+#bc-support-case-form .filter-help {
   display: none !important;
 }
 .bc-support .ck.ck-editor {

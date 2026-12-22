@@ -47,6 +47,13 @@ case_create:
     - core/drupal
     - core/once
 
+reply_form:
+  js:
+    js/reply-form.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+
 customer_reply:
   js:
     js/customer-reply.js: {}

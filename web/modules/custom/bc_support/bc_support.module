@@ -5,6 +5,21 @@
  * Shared top navigation for the BC Support staff workspace.
  */
 
+use Drupal\Core\Form\FormStateInterface;
+
+/**
+ * Routes that render as standalone Drupal forms outside the workspace controllers.
+ */
+function bc_support_standalone_routes(): array {
+  return [
+    'bc_support_case.add',
+    'bc_support_case.edit',
+    'bc_support_case.workspace_settings',
+    'bc_support_mail.import',
+    'bc_support_mail.settings',
+  ];
+}
+
 /**
  * Implements hook_page_top().
  */
@@ -15,15 +30,40 @@ function bc_support_page_top(array &$page_top): void {
   }
   // Main workspace controllers embed the same tabs below their headings.
   // Show page-top tabs for standalone Drupal forms only.
-  $supported = in_array($route, [
-    'bc_support_case.add',
-    'bc_support_case.edit',
-    'bc_support_case.workspace_settings',
-    'bc_support_mail.import',
-    'bc_support_mail.settings',
-  ], TRUE);
-  if (!$supported || !\Drupal::currentUser()->hasPermission('manage bc support cases')) {
+  if (!in_array($route, bc_support_standalone_routes(), TRUE) || !\Drupal::currentUser()->hasPermission('manage bc support cases')) {
     return;
   }
   $page_top['bc_support_navigation'] = \Drupal\bc_support\SupportNavigation::build($route);
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function bc_support_page_attachments(array &$attachments): void {
+  $route = \Drupal::routeMatch()->getRouteName();
+  if (!in_array($route, ['bc_support_case.add', 'bc_support_case.edit'], TRUE)) {
+    return;
+  }
+  $attachments['#attached']['library'][] = 'bc_support/dashboard';
+  $attachments['#attached']['library'][] = 'bc_support/simple_editor';
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function bc_support_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  if ($form_id === 'bc_support_case_reply_form') {
+    $form['#attached']['library'][] = 'bc_support/reply_form';
+    return;
+  }
+  if ($form_id !== 'bc_support_case_form') {
+    return;
+  }
+  $route = \Drupal::routeMatch()->getRouteName();
+  $is_edit = $route === 'bc_support_case.edit';
+  $title = $is_edit ? t('Rediger supportsag') : t('Opret supportsag');
+  $text = $is_edit ? t('Ret felterne og gem sagen.') : t('Udfyld felterne og opret sagen.');
+  $form['#attributes']['class'][] = 'bc-support-case-form';
+  $form['#prefix'] = ($form['#prefix'] ?? '') . '<div class="bc-support bc-support-case-create bc-support-standard-page"><div class="bc-support-standard-header"><p class="bc-support__eyebrow">' . t('BC Support') . '</p><h1>' . $title . '</h1><p>' . $text . '</p></div>';
+  $form['#suffix'] = '</div>' . ($form['#suffix'] ?? '');
 }

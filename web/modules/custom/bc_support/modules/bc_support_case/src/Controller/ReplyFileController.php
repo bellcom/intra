@@ -62,9 +62,15 @@ final class ReplyFileController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $record->filename) ?: 'vedhaeftning';
+    $mime = (string) $record->mime;
+    $preview = (string) \Drupal::request()->query->get('inline', '') === '1';
+    $preview_allowed = in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], TRUE)
+      && (new \finfo(FILEINFO_MIME_TYPE))->buffer($data) === $mime
+      && (bool) @getimagesizefromstring($data);
+    $inline = $preview && $preview_allowed;
     return new Response($data, 200, [
-      'Content-Type' => 'application/octet-stream',
-      'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+      'Content-Type' => $inline ? $mime : 'application/octet-stream',
+      'Content-Disposition' => ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"',
       'Content-Length' => (string) strlen($data),
       'X-Content-Type-Options' => 'nosniff',
       'Cache-Control' => 'private, no-store, max-age=0',

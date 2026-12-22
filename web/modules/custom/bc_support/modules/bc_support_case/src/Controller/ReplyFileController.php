@@ -7,6 +7,7 @@ namespace Drupal\bc_support_case\Controller;
 use Drupal\bc_support_mail\CustomerIdentity;
 use Drupal\bc_support_mail\CustomerCaseAccess;
 use Drupal\bc_support_case\ReplyAudience;
+use Drupal\bc_support_case\PreviewImage;
 use Drupal\Core\Controller\ControllerBase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -68,6 +69,12 @@ final class ReplyFileController extends ControllerBase {
       && (new \finfo(FILEINFO_MIME_TYPE))->buffer($data) === $mime
       && (bool) @getimagesizefromstring($data);
     $inline = $preview && $preview_allowed;
+    if ($inline) {
+      $data = PreviewImage::scale($data, $mime);
+      if ($data === NULL) {
+        throw new NotFoundHttpException();
+      }
+    }
     return new Response($data, 200, [
       'Content-Type' => $inline ? $mime : 'application/octet-stream',
       'Content-Disposition' => ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"',

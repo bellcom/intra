@@ -58,9 +58,11 @@ final class MailHtml {
           $cid = mb_strtolower(trim(rawurldecode(substr($src, 4)), " \t\r\n<>"));
           if (isset($images[$cid])) {
             $alt = Html::escape(mb_substr($child->getAttribute('alt'), 0, 160));
-            $url = Html::escape($images[$cid]);
-            $output .= '<img src="' . $url . '" alt="' . $alt . '" loading="lazy"'
-              . ' style="max-width:100%;height:auto" />';
+            $src = Html::escape($images[$cid]['src']);
+            $href = Html::escape($images[$cid]['href']);
+            $output .= '<a class="bc-support-image-link" href="' . $href . '">'
+              . '<img class="bc-support-scaled-image" src="' . $src . '" alt="' . $alt . '" loading="lazy" />'
+              . '</a>';
           }
         }
         continue;

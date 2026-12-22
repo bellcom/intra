@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\bc_support_mail\Controller;
 
 use Drupal\bc_support_mail\MailImages;
+use Drupal\bc_support_case\PreviewImage;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -26,6 +27,13 @@ final class MailImageController {
     $data = base64_decode((string) $image->image_data, TRUE);
     if (!is_string($data)) {
       throw new NotFoundHttpException();
+    }
+    $preview = (string) \Drupal::request()->query->get('preview', '') === '1';
+    if ($preview) {
+      $data = PreviewImage::scale($data, (string) $image->mime);
+      if ($data === NULL) {
+        throw new NotFoundHttpException();
+      }
     }
     return new Response($data, 200, [
       'Content-Type' => $image->mime,

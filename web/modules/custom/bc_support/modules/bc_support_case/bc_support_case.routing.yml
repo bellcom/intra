@@ -57,3 +57,10 @@ bc_support_case.note_edit:
     _permission: 'manage bc support cases'
     case_id: '[0-9]+'
     note_id: '[0-9]+'
+
+bc_support_case.public_preview:
+  path: '/support/billede/miniature'
+  defaults:
+    _controller: '\\Drupal\\bc_support_case\\Controller\\PublicPreviewController::view'
+  requirements:
+    _user_is_logged_in: 'TRUE'

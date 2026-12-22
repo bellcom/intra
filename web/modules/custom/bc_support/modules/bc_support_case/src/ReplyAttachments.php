@@ -210,7 +210,7 @@ final class ReplyAttachments {
         ], ['query' => ['inline' => '1']]);
         $build['preview_' . $file->id] = [
           '#type' => 'inline_template',
-          '#template' => '<a href="{{ href }}" class="bc-support-image-link" title="{{ label }}"><img src="{{ src }}" alt="{{ alt }}" loading="lazy" style="display:block;max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;margin:.75rem 0 1.25rem;"></a>',
+          '#template' => '<a href="{{ href }}" class="bc-support-image-link" title="{{ label }}"><img src="{{ src }}" alt="{{ alt }}" loading="lazy" class="bc-support-scaled-image" width="720" height="480"></a>',
           '#context' => [
             'href' => $download->toString(),
             'src' => $preview->toString(),

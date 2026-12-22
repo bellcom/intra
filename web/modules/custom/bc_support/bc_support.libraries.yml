@@ -65,6 +65,9 @@ customer_reply:
     - core/once
 
 correspondence_images:
+  css:
+    theme:
+      css/correspondence-images.css: {}
   js:
     js/correspondence-images.js: {}
   dependencies:

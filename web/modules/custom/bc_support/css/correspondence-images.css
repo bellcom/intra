@@ -1,0 +1,45 @@
+/* Shared responsive preview sizing for staff and customer conversations. */
+.bc-support .bc-support-correspondence a.bc-support-image-link,
+.bc-support .bc-support-message-attachments a.bc-support-image-link {
+  display: inline-block !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  line-height: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: .5rem 0 1rem !important;
+  background: transparent !important;
+  text-decoration: none !important;
+  vertical-align: top;
+}
+.bc-support .bc-support-correspondence a.bc-support-image-link::before,
+.bc-support .bc-support-correspondence a.bc-support-image-link::after,
+.bc-support .bc-support-message-attachments a.bc-support-image-link::before,
+.bc-support .bc-support-message-attachments a.bc-support-image-link::after {
+  content: none !important;
+  display: none !important;
+}
+.bc-support .bc-support-scaled-image {
+  display: block !important;
+  width: auto !important;
+  max-width: min(100%, 720px) !important;
+  max-height: 480px !important;
+  height: auto !important;
+  object-fit: contain !important;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.bc-support .bc-support-message-attachment-list:empty {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .bc-support .bc-support-correspondence a.bc-support-image-link,
+  .bc-support .bc-support-message-attachments a.bc-support-image-link {
+    max-width: 100% !important;
+  }
+  .bc-support .bc-support-scaled-image {
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: min(55vh, 360px) !important;
+  }
+}

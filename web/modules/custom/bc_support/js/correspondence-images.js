@@ -27,7 +27,7 @@
         image.decoding = 'async';
         image.alt = link.textContent.trim().slice(0, 160) || Drupal.t('Vedhæftet billede');
         image.className = 'bc-support-inline-linked-image';
-        image.style.cssText = 'display:block;max-width:100%;max-height:420px;width:auto;height:auto;object-fit:contain;margin:.75rem 0 1.25rem;';
+        image.classList.add('bc-support-scaled-image');
         const originalLabel = link.textContent;
         image.addEventListener('error', () => {
           link.textContent = originalLabel;
@@ -35,7 +35,9 @@
         link.replaceChildren(image);
         link.classList.add('bc-support-image-link');
         link.title = Drupal.t('Åbn billedet');
-        image.src = url.href;
+        // A server-side Drupal image style creates the smaller derivative.
+        const filename = decodeURIComponent(url.pathname.slice('/sites/default/files/'.length));
+        image.src = Drupal.url('support/billede/miniature') + '?file=' + encodeURIComponent(filename);
       });
     },
   };

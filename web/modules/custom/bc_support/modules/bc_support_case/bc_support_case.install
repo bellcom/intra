@@ -233,6 +233,7 @@ function bc_support_case_update_11009(): void {
  */
 function bc_support_case_install(): void {
   \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
+  \Drupal\bc_support_case\PreviewImage::ensureStyle();
 }
 
 /**
@@ -243,4 +244,11 @@ function bc_support_case_update_11010(): void {
     ->fields(['status' => 'waiting'])
     ->condition('status', 'on_hold')
     ->execute();
+}
+
+/**
+ * Install a shared Drupal image style for mobile-safe correspondence previews.
+ */
+function bc_support_case_update_11011(): void {
+  \Drupal\bc_support_case\PreviewImage::ensureStyle();
 }

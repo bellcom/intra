@@ -88,7 +88,12 @@ final class MailImages {
     foreach ($query->execute() as $row) {
       $cid = mb_strtolower(trim((string) $row->content_id, " \t\r\n<>"));
       if ($cid !== '') {
-        $urls[$cid] = Url::fromRoute('bc_support_mail.image', ['image_id' => (int) $row->id])->toString();
+        $urls[$cid] = [
+          'href' => Url::fromRoute('bc_support_mail.image', ['image_id' => (int) $row->id])->toString(),
+          'src' => Url::fromRoute('bc_support_mail.image', ['image_id' => (int) $row->id], [
+            'query' => ['preview' => '1'],
+          ])->toString(),
+        ];
       }
     }
     return $urls;
@@ -143,10 +148,10 @@ final class MailImages {
         '#type' => 'html_tag',
         '#tag' => 'img',
         '#attributes' => [
-          'src' => Url::fromRoute('bc_support_mail.image', ['image_id' => $id])->toString(),
+          'src' => Url::fromRoute('bc_support_mail.image', ['image_id' => $id], ['query' => ['preview' => '1']])->toString(),
           'alt' => (string) t('Vedhæftet billede'),
           'loading' => 'lazy',
-          'style' => 'display:block;max-width:100%;max-height:520px;width:auto;height:auto;object-fit:contain;margin:1rem 0;',
+          'class' => ['bc-support-scaled-image'],
         ],
       ];
     }

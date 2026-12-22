@@ -1,0 +1,9 @@
+name: 'BC Support – Demo'
+type: module
+description: 'Gentagelige testbrugere, roller og supportsager til BC Support.'
+package: 'Bellcom'
+core_version_requirement: ^11
+dependencies:
+  - bc_support:bc_support
+  - bc_support:bc_support_case
+  - drupal:user

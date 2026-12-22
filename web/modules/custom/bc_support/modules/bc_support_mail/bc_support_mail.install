@@ -1,0 +1,203 @@
+<?php
+
+/**
+ * @file
+ * Tables and updates for BC Support mail and customer accounts.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function bc_support_mail_schema(): array {
+  return [
+    'bc_support_mail_file' => [
+      'description' => 'Private PDF/text email attachments.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'not null' => TRUE],
+        'mail_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'part_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+        'filename' => ['type' => 'varchar', 'length' => 200, 'not null' => TRUE],
+        'mime' => ['type' => 'varchar', 'length' => 80, 'not null' => TRUE],
+        'payload' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+        'filesize' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => ['mail_part' => ['mail_id', 'part_id']],
+      'indexes' => ['case_id' => ['case_id']],
+    ],
+    'bc_support_mail_image' => [
+      'description' => 'Private raster images imported from support mail.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'not null' => TRUE],
+        'message_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'part_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+        'mime' => ['type' => 'varchar', 'length' => 50, 'not null' => TRUE],
+        'image_data' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => ['message_part' => ['message_id', 'part_id']],
+      'indexes' => ['case_id' => ['case_id']],
+    ],
+    'bc_support_mail_message' => [
+      'description' => 'Incoming support messages (deduplicated by mailbox, UIDVALIDITY and UID).',
+      'fields' => [
+        'id' => ['type' => 'serial', 'not null' => TRUE],
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'mailbox' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE],
+        'uidvalidity' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE],
+        'imap_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'message_id' => ['type' => 'varchar', 'length' => 255, 'not null' => FALSE],
+        'sender' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE],
+        'to_addresses' => ['type' => 'text', 'not null' => FALSE],
+        'cc_addresses' => ['type' => 'text', 'not null' => FALSE],
+        'subject' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE],
+        'body' => ['type' => 'text', 'size' => 'big', 'not null' => FALSE],
+        'received' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'imap_identity' => ['mailbox', 'uidvalidity', 'imap_uid'],
+      ],
+      'indexes' => [
+        'case_id' => ['case_id'],
+        'sender' => ['sender'],
+      ],
+    ],
+  ];
+}
+
+/**
+ * Grant the restricted support customer access to their own case portal.
+ */
+function bc_support_mail_update_11001(): void {
+  $role = \Drupal\user\Entity\Role::load('bc_support_customer');
+  if ($role) {
+    $role->grantPermission('access bc support own cases');
+    $role->save();
+  }
+}
+
+/**
+ * Initialize configuration when this module was installed before the UI existed.
+ */
+function bc_support_mail_update_11002(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_mail.settings');
+  if (!$config->isNew()) {
+    return;
+  }
+  $config->setData([
+    'enabled' => FALSE,
+    'host' => '',
+    'port' => 993,
+    'folder' => 'INBOX',
+    'username' => '',
+    'customer_invites_enabled' => FALSE,
+  ])->save();
+}
+
+/**
+ * Add the automatic IMAP import option without changing existing settings.
+ */
+function bc_support_mail_update_11003(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_mail.settings');
+  if ($config->get('auto_import_enabled') === NULL) {
+    $config->set('auto_import_enabled', FALSE)->save();
+  }
+}
+
+/**
+ * Add restricted database storage for small imported email images.
+ */
+function bc_support_mail_update_11004(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_support_mail_image')) {
+    $schema->createTable('bc_support_mail_image', bc_support_mail_schema()['bc_support_mail_image']);
+  }
+}
+
+/**
+ * Configure outgoing staff replies safely off by default.
+ */
+function bc_support_mail_update_11005(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_mail.settings');
+  if ($config->get('outbound_reply_enabled') === NULL) {
+    $config->set('outbound_reply_enabled', FALSE);
+  }
+  if ($config->get('outbound_from_address') === NULL) {
+    $config->set('outbound_from_address', '');
+  }
+  $config->save();
+}
+
+/**
+ * Enable private incoming PDF/text attachments on existing sites.
+ */
+function bc_support_mail_update_11006(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_support_mail_file')) {
+    $schema->createTable('bc_support_mail_file', bc_support_mail_schema()['bc_support_mail_file']);
+  }
+}
+
+/**
+ * Preserve original To/CC headers for editable reply-all recipients.
+ */
+function bc_support_mail_update_11007(): void {
+  $schema = \Drupal::database()->schema();
+  foreach (['to_addresses', 'cc_addresses'] as $field) {
+    if (!$schema->fieldExists('bc_support_mail_message', $field)) {
+      $schema->addField('bc_support_mail_message', $field, [
+        'type' => 'text', 'not null' => FALSE,
+      ]);
+    }
+  }
+}
+
+/**
+ * Initialize configurable signatures without affecting outgoing send flags.
+ */
+function bc_support_mail_update_11008(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_mail.settings');
+  if ($config->get('outbound_signature') === NULL) {
+    $config->set('outbound_signature', '')->save();
+  }
+}
+
+/**
+ * Initialize automatic receipts safely disabled until configured by staff.
+ */
+function bc_support_mail_update_11009(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_mail.settings');
+  foreach (['receipt_enabled' => FALSE, 'receipt_opening_hours' => '', 'receipt_after_hours_notice' => ''] as $key => $default) {
+    if ($config->get($key) === NULL) {
+      $config->set($key, $default);
+    }
+  }
+  $config->save();
+}
+
+/**
+ * Allow existing verified support customers to create their own cases.
+ *
+ * The case form itself limits customer-entered values to subject and body;
+ * customers cannot assign owners, priority or staff-only status.
+ */
+function bc_support_mail_update_11010(): void {
+  $role = \Drupal\user\Entity\Role::load('bc_support_customer');
+  if (!$role) {
+    throw new \RuntimeException('BC Support-kunderollen mangler.');
+  }
+  $role->grantPermission('access bc support own cases');
+  $role->grantPermission('create bc support cases');
+  $role->save();
+}
+
+
+/**
+ * Make BC Support's simple editor available to existing customer accounts.
+ */
+function bc_support_mail_update_11011(): void {
+  \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
+}

@@ -1,0 +1,8 @@
+administer bc support mail:
+  title: 'Administrer BC Support-mailimport'
+  description: 'Start manuel IMAP-import og se forbindelsesstatus.'
+  restrict access: true
+
+access bc support own cases:
+  title: 'Se egne BC Support-sager'
+  description: 'Se kun sager oprettet af brugeren og verificerede mailsager.'

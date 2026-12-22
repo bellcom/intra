@@ -1,0 +1,5 @@
+bc_support_case.workspace_settings:
+  title: 'BC Support – Grupper og sagstyper'
+  description: 'Vedligehold grupper og typer for interne supportsager.'
+  route_name: bc_support_case.workspace_settings
+  parent: system.admin_config_services

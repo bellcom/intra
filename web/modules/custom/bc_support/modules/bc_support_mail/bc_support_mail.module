@@ -1,0 +1,81 @@
+<?php
+
+/**
+ * @file
+ * Outgoing activation messages for BC Support customers.
+ */
+
+/**
+ * Implements hook_mail().
+ */
+function bc_support_mail_mail($key, &$message, $params): void {
+  if ($key === 'case_received') {
+    $id = (int) ($params['case_id'] ?? 0);
+    $from = (string) ($params['from_address'] ?? '');
+    if ($id < 1 || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+      throw new \RuntimeException('Support receipt is missing a valid case or sender.');
+    }
+    $message['from'] = $from;
+    $message['headers']['From'] = $from;
+    $message['headers']['Auto-Submitted'] = 'auto-replied';
+    $message['headers']['X-Auto-Response-Suppress'] = 'All';
+    $reference = \Drupal\bc_support_case\CaseReference::forId($id);
+    $message['subject'] = t('Vi har modtaget din supportsag [@ref]', ['@ref' => $reference]);
+    $message['body'][] = t('Tak for din henvendelse. Vi har oprettet supportsag @ref.', ['@ref' => $reference]);
+    $message['body'][] = t('Emne: @subject', ['@subject' => (string) ($params['subject'] ?? '')]);
+    $hours = trim((string) ($params['opening_hours'] ?? ''));
+    if ($hours !== '') {
+      $message['body'][] = t('Åbningstider: @hours', ['@hours' => $hours]);
+    }
+    $cost = trim((string) ($params['after_hours_notice'] ?? ''));
+    if ($cost !== '') {
+      $message['body'][] = $cost;
+    }
+    $message['body'][] = t('Besvar denne e-mail med [@ref] i emnet, hvis du vil tilføje oplysninger.', ['@ref' => $reference]);
+    return;
+  }
+  if ($key !== 'customer_activation') {
+    return;
+  }
+
+  $message['subject'] = t('Aktivér din BC Support-konto');
+  $message['body'][] = t('Der er oprettet en BC Support-konto med denne e-mailadresse.');
+  $message['body'][] = t('Vælg din første adgangskode og aktivér kontoen med dette engangslink (gyldigt i 24 timer):');
+  $message['body'][] = $params['activation_url'];
+  $message['body'][] = t('Har du ikke bedt om dette, kan du ignorere beskeden. Du bliver ikke logget ind ved at klikke på linket.');
+}
+
+/**
+ * Implements hook_cron().
+ *
+ * Runs for the Drupal site on which cron is invoked, never for other sites.
+ */
+function bc_support_mail_cron(): void {
+  if (\Drupal\bc_support_mail\MailSettings::get('enabled') !== TRUE
+    || \Drupal\bc_support_mail\MailSettings::get('auto_import_enabled') !== TRUE) {
+    return;
+  }
+
+  $lock = \Drupal::lock();
+  if (!$lock->acquire('bc_support_mail.imap_import', 240.0)) {
+    return;
+  }
+  try {
+    $stats = \Drupal\bc_support_mail\ImapImporter::run();
+    if ($stats['new'] || $stats['replies'] || $stats['invite_failed']) {
+      \Drupal::logger('bc_support_mail')->notice(
+        'Cron import: @new new cases, @replies replies, @sent invitations, @failed invitation failures.',
+        ['@new' => $stats['new'], '@replies' => $stats['replies'], '@sent' => $stats['invited'], '@failed' => $stats['invite_failed']]
+      );
+    }
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('bc_support_mail')->error('Cron mail import failed (@type): @message', [
+      '@type' => get_class($e),
+      '@message' => $e->getMessage(),
+    ]);
+  }
+  finally {
+    $lock->release('bc_support_mail.imap_import');
+  }
+}

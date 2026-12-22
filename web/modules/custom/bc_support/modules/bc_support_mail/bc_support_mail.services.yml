@@ -1,0 +1,6 @@
+services:
+  bc_support_mail.customer_home_redirect:
+    class: Drupal\bc_support_mail\EventSubscriber\CustomerHomeRedirectSubscriber
+    arguments: ['@current_user']
+    tags:
+      - { name: event_subscriber }

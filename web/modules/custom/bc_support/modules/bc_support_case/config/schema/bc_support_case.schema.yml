@@ -1,0 +1,22 @@
+bc_support_case.workspace:
+  type: config_object
+  label: 'BC Support arbejdsområde'
+  mapping:
+    groups:
+      type: sequence
+      label: 'Supportgrupper'
+      sequence:
+        type: string
+        label: 'Gruppenavn'
+    group_rules:
+      type: sequence
+      label: 'Automatiske ticketgrupperegler'
+      sequence:
+        type: string
+        label: 'Gruppe og matchadresse'
+    types:
+      type: sequence
+      label: 'Sagstyper'
+      sequence:
+        type: string
+        label: 'Typenavn'

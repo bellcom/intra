@@ -1,0 +1,10 @@
+name: 'BC Support – Sager'
+type: module
+description: 'Oprettelse og håndtering af supportsager.'
+package: 'Bellcom'
+core_version_requirement: ^11
+dependencies:
+  - bc_support:bc_support
+  - drupal:filter
+  - drupal:editor
+  - drupal:ckeditor5

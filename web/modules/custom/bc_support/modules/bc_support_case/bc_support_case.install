@@ -1,0 +1,236 @@
+<?php
+
+/**
+ * @file
+ * Install hooks for BC Support cases.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function bc_support_case_schema(): array {
+  $schema['bc_support_case'] = [
+    'description' => 'BC Support cases.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'not null' => TRUE],
+      'title' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE],
+      'reference' => ['type' => 'varchar', 'length' => 13, 'not null' => FALSE],
+      'description' => ['type' => 'text', 'size' => 'big', 'not null' => FALSE],
+      'description_format' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'plain_text'],
+      'status' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'open'],
+      'priority' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'normal'],
+      'support_group' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'case_type' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'issue'],
+      'assigned_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'changed' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => ['reference' => ['reference']],
+    'indexes' => [
+      'status' => ['status'],
+      'priority' => ['priority'],
+      'assigned_uid' => ['assigned_uid'],
+      'changed' => ['changed'],
+    ],
+  ];
+  return $schema + bc_support_case_workspace_tables() + ['bc_support_case_reply_file' => bc_support_case_reply_file_schema()];
+}
+
+/**
+ * Additional case schema available on both fresh install and updates.
+ */
+function bc_support_case_workspace_tables(): array {
+  return [
+    'bc_support_case_message' => [
+      'description' => 'Internal notes and accepted outbound replies.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'not null' => TRUE],
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'author_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'kind' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE],
+        'title' => ['type' => 'varchar', 'length' => 160, 'not null' => TRUE, 'default' => ''],
+        'recipient' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+        'cc_addresses' => ['type' => 'text', 'not null' => FALSE],
+        'body' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+        'body_format' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'plain_text'],
+        'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+      'indexes' => ['case_id' => ['case_id'], 'kind' => ['kind']],
+    ],
+    'bc_support_case_activity' => [
+      'description' => 'Append-only case audit and history.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'not null' => TRUE],
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'actor_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'action' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+        'source' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE],
+        'changes' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+        'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+      'indexes' => ['case_id' => ['case_id'], 'created' => ['created']],
+    ],
+  ];
+}
+
+/**
+ * Upgrade existing cases in place.
+ */
+function bc_support_case_update_11001(): void {
+  $schema = \Drupal::database()->schema();
+  $fields = bc_support_case_schema()['bc_support_case']['fields'];
+  foreach (['support_group', 'case_type'] as $field) {
+    if (!$schema->fieldExists('bc_support_case', $field)) {
+      $schema->addField('bc_support_case', $field, $fields[$field]);
+    }
+  }
+  foreach (bc_support_case_workspace_tables() as $table => $definition) {
+    if (!$schema->tableExists($table)) {
+      $schema->createTable($table, $definition);
+    }
+  }
+  $config = \Drupal::configFactory()->getEditable('bc_support_case.workspace');
+  if ($config->isNew()) {
+    $config->setData([
+      'groups' => [],
+      'types' => ['issue' => 'Fejl', 'request' => 'Serviceanmodning', 'incident' => 'Hændelse', 'task' => 'Opgave'],
+    ])->save();
+  }
+}
+
+/**
+ * Store attachments from sent staff replies in access-controlled database.
+ */
+function bc_support_case_update_11002(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_support_case_reply_file')) {
+    $schema->createTable('bc_support_case_reply_file', bc_support_case_reply_file_schema());
+  }
+}
+
+/**
+ * Defines protected sent-reply attachment storage.
+ */
+function bc_support_case_reply_file_schema(): array {
+  return [
+    'description' => 'Private file attachments for sent support replies.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'not null' => TRUE],
+      'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'message_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'filename' => ['type' => 'varchar', 'length' => 200, 'not null' => TRUE],
+      'mime' => ['type' => 'varchar', 'length' => 120, 'not null' => TRUE],
+      'payload' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+      'filesize' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'case_id' => ['case_id'],
+      'message_id' => ['message_id'],
+    ],
+  ];
+}
+
+/**
+ * Add configuration for dynamic ticket group rules without changing tickets.
+ */
+function bc_support_case_update_11003(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_case.workspace');
+  if ($config->get('group_rules') === NULL) {
+    $config->set('group_rules', [])->save();
+  }
+}
+
+/**
+ * Add internal note titles while preserving all existing message rows.
+ */
+function bc_support_case_update_11004(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->fieldExists('bc_support_case_message', 'title')) {
+    $schema->addField('bc_support_case_message', 'title', [
+      'type' => 'varchar', 'length' => 160, 'not null' => TRUE, 'default' => '',
+    ]);
+  }
+}
+
+
+/**
+ * Add internal support groups without removing configured customer groups.
+ */
+function bc_support_case_update_11005(): void {
+  $config = \Drupal::configFactory()->getEditable('bc_support_case.workspace');
+  $groups = array_values((array) ($config->get('groups') ?: []));
+  $existing = array_map('mb_strtolower', $groups);
+  foreach (['Drift', 'Support', 'Sikkerhed'] as $group) {
+    if (!in_array(mb_strtolower($group), $existing, TRUE)) {
+      $groups[] = $group;
+    }
+  }
+  $config->set('groups', $groups)->save();
+}
+
+/**
+ * Store the actual CC recipient list for sent staff replies.
+ */
+function bc_support_case_update_11006(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->fieldExists('bc_support_case_message', 'cc_addresses')) {
+    $schema->addField('bc_support_case_message', 'cc_addresses', [
+      'type' => 'text', 'not null' => FALSE,
+    ]);
+  }
+}
+
+/**
+ * Generate permanent public references without changing numeric case IDs.
+ */
+function bc_support_case_update_11007(): void {
+  $db = \Drupal::database();
+  $schema = $db->schema();
+  if (!$schema->fieldExists('bc_support_case', 'reference')) {
+    $schema->addField('bc_support_case', 'reference', [
+      'type' => 'varchar', 'length' => 13, 'not null' => FALSE,
+    ]);
+  }
+  if (!$schema->indexExists('bc_support_case', 'reference')) {
+    $schema->addUniqueKey('bc_support_case', 'reference', ['reference']);
+  }
+  $ids = $db->select('bc_support_case', 'c')->fields('c', ['id'])
+    ->orderBy('id', 'ASC')->execute()->fetchCol();
+  foreach ($ids as $id) {
+    \Drupal\bc_support_case\CaseReference::forId((int) $id);
+  }
+}
+
+// Existing rows are plain text; the editor format applies to new edits.
+function bc_support_case_update_11008(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->fieldExists('bc_support_case', 'description_format')) {
+    $schema->addField('bc_support_case', 'description_format', [
+      'type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'plain_text',
+    ]);
+  }
+  if (!$schema->fieldExists('bc_support_case_message', 'body_format')) {
+    $schema->addField('bc_support_case_message', 'body_format', [
+      'type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => 'plain_text',
+    ]);
+  }
+}
+
+/**
+ * Provision the BC Support-specific basic CKEditor 5 toolbar.
+ */
+function bc_support_case_update_11009(): void {
+  \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
+}
+
+/**
+ * Provision the same editor on a fresh module installation.
+ */
+function bc_support_case_install(): void {
+  \Drupal\bc_support_case\SupportEditorSetup::ensureInstalled();
+}

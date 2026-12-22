@@ -1,0 +1,17 @@
+bc_support_mail.settings:
+  title: 'BC Support – Mailindstillinger'
+  description: 'Konfigurér mailforbindelse og kundeinvitationer.'
+  route_name: bc_support_mail.settings
+  parent: system.admin_config_services
+
+bc_support_mail.import:
+  title: 'BC Support – Mailimport'
+  description: 'Kontroller forbindelsen og hent testmails manuelt.'
+  route_name: bc_support_mail.import
+  parent: system.admin_config_services
+
+bc_support_mail.invite:
+  title: 'BC Support – Kundeaktivering'
+  description: 'Send engangslink til en afventende kundekonto.'
+  route_name: bc_support_mail.invite
+  parent: system.admin_config_services

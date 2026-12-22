@@ -1,0 +1,59 @@
+bc_support_case.list:
+  path: '/support/sager'
+  defaults:
+    _controller: '\Drupal\bc_support_case\Controller\CaseController::listing'
+    _title: 'Supportsager'
+  requirements:
+    _permission: 'manage bc support cases'
+
+bc_support_case.add:
+  path: '/support/sager/opret'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseForm'
+    _title: 'Opret supportsag'
+  requirements:
+    _permission: 'create bc support cases+manage bc support cases'
+
+bc_support_case.view:
+  path: '/support/sager/{case_id}'
+  defaults:
+    _controller: '\Drupal\bc_support_case\Controller\CaseController::view'
+    _title: 'Supportsag'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'
+
+bc_support_case.edit:
+  path: '/support/sager/{case_id}/rediger'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseForm'
+    _title: 'Rediger supportsag'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'
+
+bc_support_case.workspace_settings:
+  path: '/admin/config/services/bc-support-case'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseWorkspaceSettingsForm'
+    _title: 'BC Support – Grupper og sagstyper'
+  requirements:
+    _permission: 'administer bc support'
+
+bc_support_case.reply_file:
+  path: '/support/svar/fil/{file_id}'
+  defaults:
+    _controller: '\Drupal\bc_support_case\Controller\ReplyFileController::download'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    file_id: '[0-9]+'
+
+bc_support_case.note_edit:
+  path: '/support/sager/{case_id}/noter/{note_id}/rediger'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseNoteEditForm'
+    _title: 'Rediger intern note'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'
+    note_id: '[0-9]+'

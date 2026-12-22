@@ -103,7 +103,7 @@ final class MailFiles {
     return mb_substr($stem ?: 'vedhaeftning', 0, 100) . '.' . $extension;
   }
 
-  public static function render(int $case_id, ?string $sender = NULL): array {
+  public static function render(int $case_id, ?string $sender = NULL, ?int $message_id = NULL): array {
     $db = \Drupal::database();
     if (!$db->schema()->tableExists('bc_support_mail_file')) {
       return [];
@@ -111,6 +111,9 @@ final class MailFiles {
     $query = $db->select('bc_support_mail_file', 'f')
       ->fields('f', ['id', 'filename', 'filesize'])
       ->condition('f.case_id', $case_id)->orderBy('f.id', 'ASC');
+    if ($message_id !== NULL) {
+      $query->condition('f.mail_id', $message_id);
+    }
     if ($sender !== NULL) {
       $query->join('bc_support_mail_message', 'm', 'm.id = f.mail_id');
       $query->condition('m.sender', $sender);

@@ -62,6 +62,7 @@ final class CaseCorrespondence {
           'body' => (string) $mail->body,
           'format' => 'plain_text',
           'id' => NULL,
+          'mail_id' => (int) $mail->id,
         ];
       }
     }
@@ -107,6 +108,7 @@ final class CaseCorrespondence {
           'body' => (string) $message->body,
           'format' => (string) $message->body_format,
           'id' => (int) $message->id,
+          'mail_id' => NULL,
         ];
       }
     }
@@ -135,6 +137,14 @@ final class CaseCorrespondence {
           'text' => SupportText::render($item['body'], $item['format']),
         ],
       ];
+      if ($item['mail_id'] !== NULL) {
+        $section['message_' . $index]['images'] = MailImages::render(
+          $case_id, $customer ? $customer_email : NULL, $item['mail_id']
+        );
+        $section['message_' . $index]['mail_files'] = MailFiles::render(
+          $case_id, $customer ? $customer_email : NULL, $item['mail_id']
+        );
+      }
       if ($item['id'] !== NULL) {
         $section['message_' . $index]['attachments'] = ReplyAttachments::renderForMessage(
           $case_id,
@@ -156,11 +166,6 @@ final class CaseCorrespondence {
       ];
     }
 
-    if (\Drupal::moduleHandler()->moduleExists('bc_support_mail')
-      && $db->schema()->tableExists('bc_support_mail_message')) {
-      $section['images'] = MailImages::render($case_id, $customer ? $customer_email : NULL);
-      $section['mail_files'] = MailFiles::render($case_id, $customer ? $customer_email : NULL);
-    }
     return $section;
   }
 

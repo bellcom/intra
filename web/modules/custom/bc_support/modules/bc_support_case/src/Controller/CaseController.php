@@ -1,0 +1,659 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\bc_support_case\Controller;
+
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Link;
+use Drupal\Core\Url;
+use Drupal\bc_support_case\SupportText;
+
+/**
+ * Lists BC Support cases.
+ */
+final class CaseController extends ControllerBase {
+
+  /**
+   * Builds the case list.
+   */
+  public function listing(): array {
+    $request = \Drupal::request();
+    $queue = \Drupal\bc_support_case\CaseSidebar::validQueue((string) $request->query->get('queue', 'inbox'));
+    $group = (string) $request->query->get('group', '');
+    $db = \Drupal::database();
+    $query = $db->select('bc_support_case', 'c')
+      ->fields('c', ['id', 'title', 'status', 'priority', 'assigned_uid', 'created_uid', 'changed']);
+    \Drupal\bc_support_case\CaseSidebar::apply($query, $queue, $group);
+
+    $search = mb_substr(trim((string) $request->query->get('q', '')), 0, 100);
+    // Keep the selected queue and filters when opening or leaving a ticket.
+    $list_query = array_intersect_key($request->query->all(), array_flip([
+      'queue', 'group', 'q', 'status', 'priority', 'assignee', 'page',
+    ]));
+    $status = (string) $request->query->get('status', '');
+    $priority = (string) $request->query->get('priority', '');
+    $assignee = (string) $request->query->get('assignee', '');
+    if (isset(\Drupal\bc_support_case\CaseWorkflow::statuses()[$status])) {
+      $query->condition('c.status', $status);
+    }
+    if (isset(\Drupal\bc_support_case\CaseWorkflow::priorities()[$priority])) {
+      $query->condition('c.priority', $priority);
+    }
+    if ($assignee !== '' && ctype_digit($assignee) &&
+      array_key_exists((int) $assignee, \Drupal\bc_support_case\CaseWorkspace::assignees())) {
+      $query->condition('c.assigned_uid', (int) $assignee);
+    }
+    if ($search !== '') {
+      $like = '%' . $db->escapeLike($search) . '%';
+      $matches = $query->orConditionGroup()
+        ->condition('c.title', $like, 'LIKE');
+      if (ctype_digit($search)) {
+        $matches->condition('c.id', (int) $search);
+      }
+      // Public references are searchable independently of internal IDs.
+      if ($db->schema()->fieldExists('bc_support_case', 'reference')) {
+        $reference = strtoupper(trim($search, " []"));
+        if (preg_match('/^[A-Z]{3}-[0-9]{3}-[0-9]{5}$/D', $reference)) {
+          $matches->condition('c.reference', $reference);
+        }
+      }
+      if ($db->schema()->tableExists('bc_support_mail_message')) {
+        // Original sender only: a reply participant must not become the customer.
+        $matches->where(
+          'EXISTS (SELECT 1 FROM {bc_support_mail_message} m
+            WHERE m.case_id = c.id
+              AND m.id = (SELECT MIN(m0.id) FROM {bc_support_mail_message} m0 WHERE m0.case_id = c.id)
+              AND m.sender LIKE :bc_search_sender)',
+          [':bc_search_sender' => $like]
+        );
+      }
+      $matches->where(
+        'EXISTS (SELECT 1 FROM {users_field_data} u
+          WHERE u.uid = c.created_uid AND u.uid > 0 AND u.mail LIKE :bc_search_user)',
+        [':bc_search_user' => $like]
+      );
+      $query->condition($matches);
+    }
+    $query->orderBy('c.changed', 'DESC')
+      ->extend('Drupal\\Core\\Database\\Query\\PagerSelectExtender')
+      ->limit(25);
+    $records = $query->execute()->fetchAll();
+
+    $ids = array_map(static fn($record) => (int) $record->id, $records);
+    $user_ids = [];
+    foreach ($records as $record) {
+      $user_ids[] = (int) $record->assigned_uid;
+      $user_ids[] = (int) $record->created_uid;
+    }
+    $user_ids = array_values(array_unique(array_filter($user_ids)));
+    $users = $user_ids
+      ? \Drupal::entityTypeManager()->getStorage('user')->loadMultiple($user_ids)
+      : [];
+
+    $customers = [];
+    $last_replies = [];
+    $reply_counts = [];
+    if ($ids && $db->schema()->tableExists('bc_support_mail_message')) {
+      $mails = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['case_id', 'sender', 'received'])
+        ->condition('case_id', $ids, 'IN')
+        ->orderBy('m.id', 'ASC')->execute();
+      foreach ($mails as $mail) {
+        $id = (int) $mail->case_id;
+        if (!isset($customers[$id])) {
+          $customers[$id] = (string) $mail->sender;
+          continue;
+        }
+        // The first email creates a ticket; later emails are replies.
+        $reply_counts[$id] = ($reply_counts[$id] ?? 0) + 1;
+        if (!isset($last_replies[$id]) || (int) $mail->received >= $last_replies[$id]['time']) {
+          $last_replies[$id] = [
+            'name' => (string) $mail->sender,
+            'time' => (int) $mail->received,
+          ];
+        }
+      }
+    }
+    if ($ids && $db->schema()->tableExists('bc_support_case_message')) {
+      $messages = $db->select('bc_support_case_message', 'm')
+        ->fields('m', ['case_id', 'kind', 'author_uid', 'created'])
+        ->condition('case_id', $ids, 'IN')
+        ->condition('kind', 'reply')->execute()->fetchAll();
+      $reply_users = [];
+      foreach ($messages as $message) {
+        $uid = (int) $message->author_uid;
+        if ($uid > 0 && !isset($users[$uid])) {
+          $reply_users[$uid] = $uid;
+        }
+      }
+      if ($reply_users) {
+        $users += \Drupal::entityTypeManager()->getStorage('user')->loadMultiple($reply_users);
+      }
+      foreach ($messages as $message) {
+        $id = (int) $message->case_id;
+        $reply_counts[$id] = ($reply_counts[$id] ?? 0) + 1;
+        $uid = (int) $message->author_uid;
+        $name = isset($users[$uid]) ? (string) $users[$uid]->getDisplayName() : (string) $this->t('Medarbejder');
+        if (!isset($last_replies[$id]) || (int) $message->created >= $last_replies[$id]['time']) {
+          $last_replies[$id] = [
+            'name' => $name,
+            'time' => (int) $message->created,
+          ];
+        }
+      }
+    }
+
+    $date = \Drupal::service('date.formatter');
+    $status_labels = \Drupal\bc_support_case\CaseWorkflow::statuses();
+    $priority_labels = \Drupal\bc_support_case\CaseWorkflow::priorities();
+    $rows = [];
+    foreach ($records as $record) {
+      $id = (int) $record->id;
+      $assigned_uid = (int) $record->assigned_uid;
+      $created_uid = (int) $record->created_uid;
+      $customer = $customers[$id] ?? (isset($users[$created_uid])
+        ? (string) $users[$created_uid]->getEmail()
+        : (string) $this->t('Ukendt'));
+      $rows[] = \Drupal\bc_support_case\CaseQueueTable::row(
+        $record,
+        Url::fromRoute('bc_support_case.view', ['case_id' => $id], ['query' => $list_query]),
+        $customer,
+        $last_replies[$id]['name'] ?? (string) $this->t('Intet svar endnu'),
+        (int) ($reply_counts[$id] ?? 0),
+        isset($users[$assigned_uid]) ? (string) $users[$assigned_uid]->getDisplayName() : (string) $this->t('Ikke tildelt')
+      );
+    }
+    $titles = [
+      'inbox' => $this->t('Aktive supportsager'),
+      'mine' => $this->t('Mine supportsager'),
+      'unassigned' => $this->t('Ikke tildelte supportsager'),
+      'closed' => $this->t('Lukkede og løste supportsager'),
+      'group' => $this->t('Ticketgruppe: @name', ['@name' => $group]),
+    ];
+    return [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support', 'bc-support-cases', 'bc-support-with-sidebar']],
+      '#attached' => ['library' => ['bc_support/dashboard', 'bc_support/case_workspace']],
+      '#cache' => ['contexts' => ['user', 'url.query_args'], 'tags' => ['bc_support_case_list'], 'max-age' => 0],
+      'navigation' => \Drupal\bc_support\SupportNavigation::build('bc_support_case.list'),
+      'sidebar' => \Drupal\bc_support_case\CaseSidebar::render(NULL, $queue, $group),
+      'content' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-with-sidebar__content']],
+        'heading' => [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['bc-support-standard-header']],
+          'eyebrow' => [
+            '#type' => 'html_tag',
+            '#tag' => 'p',
+            '#plain_text' => (string) $this->t('BC Support / Supportsager'),
+            '#attributes' => ['class' => ['bc-support__eyebrow']],
+          ],
+          'title' => [
+            '#type' => 'html_tag',
+            '#tag' => 'h1',
+            '#plain_text' => (string) ($titles[$queue] ?? $titles['inbox']),
+          ],
+        ],
+        'filters' => \Drupal::formBuilder()->getForm(
+          \Drupal\bc_support_case\Form\CaseListFilterForm::class
+        ),
+        'table_wrap' => \Drupal\bc_support_case\CaseQueueTable::table(
+          $rows, (string) $this->t('Ingen supportsager i det valgte filter.')
+        ),
+        'pager' => ['#type' => 'pager'],
+      ],
+    ];
+  }
+
+  /**
+   * Internal, self-contained workspace for one support ticket.
+   */
+  public function view(int $case_id): array {
+    $db = \Drupal::database();
+    $record = \Drupal\bc_support_case\CaseWorkspace::case($case_id);
+    if (!$record) {
+      throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+    }
+    $request_query = \Drupal::request()->query;
+    $return_query = array_intersect_key($request_query->all(), array_flip([
+      'queue', 'group', 'q', 'status', 'priority', 'assignee', 'page',
+    ]));
+    $active_queue = \Drupal\bc_support_case\CaseSidebar::validQueue(
+      (string) $request_query->get('queue', 'inbox')
+    );
+    $active_group = (string) $request_query->get('group', '');
+    $tab = (string) $request_query->get('tab', 'general');
+    if (!in_array($tab, ['general', 'reply', 'history', 'log', 'audit'], TRUE)) {
+      $tab = 'general';
+    }
+    if ($tab === 'audit' && !$this->currentUser()->hasPermission('view bc support audit')) {
+      throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException();
+    }
+    $date = \Drupal::service('date.formatter');
+    $recipient = \Drupal\bc_support_case\CaseWorkspace::recipient($record);
+    $url = static fn(string $which) => Url::fromRoute('bc_support_case.view',
+      ['case_id' => $case_id], [
+        'query' => $return_query + ['tab' => $which],
+        'fragment' => $which === 'reply' ? 'bc-support-reply-editor' : '',
+      ]);
+    $build = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support', 'bc-support-internal-ticket', 'bc-support-with-sidebar']],
+      '#attached' => ['library' => ['bc_support/dashboard', 'bc_support/case_workspace', 'bc_support/note_modal']],
+      '#cache' => ['contexts' => ['user.permissions', 'url.query_args:tab'], 'max-age' => 0],
+      'navigation' => \Drupal\bc_support\SupportNavigation::build('bc_support_case.view'),
+      'sidebar' => \Drupal\bc_support_case\CaseSidebar::render($record, $active_queue, $active_group),
+      'content' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-with-sidebar__content']],
+      ],
+      'header' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-ticket-header']],
+        'back' => [
+          '#type' => 'link',
+          '#title' => $this->t('← Tilbage til supportsager'),
+          '#url' => Url::fromRoute('bc_support_case.list', [], ['query' => $return_query]),
+          '#attributes' => ['class' => ['bc-support__back', 'bc-support-ticket-header__back']],
+        ],
+        'number' => [
+          '#type' => 'html_tag',
+          '#tag' => 'div',
+          '#value' => $this->t('SUPPORTSAG @ref', ['@ref' => \Drupal\bc_support_case\CaseReference::forId((int) $record->id)]),
+          '#attributes' => ['class' => ['bc-support__eyebrow']],
+        ],
+        'title' => [
+          '#type' => 'html_tag',
+          '#tag' => 'h1',
+          '#plain_text' => $record->title,
+        ],
+        'meta' => [
+          '#type' => 'html_tag',
+          '#tag' => 'div',
+          '#attributes' => ['class' => ['bc-support-ticket-meta']],
+          '#plain_text' => (string) $this->t('Kunde: @customer · Oprettet: @created · Opdateret: @updated', [
+            '@customer' => $recipient ?? (string) $this->t('Ukendt'),
+            '@created' => $date->format((int) $record->created, 'short'),
+            '@updated' => $date->format((int) $record->changed, 'short'),
+          ]),
+        ],
+      ],
+      'actions' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-ticket-actions']],
+        'edit' => [
+          '#type' => 'link', '#title' => $this->t('Rediger titel / beskrivelse'),
+          '#url' => Url::fromRoute('bc_support_case.edit', ['case_id' => $case_id]),
+          '#attributes' => ['class' => ['button']],
+        ],
+        'note' => [
+          '#type' => 'link', '#title' => $this->t('Tilføj note'),
+          '#url' => Url::fromRoute('bc_support_case.view', ['case_id' => $case_id], [
+            'query' => $return_query + ['note' => 'add'],
+            'fragment' => 'bc-support-notes',
+          ]),
+          '#attributes' => ['class' => ['button']],
+        ],
+        'reply' => [
+          '#type' => 'link', '#title' => $this->t('Svar'),
+          '#url' => $url('reply'),
+          '#attributes' => ['class' => ['button']],
+        ],
+      ],
+      'notes' => $this->buildNotes($case_id),
+      'quick' => \Drupal::formBuilder()->getForm(\Drupal\bc_support_case\Form\CaseQuickForm::class, $case_id),
+      'tabs' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-ticket-tabs']],
+      ],
+      'pane' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-ticket-pane']],
+      ],
+    ];
+
+    foreach (['general' => 'Generelt', 'reply' => 'Svar', 'history' => 'Historik', 'log' => 'Log', 'audit' => 'Audit log'] as $key => $label) {
+      if ($key === 'audit' && !$this->currentUser()->hasPermission('view bc support audit')) {
+        continue;
+      }
+      $build['tabs'][$key] = [
+        '#type' => 'link',
+        '#title' => $this->t($label),
+        '#url' => $url($key),
+        '#attributes' => [
+          'class' => ['bc-support-ticket-tab', $tab === $key ? 'is-active' : ''],
+        ],
+      ];
+    }
+
+    if ($tab === 'general') {
+      $build['pane']['correspondence'] = $this->buildCorrespondence($case_id, $record);
+      // Sent files are shown with their corresponding message below.
+    }
+    elseif ($tab === 'reply') {
+      $build['pane']['reply_form'] = [
+        '#type' => 'container',
+        '#attributes' => ['id' => 'bc-support-reply-editor'],
+        'form' => \Drupal::formBuilder()->getForm(
+          \Drupal\bc_support_case\Form\CaseReplyForm::class, $case_id, 'reply'
+        ),
+      ];
+    }
+    elseif ($tab === 'history') {
+      $build['pane']['closed_cases'] = $this->buildClosedCaseHistory($record);
+    }
+    elseif ($tab === 'log') {
+      $events = $db->select('bc_support_case_activity', 'a')
+        ->fields('a', ['id', 'action', 'source', 'created'])
+        ->condition('case_id', $case_id)->orderBy('id', 'DESC')
+        ->range(0, 100)->execute()->fetchAll();
+      $build['pane']['log_heading'] = [
+        '#type' => 'html_tag', '#tag' => 'h2', '#value' => $this->t('Aktiviteter'),
+      ];
+      foreach ($events as $event) {
+        $labels = [
+          'fields_updated' => 'Sagsfelter ændret',
+          'mail_received' => 'E-mail modtaget',
+          'case_created' => 'Sag oprettet',
+          'case_edited' => 'Sag redigeret',
+          'note_added' => 'Intern note tilføjet',
+          'note_edited' => 'Intern note redigeret',
+          'reply_sent' => 'Svar sendt',
+          'reply_failed' => 'Mailafsendelse mislykkedes',
+        ];
+        $build['pane']['event_' . $event->id] = $this->entry(
+          (string) $this->t($labels[$event->action] ?? $event->action),
+          (string) $event->source,
+          (int) $event->created
+        );
+      }
+    }
+    else {
+      $events = $db->select('bc_support_case_activity', 'a')
+        ->fields('a')->condition('case_id', $case_id)
+        ->orderBy('id', 'DESC')->range(0, 200)->execute()->fetchAll();
+      $build['pane']['intro'] = [
+        '#type' => 'html_tag', '#tag' => 'h2', '#value' => $this->t('Audit log'),
+      ];
+      $rows = [];
+      foreach ($events as $event) {
+        $rows[] = [
+          $date->format((int) $event->created, 'short'),
+          (string) $event->actor_uid,
+          $event->action,
+          $event->source,
+          ['data' => ['#type' => 'html_tag', '#tag' => 'pre', '#plain_text' => (string) $event->changes]],
+        ];
+      }
+      $build['pane']['audit'] = [
+        '#type' => 'table',
+        '#header' => [$this->t('Tid'), $this->t('Bruger-ID'), $this->t('Handling'), $this->t('Kilde'), $this->t('Ændringer')],
+        '#rows' => $rows,
+        '#empty' => $this->t('Ingen auditposter endnu.'),
+        '#attributes' => ['class' => ['bc-support-ticket-audit']],
+      ];
+    }
+    // Move the existing ticket content into the main column while keeping
+    // all historical render arrays and access controls unchanged.
+    foreach (['header', 'actions', 'notes', 'quick', 'tabs', 'pane'] as $name) {
+      $build['content'][$name] = $build[$name];
+      unset($build[$name]);
+    }
+    return $build;
+  }
+
+  /**
+   * Small expandable internal notes, visible above case quick actions on all tabs.
+   */
+  private function buildNotes(int $case_id): array {
+    $db = \Drupal::database();
+    $section = [
+      '#type' => 'container',
+      '#attributes' => [
+        'id' => 'bc-support-notes',
+        'class' => ['bc-support-ticket-notes'],
+      ],
+      '#cache' => ['max-age' => 0],
+      'heading' => [
+        '#type' => 'html_tag',
+        '#tag' => 'h2',
+        '#value' => $this->t('Interne noter'),
+      ],
+    ];
+    if (!$db->schema()->tableExists('bc_support_case_message')) {
+      return $section;
+    }
+    $notes = $db->select('bc_support_case_message', 'm')
+      ->fields('m', ['id', 'author_uid', 'title', 'body', 'body_format', 'created'])
+      ->condition('case_id', $case_id)
+      ->condition('kind', 'note')
+      ->orderBy('id', 'DESC')
+      ->range(0, 100)->execute()->fetchAll();
+
+    $uids = array_values(array_unique(array_filter(array_map(
+      static fn($note) => (int) $note->author_uid, $notes
+    ))));
+    $users = $uids ? \Drupal::entityTypeManager()->getStorage('user')->loadMultiple($uids) : [];
+    $formatter = \Drupal::service('date.formatter');
+    $section['heading']['#value'] = $this->t('Interne noter (@count)', ['@count' => count($notes)]);
+    if (!$notes) {
+      $section['empty'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'p',
+        '#value' => $this->t('Ingen interne noter på sagen endnu.'),
+        '#attributes' => ['class' => ['bc-support-ticket-notes__empty']],
+      ];
+    }
+    foreach ($notes as $item) {
+      $body = trim((string) $item->body);
+      $title = trim((string) $item->title);
+      $author = isset($users[(int) $item->author_uid])
+        ? (string) $users[(int) $item->author_uid]->getDisplayName()
+        : (string) $this->t('Tidligere medarbejder');
+      $section['note_' . $item->id] = [
+        '#type' => 'html_tag',
+        '#tag' => 'details',
+        '#attributes' => ['class' => ['bc-support-ticket-note']],
+        'summary' => [
+          '#type' => 'html_tag',
+          '#tag' => 'summary',
+          '#attributes' => ['class' => ['bc-support-ticket-note__summary']],
+          'info' => [
+            '#type' => 'html_tag',
+            '#tag' => 'span',
+            '#attributes' => ['class' => ['bc-support-ticket-note__meta']],
+            '#plain_text' => $author . ' · ' . $formatter->format((int) $item->created, 'short'),
+          ],
+          'teaser' => [
+            '#type' => 'html_tag',
+            '#tag' => 'span',
+            '#attributes' => ['class' => ['bc-support-ticket-note__teaser']],
+            '#plain_text' => $title !== '' ? $title : (string) $this->t('Intern note'),
+          ],
+        ],
+        'body' => [
+          '#type' => 'html_tag',
+          '#tag' => 'div',
+          '#attributes' => ['class' => ['bc-support-ticket-note__body']],
+          'text' => SupportText::render($body, (string) $item->body_format),
+        ],
+        'edit' => [
+          '#type' => 'link',
+          '#title' => $this->t('Rediger note'),
+          '#url' => Url::fromRoute('bc_support_case.note_edit', [
+            'case_id' => $case_id,
+            'note_id' => (int) $item->id,
+          ]),
+          '#attributes' => [
+            'class' => ['button', 'button--small', 'use-ajax', 'bc-support-note-edit'],
+            'data-dialog-type' => 'modal',
+            'data-dialog-options' => '{"width":860,"dialogClass":"bc-support-note-dialog"}',
+          ],
+        ],
+      ];
+    }
+    $expand = \Drupal::request()->query->get('note') === 'add';
+    $section['editor'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'details',
+      '#attributes' => [
+        'id' => 'bc-support-note-editor',
+        'class' => ['bc-support-ticket-note-editor'],
+      ] + ($expand ? ['open' => 'open'] : []),
+      'summary' => [
+        '#type' => 'html_tag',
+        '#tag' => 'summary',
+        '#value' => $this->t('Tilføj intern note'),
+      ],
+      'form' => \Drupal::formBuilder()->getForm(
+        \Drupal\bc_support_case\Form\CaseNoteForm::class, $case_id, 'note'
+      ),
+    ];
+    return $section;
+  }
+
+  /**
+   * List previous closed tickets of the current case's original customer.
+   *
+   * Imported tickets commonly have created_uid=0, so use the first imported
+   * email sender. For web-created cases also include the original user ID.
+   * Other customer's tickets must never be shown in this staff-only view.
+   */
+  private function buildClosedCaseHistory(object $current): array {
+    $db = \Drupal::database();
+    $id = (int) $current->id;
+    $uid = (int) $current->created_uid;
+    $sender = NULL;
+    if (\Drupal::moduleHandler()->moduleExists('bc_support_mail')
+      && $db->schema()->tableExists('bc_support_mail_message')) {
+      $sender = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['sender'])
+        ->condition('case_id', $id)
+        ->orderBy('id', 'ASC')
+        ->range(0, 1)->execute()->fetchField() ?: NULL;
+    }
+    if (!$sender && $uid > 0) {
+      $user = \Drupal\user\Entity\User::load($uid);
+      $sender = $user ? $user->getEmail() : NULL;
+    }
+    $sender = is_string($sender) && filter_var($sender, FILTER_VALIDATE_EMAIL)
+      ? mb_strtolower($sender) : NULL;
+    // Include cases created by the verified Drupal account, even when the
+    // current case was imported from IMAP with created_uid=0.
+    $customer_uids = $uid > 0 ? [$uid] : [];
+    if ($sender) {
+      $matched_users = \Drupal::entityTypeManager()->getStorage('user')
+        ->loadByProperties(['mail' => $sender]);
+      foreach ($matched_users as $matched_user) {
+        $customer_uids[] = (int) $matched_user->id();
+      }
+    }
+    $customer_uids = array_values(array_unique(array_filter($customer_uids)));
+
+    $result = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-customer-history']],
+      'heading' => [
+        '#type' => 'html_tag',
+        '#tag' => 'h2',
+        '#value' => $this->t('Tidligere lukkede supportsager'),
+      ],
+    ];
+    if (!$sender && !$customer_uids) {
+      $result['empty'] = [
+        '#type' => 'html_tag', '#tag' => 'p',
+        '#value' => $this->t('Denne sag har ingen registreret kunde, der kan bruges til at finde historik.'),
+      ];
+      return $result;
+    }
+
+    $query = $db->select('bc_support_case', 'c')
+      ->fields('c', ['id', 'title', 'status', 'created', 'changed'])
+      ->condition('c.id', $id, '<>')
+      ->condition('c.status', 'closed')
+      ->orderBy('c.changed', 'DESC')
+      ->range(0, 100);
+
+    $identity = $query->orConditionGroup();
+    if ($customer_uids) {
+      $identity->condition('c.created_uid', $customer_uids, 'IN');
+    }
+    if ($sender && $db->schema()->tableExists('bc_support_mail_message')) {
+      $subquery = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['case_id'])
+        ->where('LOWER(m.sender) = :customer_sender', [':customer_sender' => $sender]);
+      $identity->condition('c.id', $subquery, 'IN');
+    }
+    $query->condition($identity);
+
+    $rows = [];
+    foreach ($query->execute() as $case) {
+      $rows[] = [
+        ['data' => Link::fromTextAndUrl(\Drupal\bc_support_case\CaseReference::forId((int) $case->id),
+          Url::fromRoute('bc_support_case.view', ['case_id' => $case->id]))->toRenderable()],
+        ['data' => Link::fromTextAndUrl($case->title,
+          Url::fromRoute('bc_support_case.view', ['case_id' => $case->id]))->toRenderable()],
+        $this->statusLabels()[$case->status] ?? $case->status,
+        \Drupal::service('date.formatter')->format((int) $case->created, 'short'),
+        \Drupal::service('date.formatter')->format((int) $case->changed, 'short'),
+      ];
+    }
+    $result['table'] = [
+      '#type' => 'table',
+      '#header' => [
+        $this->t('Nr.'),
+        $this->t('Emne'),
+        $this->t('Status'),
+        $this->t('Oprettet'),
+        $this->t('Lukket / senest opdateret'),
+      ],
+      '#rows' => $rows,
+      '#empty' => $this->t('Kunden har ingen tidligere lukkede supportsager.'),
+      '#attributes' => ['class' => ['bc-support-customer-history__table']],
+    ];
+    return $result;
+  }
+
+  /**
+   * Customer correspondence, never internal notes.
+   *
+   * Inbound email and staff replies are displayed together (newest first).
+   * Composing another reply does not duplicate the correspondence timeline.
+   */
+  private function buildCorrespondence(int $case_id, object $record): array {
+    return \Drupal\bc_support_case\CaseCorrespondence::build($case_id, $record);
+  }
+
+    private function entry(string $heading, string $body, int $created, string $format = 'plain_text'): array {
+    return [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-ticket-entry']],
+      'heading' => ['#type' => 'html_tag', '#tag' => 'strong', '#plain_text' => $heading],
+      'time' => [
+        '#type' => 'html_tag', '#tag' => 'small',
+        '#value' => \Drupal::service('date.formatter')->format($created, 'short'),
+      ],
+      'body' => [
+        '#type' => 'html_tag', '#tag' => 'p',
+        'text' => SupportText::render($body, $format),
+      ],
+    ];
+  }
+
+  /**
+   * Status values.
+   */
+  public function statusLabels(): array {
+    return \Drupal\bc_support_case\CaseWorkflow::statuses();
+  }
+
+  /**
+   * Priority values.
+   */
+  public function priorityLabels(): array {
+    return \Drupal\bc_support_case\CaseWorkflow::priorities();
+  }
+
+}

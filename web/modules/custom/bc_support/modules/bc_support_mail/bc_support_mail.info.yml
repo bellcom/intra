@@ -1,0 +1,7 @@
+name: 'BC Support – Mail'
+type: module
+description: 'Manuel og dubletsikker import af supportsager fra IMAP.'
+package: 'Bellcom'
+core_version_requirement: ^11
+dependencies:
+  - bc_support:bc_support_case

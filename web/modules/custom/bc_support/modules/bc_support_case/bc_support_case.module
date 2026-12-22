@@ -1,0 +1,62 @@
+<?php
+
+/**
+ * @file
+ * Outgoing support replies.
+ */
+
+/**
+ * Implements hook_mail().
+ */
+function bc_support_case_mail($key, &$message, $params): void {
+  if ($key !== 'staff_reply') {
+    return;
+  }
+  $id = (int) $params['case_id'];
+  $from = (string) ($params['outbound_from_address'] ?? '');
+  if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
+    throw new \RuntimeException('Support mail sender address is not configured.');
+  }
+  $message['from'] = $from;
+  $message['headers']['From'] = $from;
+  $message['subject'] = '[' . \Drupal\bc_support_case\CaseReference::forId($id) . '] ' . (string) $params['subject'];
+  // Portal replies are sent from the verified support mailbox rather than
+  // spoofing the customer's address. Reply-To allows normal staff mail reply.
+  $customer = (string) ($params['portal_customer_email'] ?? '');
+  if ($customer !== '') {
+    if (!filter_var($customer, FILTER_VALIDATE_EMAIL)) {
+      throw new \RuntimeException('Invalid verified portal customer email.');
+    }
+    $message['headers']['Reply-To'] = $customer;
+    $message['headers']['X-BC-Support-Portal-Reply'] = '1';
+    $message['headers']['Auto-Submitted'] = 'auto-generated';
+  }
+  $cc = $params['cc'] ?? [];
+  if (is_array($cc) && $cc) {
+    $message['headers']['Cc'] = implode(', ', $cc);
+  }
+  $body = (string) ($params['body'] ?? '');
+  $format = (string) ($params['body_format'] ?? 'plain_text');
+  $signature = trim((string) ($params['signature'] ?? ''));
+
+  // The text format is applied before the HTML is marked as safe. Never
+  // put unfiltered CKEditor HTML directly into an outgoing message.
+  $html = \Drupal\bc_support_case\SupportText::mailHtml($body, $format);
+  $plain = \Drupal\bc_support_case\SupportText::mailBody($body, $format);
+  if ($customer !== '') {
+    $plain = "Kundesvar fra: " . $customer . "\n\n" . $plain;
+    $html = '<p><strong>Kundesvar fra: ' . \Drupal\Component\Utility\Html::escape($customer) . '</strong></p>' . $html;
+  }
+  if ($signature !== '') {
+    $plain .= "\n\n--\n" . $signature;
+    $html .= '<hr><p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';
+  }
+  $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+  // Keep the filtered HTML as a string. Drupal core's SymfonyMailer
+  // converts MarkupInterface objects back to plain text, so marking this
+  // as trusted markup here would silently drop the editor formatting.
+  $message['body'][] = $html;
+  // HTML-aware mail backends may use this for multipart/alternative.
+  $message['plain'] = $plain;
+}
+

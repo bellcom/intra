@@ -1,0 +1,74 @@
+bc_support_mail.settings:
+  path: '/admin/config/services/bc-support-mail/settings'
+  defaults:
+    _form: '\Drupal\bc_support_mail\Form\MailSettingsForm'
+    _title: 'BC Support – Mailindstillinger'
+  requirements:
+    _permission: 'administer bc support mail'
+
+bc_support_mail.import:
+  path: '/admin/config/services/bc-support-mail'
+  defaults:
+    _form: '\Drupal\bc_support_mail\Form\MailImportForm'
+    _title: 'BC Support – Mailimport'
+  requirements:
+    _permission: 'administer bc support mail'
+
+bc_support_mail.invite:
+  path: '/admin/config/services/bc-support-mail/invitation'
+  defaults:
+    _form: '\Drupal\bc_support_mail\Form\CustomerInviteForm'
+    _title: 'BC Support – Kundeaktivering'
+  requirements:
+    _permission: 'administer bc support mail'
+
+bc_support_mail.activate:
+  path: '/support/aktiver/{uid}/{token}'
+  defaults:
+    _form: '\Drupal\bc_support_mail\Form\CustomerActivationForm'
+    _title: 'Aktivér din BC Support-konto'
+  requirements:
+    _access: 'TRUE'
+    uid: '[0-9]+'
+    token: '[a-f0-9]{64}'
+
+bc_support_mail.mine:
+  path: '/support/mine'
+  defaults:
+    _controller: '\Drupal\bc_support_mail\Controller\CustomerPortalController::listing'
+    _title: 'Mine supportsager'
+  requirements:
+    _permission: 'access bc support own cases'
+
+bc_support_mail.mine_view:
+  path: '/support/mine/{case_id}'
+  defaults:
+    _controller: '\Drupal\bc_support_mail\Controller\CustomerPortalController::view'
+    _title: 'Min supportsag'
+  requirements:
+    _permission: 'access bc support own cases'
+    case_id: '[0-9]+'
+
+bc_support_mail.image:
+  path: '/support/mail/billede/{image_id}'
+  defaults:
+    _controller: '\Drupal\bc_support_mail\Controller\MailImageController::view'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    image_id: '[0-9]+'
+
+bc_support_mail.file:
+  path: '/support/mail/fil/{file_id}'
+  defaults:
+    _controller: '\Drupal\bc_support_mail\Controller\MailFileController::download'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    file_id: '[0-9]+'
+
+bc_support_mail.customer_profile:
+  path: '/support/min-profil'
+  defaults:
+    _form: '\Drupal\bc_support_mail\Form\CustomerProfileForm'
+    _title: 'Min profil – BC Support'
+  requirements:
+    _permission: 'access bc support own cases'

@@ -1,0 +1,13 @@
+enabled: false
+auto_import_enabled: false
+host: ''
+port: 993
+folder: INBOX
+username: ''
+customer_invites_enabled: false
+outbound_reply_enabled: false
+outbound_from_address: ''
+outbound_signature: ''
+receipt_enabled: false
+receipt_opening_hours: ''
+receipt_after_hours_notice: ''

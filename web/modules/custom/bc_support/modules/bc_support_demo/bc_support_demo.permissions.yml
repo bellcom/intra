@@ -1,0 +1,4 @@
+administer bc support demo:
+  title: 'Administrer BC Support-demo'
+  description: 'Opret og nulstil testbrugere og testsager.'
+  restrict access: true

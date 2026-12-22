@@ -1,0 +1,6 @@
+bc_support.dashboard:
+  title: 'BC Support'
+  description: 'Åbn BC Supports oversigt.'
+  route_name: bc_support.dashboard
+  parent: system.admin
+  weight: 10

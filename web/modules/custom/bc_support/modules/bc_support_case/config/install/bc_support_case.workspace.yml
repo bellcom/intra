@@ -1,0 +1,10 @@
+groups:
+  - Drift
+  - Support
+  - Sikkerhed
+group_rules: []
+types:
+  issue: Fejl
+  request: Serviceanmodning
+  incident: Hændelse
+  task: Opgave

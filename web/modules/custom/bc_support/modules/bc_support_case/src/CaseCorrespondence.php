@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\bc_support_case;
+
+use Drupal\bc_support_mail\CustomerIdentity;
+use Drupal\bc_support_mail\MailFiles;
+use Drupal\bc_support_mail\MailImages;
+use Drupal\user\Entity\User;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+/**
+ * Shared chronological correspondence for staff and customer case views.
+ *
+ * The controllers first authorize case visibility. When customer mode is
+ * requested, we verify the current user again and filter every message.
+ */
+final class CaseCorrespondence {
+
+  public static function build(int $case_id, object $record, ?string $customer_email = NULL, int $customer_uid = 0): array {
+    $db = \Drupal::database();
+    $customer = $customer_email !== NULL;
+    if ($customer && ($customer_uid < 1
+      || (int) \Drupal::currentUser()->id() !== $customer_uid
+      || CustomerIdentity::verifiedEmail($customer_uid) !== $customer_email
+      || !\Drupal\bc_support_mail\CustomerCaseAccess::owns($customer_uid, $case_id))) {
+      throw new AccessDeniedHttpException();
+    }
+
+    $section = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-correspondence']],
+      '#cache' => ['contexts' => ['user'], 'max-age' => 0],
+      'heading' => [
+        '#type' => 'html_tag',
+        '#tag' => 'h2',
+        '#plain_text' => (string) t('Mailkorrespondance'),
+      ],
+    ];
+    $items = [];
+    $initial_body = NULL;
+
+    if (\Drupal::moduleHandler()->moduleExists('bc_support_mail')
+      && $db->schema()->tableExists('bc_support_mail_message')) {
+      $query = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['id', 'sender', 'body', 'received'])
+        ->condition('case_id', $case_id)
+        ->orderBy('id', 'ASC');
+      if ($customer) {
+        $query->condition('sender', $customer_email);
+      }
+      foreach ($query->execute()->fetchAll() as $mail) {
+        if ($initial_body === NULL) {
+          $initial_body = trim((string) $mail->body);
+        }
+        $items[] = [
+          'timestamp' => (int) $mail->received,
+          'order' => (int) $mail->id,
+          'source' => 'incoming',
+          'label' => (string) t('Modtaget fra @email', ['@email' => $mail->sender]),
+          'body' => (string) $mail->body,
+          'format' => 'plain_text',
+          'id' => NULL,
+        ];
+      }
+    }
+
+    if ($db->schema()->tableExists('bc_support_case_message')) {
+      $messages = $db->select('bc_support_case_message', 'm')
+        ->fields('m', ['id', 'kind', 'author_uid', 'recipient', 'cc_addresses', 'body', 'body_format', 'created'])
+        ->condition('case_id', $case_id)
+        ->condition('kind', ['reply', 'customer_reply'], 'IN')
+        ->orderBy('id', 'ASC')->execute()->fetchAll();
+      foreach ($messages as $message) {
+        $kind = (string) $message->kind;
+        if ($customer) {
+          if ($kind === 'customer_reply') {
+            if ((int) $message->author_uid !== $customer_uid) {
+              continue;
+            }
+          }
+          elseif (!ReplyAudience::includes(
+            (string) $message->recipient, (string) ($message->cc_addresses ?? ''), $customer_email
+          )) {
+            continue;
+          }
+        }
+        if ($kind === 'customer_reply') {
+          $sender = User::load((int) $message->author_uid);
+          $label = (string) t('Svar fra kunden @email', [
+            '@email' => $sender ? $sender->getEmail() : (string) t('Ukendt'),
+          ]);
+        }
+        else {
+          $label = (string) t('Sendt til @email', ['@email' => $message->recipient]);
+          $cc = trim((string) ($message->cc_addresses ?? ''));
+          if ($cc !== '') {
+            $label .= ' · ' . (string) t('CC: @cc', ['@cc' => $cc]);
+          }
+        }
+        $items[] = [
+          'timestamp' => (int) $message->created,
+          'order' => (int) $message->id,
+          'source' => $kind,
+          'label' => $label,
+          'body' => (string) $message->body,
+          'format' => (string) $message->body_format,
+          'id' => (int) $message->id,
+        ];
+      }
+    }
+
+    // The same sort order applies to every audience: newest first.
+    usort($items, static function (array $a, array $b): int {
+      return ($b['timestamp'] <=> $a['timestamp']) ?: ($b['order'] <=> $a['order']);
+    });
+
+    if (!$items) {
+      $section['heading']['#plain_text'] = (string) t('Kundens henvendelse');
+    }
+    foreach ($items as $index => $item) {
+      $section['message_' . $index] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-ticket-entry']],
+        'heading' => ['#type' => 'html_tag', '#tag' => 'strong', '#plain_text' => $item['label']],
+        'time' => [
+          '#type' => 'html_tag',
+          '#tag' => 'small',
+          '#plain_text' => \Drupal::service('date.formatter')->format($item['timestamp'], 'custom', 'd-m-Y H:i'),
+        ],
+        'body' => [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['bc-support-ticket-entry__body']],
+          'text' => SupportText::render($item['body'], $item['format']),
+        ],
+      ];
+      if ($item['id'] !== NULL) {
+        $section['message_' . $index]['attachments'] = ReplyAttachments::renderForMessage(
+          $case_id,
+          $item['id'],
+          $customer ? $customer_email : NULL
+        );
+      }
+    }
+
+    // Case description is not necessarily the first email. Staff retain
+    // the original description; customers only see the public description.
+    $description = trim((string) $record->description);
+    if ($description !== '' && (!$items || $description !== $initial_body)) {
+      $section['description'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-case-detail__description']],
+        'heading' => ['#type' => 'html_tag', '#tag' => 'h2', '#plain_text' => (string) t('Sagsbeskrivelse')],
+        'text' => SupportText::render($description, (string) ($record->description_format ?? 'plain_text')),
+      ];
+    }
+
+    if (\Drupal::moduleHandler()->moduleExists('bc_support_mail')
+      && $db->schema()->tableExists('bc_support_mail_message')) {
+      $section['images'] = MailImages::render($case_id, $customer ? $customer_email : NULL);
+      $section['mail_files'] = MailFiles::render($case_id, $customer ? $customer_email : NULL);
+    }
+    return $section;
+  }
+
+}

@@ -1,0 +1,13 @@
+manage bc support cases:
+  title: 'Administrer BC Support-sager'
+  description: 'Se, oprette og redigere alle supportsager.'
+  restrict access: true
+
+create bc support cases:
+  title: 'Opret BC Support-sager'
+  description: 'Opret nye supportsager uden adgang til sagsoversigt eller andre brugeres sager.'
+
+view bc support audit:
+  title: 'Se teknisk auditlog i BC Support'
+  description: 'Se interne tekniske hændelser på supportsager.'
+  restrict access: true

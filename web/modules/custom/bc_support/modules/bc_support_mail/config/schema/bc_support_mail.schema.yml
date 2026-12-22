@@ -1,0 +1,43 @@
+bc_support_mail.settings:
+  type: config_object
+  label: 'BC Support mailindstillinger'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Aktivér mailimport'
+    auto_import_enabled:
+      type: boolean
+      label: 'Importér automatisk ved cron'
+    host:
+      type: string
+      label: 'IMAP-server'
+    port:
+      type: integer
+      label: 'IMAP-port'
+    folder:
+      type: string
+      label: 'IMAP-mappe'
+    username:
+      type: string
+      label: 'IMAP-brugernavn'
+    customer_invites_enabled:
+      type: boolean
+      label: 'Tillad aktiveringsmails'
+    outbound_reply_enabled:
+      type: boolean
+      label: 'Tillad udgående supportsvar'
+    outbound_from_address:
+      type: string
+      label: 'Afsenderadresse for supportsvar'
+    outbound_signature:
+      type: text
+      label: 'Automatisk signatur på supportsvar'
+    receipt_enabled:
+      type: boolean
+      label: 'Automatisk modtagelseskvittering'
+    receipt_opening_hours:
+      type: text
+      label: 'Åbningstider i kvittering'
+    receipt_after_hours_notice:
+      type: text
+      label: 'Tillæg uden for åbningstid'

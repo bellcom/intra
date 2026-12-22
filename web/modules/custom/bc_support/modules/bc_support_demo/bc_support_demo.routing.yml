@@ -1,0 +1,7 @@
+bc_support_demo.reset:
+  path: '/admin/config/development/bc-support-demo'
+  defaults:
+    _form: '\Drupal\bc_support_demo\Form\DemoResetForm'
+    _title: 'BC Support – Demodata'
+  requirements:
+    _permission: 'administer bc support demo'

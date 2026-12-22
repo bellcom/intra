@@ -1,0 +1,4 @@
+administer bc support:
+  title: 'Administrer BC Support'
+  description: 'Adgang til BC Supports administrations- og oversigtssider.'
+  restrict access: true

@@ -12,9 +12,9 @@ use Drupal\bc_support_case\ReplyAudience;
  */
 final class ReplyAttachments {
 
-  private const MAX_COUNT = 3;
+  private const MAX_COUNT = 10;
   private const MAX_BYTES = 4194304;
-  private const MAX_TOTAL = 8388608;
+  private const MAX_TOTAL = 26214400;
   /**
    * Read validated temporary file entities; no user-provided filesystem paths.
    *
@@ -23,7 +23,7 @@ final class ReplyAttachments {
    */
   public static function validate(array $fids): array {
     if (count($fids) > self::MAX_COUNT) {
-      throw new \RuntimeException('Højst tre filer pr. svar.');
+      throw new \RuntimeException('Højst 10 filer pr. svar.');
     }
     $files = [];
     $total = 0;
@@ -39,7 +39,7 @@ final class ReplyAttachments {
       }
       $total += $size;
       if ($total > self::MAX_TOTAL) {
-        throw new \RuntimeException('Filerne må tilsammen højst fylde 8 MB.');
+        throw new \RuntimeException('Filerne må tilsammen højst fylde 25 MB.');
       }
       // MIME guessed by filename is untrusted. Validate the actual file
       // bytes below and derive its canonical MIME type from the extension.
@@ -109,7 +109,7 @@ final class ReplyAttachments {
     return [
       '#type' => 'managed_file',
       '#title' => t('Vedhæft filer'),
-      '#description' => t('Op til 3 filer, højst 4 MB pr. fil og 8 MB samlet. PDF, TXT, JPG, PNG, WebP, DOCX og XLSX.'),
+      '#description' => t('Op til 10 filer, højst 4 MB pr. fil og 25 MB samlet. PDF, TXT, JPG, PNG, WebP, DOCX og XLSX.'),
       '#upload_location' => 'temporary://',
       '#upload_validators' => [
         'FileExtension' => ['extensions' => 'pdf txt jpg jpeg png webp docx xlsx'],

@@ -11,3 +11,8 @@ view bc support audit:
   title: 'Se teknisk auditlog i BC Support'
   description: 'Se interne tekniske hændelser på supportsager.'
   restrict access: true
+
+delete bc support cases:
+  title: 'Slet BC Support-sager permanent'
+  description: 'Slet supportsager med mailkorrespondance, interne noter, auditlog og private uploads. Kan ikke fortrydes.'
+  restrict access: true

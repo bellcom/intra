@@ -255,3 +255,22 @@ function bc_support_case_update_11011(): void {
   }
   \Drupal\bc_support_case\PreviewImage::ensureStyle();
 }
+
+/**
+ * Grant delete access to existing non-demo BC Support administrator roles.
+ * Other employees and customers retain their existing limited access.
+ */
+function bc_support_case_update_11012(): void {
+  $roles = \Drupal::entityTypeManager()->getStorage('user_role')->loadMultiple();
+  foreach ($roles as $role) {
+    $id = $role->id();
+    if (str_starts_with($id, 'bc_support_demo_') || $id === 'bc_support_customer') {
+      continue;
+    }
+    if ($role->hasPermission('manage bc support cases')
+      && $role->hasPermission('administer bc support')
+      && !$role->hasPermission('delete bc support cases')) {
+      $role->grantPermission('delete bc support cases')->save();
+    }
+  }
+}

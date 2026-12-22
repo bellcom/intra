@@ -64,3 +64,12 @@ bc_support_case.public_preview:
     _controller: '\Drupal\bc_support_case\Controller\PublicPreviewController::view'
   requirements:
     _user_is_logged_in: 'TRUE'
+
+bc_support_case.delete:
+  path: '/support/sager/{case_id}/slet'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseDeleteForm'
+    _title: 'Slet supportsag'
+  requirements:
+    _permission: 'delete bc support cases'
+    case_id: '[0-9]+'

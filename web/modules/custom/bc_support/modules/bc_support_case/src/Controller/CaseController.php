@@ -314,6 +314,15 @@ final class CaseController extends ControllerBase {
       ],
     ];
 
+    if ($this->currentUser()->hasPermission('delete bc support cases')) {
+      $build['actions']['delete'] = [
+        '#type' => 'link',
+        '#title' => $this->t('Slet supportsag'),
+        '#url' => Url::fromRoute('bc_support_case.delete', ['case_id' => $case_id]),
+        '#attributes' => ['class' => ['button', 'bc-support-delete-case']],
+      ];
+    }
+
     foreach (['general' => 'Generelt', 'reply' => 'Svar', 'history' => 'Historik', 'log' => 'Log', 'audit' => 'Audit log'] as $key => $label) {
       if ($key === 'audit' && !$this->currentUser()->hasPermission('view bc support audit')) {
         continue;

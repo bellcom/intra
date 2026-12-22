@@ -47,6 +47,16 @@ function bc_support_case_mail($key, &$message, $params): void {
     $plain = "Kundesvar fra: " . $customer . "\n\n" . $plain;
     $html = '<p><strong>Kundesvar fra: ' . \Drupal\Component\Utility\Html::escape($customer) . '</strong></p>' . $html;
   }
+  // A staff reply includes the recipient's earlier public correspondence;
+  // the workspace itself continues to show newest messages first.
+  if ($customer === '' && filter_var((string) ($message['to'] ?? ''), FILTER_VALIDATE_EMAIL)) {
+    $history = \Drupal\bc_support_case\CaseCorrespondence::emailHistory($id, (string) $message['to']);
+    if ($history !== '') {
+      $plain .= "\n\n--- Tidligere korrespondance ---\n\n" . $history;
+      $html .= '<hr><p><strong>Tidligere korrespondance</strong></p><blockquote>'
+        . nl2br(\Drupal\Component\Utility\Html::escape($history)) . '</blockquote>';
+    }
+  }
   if ($signature !== '') {
     $plain .= "\n\n--\n" . $signature;
     $html .= '<hr><p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';

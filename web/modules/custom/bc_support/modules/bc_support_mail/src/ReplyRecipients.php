@@ -86,6 +86,83 @@ final class ReplyRecipients {
     return implode(', ', array_slice(array_values($addresses), 0, 25));
   }
 
+
+  /**
+   * Match a reply only to an existing participant, not arbitrary subjects.
+   * Email headers are not identity proof and never grant portal permissions.
+   */
+  public static function participantForCase(int $case_id, string $sender): bool {
+    $sender = self::validAddress($sender) ?? '';
+    if ($case_id < 1 || $sender === '') {
+      return FALSE;
+    }
+    $db = \Drupal::database();
+    if (!$db->schema()->tableExists('bc_support_case')) {
+      return FALSE;
+    }
+    if ($db->schema()->tableExists('bc_support_mail_message')) {
+      $mails = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['sender', 'to_addresses', 'cc_addresses'])
+        ->condition('case_id', $case_id)
+        ->execute();
+      foreach ($mails as $mail) {
+        if (self::validAddress((string) $mail->sender) === $sender
+          || self::contains($mail->to_addresses ?? '', $sender)
+          || self::contains($mail->cc_addresses ?? '', $sender)) {
+          return TRUE;
+        }
+      }
+    }
+    if ($db->schema()->tableExists('bc_support_case_message')) {
+      $outgoing = $db->select('bc_support_case_message', 'm')
+        ->fields('m', ['recipient', 'cc_addresses'])
+        ->condition('case_id', $case_id)
+        ->condition('kind', 'reply')->execute();
+      foreach ($outgoing as $message) {
+        if (self::validAddress((string) $message->recipient) === $sender
+          || self::contains($message->cc_addresses ?? '', $sender)) {
+          return TRUE;
+        }
+      }
+    }
+    return FALSE;
+  }
+
+  private static function contains(string $addresses, string $email): bool {
+    foreach (preg_split('/[,;]+/', $addresses) ?: [] as $address) {
+      if (self::validAddress($address) === $email) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
+   * RFC Message-ID references are case hints; participant checks remain required.
+   */
+  public static function caseFromReferences(string $headers, string $sender): int {
+    $db = \Drupal::database();
+    if (!$db->schema()->tableExists('bc_support_mail_message')) {
+      return 0;
+    }
+    preg_match_all('/<[^<>\r\n]{3,254}>/', $headers, $matches);
+    $ids = array_slice(array_unique($matches[0] ?? []), -20);
+    if (!$ids) {
+      return 0;
+    }
+    $query = $db->select('bc_support_mail_message', 'm')
+      ->fields('m', ['case_id'])
+      ->condition('message_id', $ids, 'IN')
+      ->orderBy('id', 'DESC')
+      ->range(0, 20);
+    foreach ($query->execute() as $record) {
+      if (self::participantForCase((int) $record->case_id, $sender)) {
+        return (int) $record->case_id;
+      }
+    }
+    return 0;
+  }
+
   public static function validAddress(string $address): ?string {
     $address = mb_strtolower(trim($address));
     if (strlen($address) > 254 || !filter_var($address, FILTER_VALIDATE_EMAIL)

@@ -18,6 +18,64 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 final class CaseCorrespondence {
 
+
+  /**
+   * The customer's own visible thread, for inclusion below outbound replies.
+   * Never includes internal notes or messages addressed only to other parties.
+   */
+  public static function emailHistory(int $case_id, string $email): string {
+    $email = mb_strtolower(trim($email));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      return '';
+    }
+    $db = \Drupal::database();
+    $items = [];
+    if ($db->schema()->tableExists('bc_support_mail_message')) {
+      $incoming = $db->select('bc_support_mail_message', 'm')
+        ->fields('m', ['body', 'received'])
+        ->condition('case_id', $case_id)
+        ->condition('sender', $email)
+        ->orderBy('received', 'DESC')
+        ->range(0, 20)->execute();
+      foreach ($incoming as $m) {
+        $items[] = ['at' => (int) $m->received, 'label' => 'Kunde', 'body' => (string) $m->body];
+      }
+    }
+    if ($db->schema()->tableExists('bc_support_case_message')) {
+      $messages = $db->select('bc_support_case_message', 'm')
+        ->fields('m', ['kind', 'author_uid', 'recipient', 'cc_addresses', 'body', 'body_format', 'created'])
+        ->condition('case_id', $case_id)
+        ->condition('kind', ['reply', 'customer_reply'], 'IN')
+        ->orderBy('created', 'DESC')
+        ->range(0, 50)->execute();
+      foreach ($messages as $m) {
+        if ($m->kind === 'reply' && !ReplyAudience::includes(
+          (string) $m->recipient, (string) ($m->cc_addresses ?? ''), $email)) {
+          continue;
+        }
+        if ($m->kind === 'customer_reply') {
+          $account = User::load((int) $m->author_uid);
+          if (!$account || strcasecmp((string) $account->getEmail(), $email) !== 0) {
+            continue;
+          }
+        }
+        $items[] = [
+          'at' => (int) $m->created,
+          'label' => $m->kind === 'reply' ? 'Support' : 'Kunde',
+          'body' => SupportText::mailBody((string) $m->body, (string) $m->body_format),
+        ];
+      }
+    }
+    usort($items, static fn(array $a, array $b) => $b['at'] <=> $a['at']);
+    $items = array_slice($items, 0, 12);
+    $lines = [];
+    foreach ($items as $item) {
+      $date = \Drupal::service('date.formatter')->format($item['at'], 'custom', 'd-m-Y H:i');
+      $lines[] = $date . ' - ' . $item['label'] . ":\n" . mb_substr(trim($item['body']), 0, 1800);
+    }
+    return implode("\n\n-----\n\n", $lines);
+  }
+
   public static function build(int $case_id, object $record, ?string $customer_email = NULL, int $customer_uid = 0): array {
     $db = \Drupal::database();
     $customer = $customer_email !== NULL;

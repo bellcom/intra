@@ -141,11 +141,13 @@ final class ImapImporter {
         // The sender must match a previous sender of the same case.
         $case_id = 0;
         $candidate = \Drupal\bc_support_case\CaseReference::caseIdFromSubject($subject);
+        if (!$candidate) {
+          $candidate = ReplyRecipients::caseFromReferences(
+            (string) ($header->in_reply_to ?? '') . ' ' . (string) ($header->references ?? ''), $sender
+          );
+        }
         if ($candidate > 0) {
-          $known_sender = $db->select('bc_support_mail_message', 'm')
-            ->condition('case_id', $candidate)
-            ->condition('sender', $sender)
-            ->countQuery()->execute()->fetchField();
+          $known_sender = ReplyRecipients::participantForCase($candidate, $sender);
           if ($known_sender) {
             $case_id = $candidate;
           }

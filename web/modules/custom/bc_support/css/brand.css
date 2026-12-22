@@ -1018,7 +1018,7 @@
 .bc-support.bc-support-internal-ticket .bc-support-ticket-note-editor {
   padding: 14px 16px 16px;
   background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(28, 36, 33, 0.14);
+  border: 1px dashed rgba(28, 36, 33, 0.28);
   border-radius: 12px;
 }
 
@@ -1304,6 +1304,7 @@
   text-align: left !important;
 }
 
+.bc-support input[type="file"],
 #bc-support-case-reply-form input[type="file"] {
   box-sizing: border-box;
   width: 100%;
@@ -1311,7 +1312,7 @@
   min-height: 44px;
   padding: 8px 10px;
   background: #fff;
-  border: 1px solid rgba(28, 36, 33, 0.14);
+  border: 1px dashed rgba(28, 36, 33, 0.28);
   border-radius: 10px;
   color: #5c6b64;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1340,7 +1341,7 @@
   min-height: 44px;
   padding: 8px 10px;
   background: #fff;
-  border: 1px solid rgba(28, 36, 33, 0.14);
+  border: 1px dashed rgba(28, 36, 33, 0.28);
   border-radius: 10px;
 }
 

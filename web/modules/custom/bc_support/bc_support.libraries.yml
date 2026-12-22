@@ -63,3 +63,10 @@ customer_reply:
   dependencies:
     - core/drupal
     - core/once
+
+correspondence_images:
+  js:
+    js/correspondence-images.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

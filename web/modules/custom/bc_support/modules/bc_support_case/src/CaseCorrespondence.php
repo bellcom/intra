@@ -90,6 +90,7 @@ final class CaseCorrespondence {
       '#type' => 'container',
       '#attributes' => ['class' => ['bc-support-correspondence']],
       '#cache' => ['contexts' => ['user'], 'max-age' => 0],
+      '#attached' => ['library' => ['bc_support/correspondence_images']],
       'heading' => [
         '#type' => 'html_tag',
         '#tag' => 'h2',

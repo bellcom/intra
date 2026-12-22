@@ -205,7 +205,7 @@ final class SupportSectionsController extends ControllerBase {
     $dimensions = [
       'status' => [$this->t('Sager efter status'), [
         'open' => $this->t('Åben'), 'in_progress' => $this->t('Under behandling'),
-        'waiting' => $this->t('Afventer kunde'), 'on_hold' => $this->t('On hold'),
+        'waiting' => $this->t('Afventer kunde'),
         'resolved' => $this->t('Løst'), 'closed' => $this->t('Lukket'),
       ]],
       'priority' => [$this->t('Sager efter prioritet'), [

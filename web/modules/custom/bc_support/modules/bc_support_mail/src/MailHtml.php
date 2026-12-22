@@ -79,7 +79,7 @@ final class MailHtml {
       $attr = '';
       if ($tag === 'a') {
         $href = trim($child->getAttribute('href'));
-        if (preg_match('~^(https?://|mailto:)~iD', $href)) {
+        if (preg_match('~^(https?://|mailto:)~i', $href)) {
           $attr = ' href="' . Html::escape($href) . '" rel="noopener noreferrer"';
         }
       }

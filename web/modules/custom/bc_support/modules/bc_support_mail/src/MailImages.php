@@ -86,7 +86,7 @@ final class MailImages {
   /**
    * Return markup render arrays only; image bytes never appear in page HTML.
    */
-  public static function render(int $case_id, ?string $sender = NULL): array {
+  public static function render(int $case_id, ?string $sender = NULL, ?int $message_id = NULL): array {
     $db = \Drupal::database();
     if (!$db->schema()->tableExists('bc_support_mail_image')) {
       return [];
@@ -95,6 +95,9 @@ final class MailImages {
       ->fields('i', ['id'])
       ->condition('i.case_id', $case_id)
       ->orderBy('i.id', 'ASC');
+    if ($message_id !== NULL) {
+      $query->condition('i.message_id', $message_id);
+    }
     if ($sender !== NULL) {
       $query->join('bc_support_mail_message', 'm', 'm.id = i.message_id');
       $query->condition('m.sender', $sender);

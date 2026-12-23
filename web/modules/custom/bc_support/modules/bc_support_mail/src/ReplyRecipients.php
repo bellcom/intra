@@ -42,29 +42,40 @@ final class ReplyRecipients {
         ->orderBy('created', 'DESC')
         ->range(0, 1)->execute()->fetchField();
     }
-    if ((!$latest || (int) $latest->received <= $last_reply)
-      && is_array($saved) && isset($saved['to'], $saved['cc'])
+    $approved = is_array($saved) && isset($saved['to'], $saved['cc'])
       && self::validAddress((string) $saved['to']) !== NULL
-      && is_string($saved['cc'])) {
-      return ['to' => (string) $saved['to'], 'cc' => (string) $saved['cc']];
+      && is_string($saved['cc']);
+    if ($approved) {
+      // Staff's last approved recipient set is authoritative. A normal
+      // customer Reply often omits all CC headers: that is not removal.
+      $result = ['to' => (string) $saved['to'], 'cc' => (string) $saved['cc']];
     }
-    if (!$latest) {
+    if (!$latest || ($approved && (int) $latest->received <= $last_reply)) {
       return $result;
     }
-    $sender = self::validAddress((string) $latest->sender);
-    if ($sender !== NULL) {
-      $result['to'] = $sender;
+    if (!$approved) {
+      $sender = self::validAddress((string) $latest->sender);
+      if ($sender !== NULL) {
+        $result['to'] = $sender;
+      }
     }
     $support = self::validAddress((string) MailSettings::get('username'));
     $from = self::validAddress((string) MailSettings::get('outbound_from_address'));
     $excluded = array_filter([$result['to'], $support, $from]);
     $cc = [];
+    // Preserve all staff-approved CCs even if the latest customer message
+    // contains no CC. Add new recipients introduced by the customer.
+    foreach (preg_split('/[,;]+/', $result['cc']) ?: [] as $address) {
+      $email = self::validAddress($address);
+      if ($email !== NULL && !in_array($email, $excluded, TRUE)) {
+        $cc[$email] = $email;
+      }
+    }
     foreach (['to_addresses', 'cc_addresses'] as $field) {
       if (!$db->schema()->fieldExists('bc_support_mail_message', $field)) {
         continue;
       }
-      $addresses = preg_split('/[,;]+/', (string) ($latest->$field ?? '')) ?: [];
-      foreach ($addresses as $address) {
+      foreach (preg_split('/[,;]+/', (string) ($latest->$field ?? '')) ?: [] as $address) {
         $email = self::validAddress($address);
         if ($email !== NULL && !in_array($email, $excluded, TRUE)) {
           $cc[$email] = $email;

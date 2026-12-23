@@ -74,14 +74,27 @@ final class CaseCorrespondence {
       // Inbound email bodies may already quote an earlier support email,
       // including a complete generated history. Include only the fresh part
       // so each message appears once in the outgoing chronological history.
-      $fresh = preg_split('/(?:\\r?\\n){1,2}--- Tidligere korrespondance ---|(?:\\r?\\n)On .{8,200}wrote:|(?:\\r?\\n)Fra: .{4,200}(?:\\r?\\n)Sendt: /iu', (string) $item['body'], 2)[0] ?? '';
-      $fresh = preg_split('/(?:\\r?\\n)>/', $fresh, 2)[0] ?? $fresh;
-      $fresh = trim($fresh);
+      $fresh = self::freshMailBody((string) $item['body']);
       if ($fresh !== '') {
         $lines[] = $date . ' - ' . $item['label'] . ":\n" . mb_substr($fresh, 0, 1800);
       }
     }
     return implode("\n\n-----\n\n", $lines);
+  }
+
+  /**
+   * Only display the latest authored portion of mail bodies which contain
+   * an earlier generated ticket transcript or a common quoted reply header.
+   * Raw original mail content is retained unchanged in the database.
+   */
+  private static function freshMailBody(string $body): string {
+    $parts = preg_split(
+      '/(?:\\r?\\n){1,2}--- Tidligere korrespondance ---|(?:\\r?\\n)On .{8,200}wrote:|(?:\\r?\\n)Fra: .{4,200}(?:\\r?\\n)Sendt: /iu',
+      $body, 2
+    );
+    $fresh = $parts[0] ?? $body;
+    $quoted = preg_split('/(?:\\r?\\n)>/', $fresh, 2);
+    return trim($quoted[0] ?? $fresh);
   }
 
   public static function build(int $case_id, object $record, ?string $customer_email = NULL, int $customer_uid = 0): array {
@@ -126,7 +139,7 @@ final class CaseCorrespondence {
           'order' => (int) $mail->id,
           'source' => 'incoming',
           'label' => (string) t('Modtaget fra @email', ['@email' => $mail->sender]),
-          'body' => (string) $mail->body,
+          'body' => self::freshMailBody((string) $mail->body),
           'format' => 'plain_text',
           'html_body' => (string) ($mail->html_body ?? ''),
           'id' => NULL,

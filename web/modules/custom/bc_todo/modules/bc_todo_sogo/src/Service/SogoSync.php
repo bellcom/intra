@@ -1,0 +1,364 @@
+<?php
+
+namespace Drupal\bc_todo_sogo\Service;
+
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
+use Drupal\Core\Lock\LockBackendInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Site\Settings;
+use Drupal\Core\State\StateInterface;
+use GuzzleHttp\ClientInterface;
+
+/**
+ * Read-only, per-user SOGo CalDAV synchronizer.
+ *
+ * The upstream calendar is authoritative only for entries tracked in the map.
+ * Unrelated Faciendo tasks are never changed. Failed fetches never delete tasks.
+ */
+final class SogoSync {
+
+  private const MAX_XML_BYTES = 10000000;
+  private const DEFAULT_INTERVAL = 30;
+
+  public function __construct(
+    private readonly Connection $database,
+    private readonly ClientInterface $http,
+    private readonly KeyValueFactoryInterface $keyvalues,
+    private readonly StateInterface $state,
+    private readonly LockBackendInterface $lock,
+    private readonly LoggerChannelFactoryInterface $logger,
+    private readonly TimeInterface $time,
+  ) {}
+
+  private function store(): \Drupal\Core\KeyValueStore\KeyValueStoreInterface {
+    return $this->keyvalues->get('bc_todo_sogo');
+  }
+
+  public static function validUrl(string $url): bool {
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+      || strtolower((string) ($parts['host'] ?? '')) !== 'sogo.bellcom.dk'
+      || isset($parts['user'], $parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+      || (isset($parts['port']) && (int) $parts['port'] !== 443)) {
+      return FALSE;
+    }
+    return (bool) preg_match(
+      '~^/SOGo/dav/[A-Za-z0-9@._%+-]+/Calendar/[A-Za-z0-9._%-]+/$~D',
+      (string) ($parts['path'] ?? ''),
+    );
+  }
+
+  private function secretKey(): string {
+    $path = Settings::get('bc_todo_sogo_key_file');
+    if (!is_string($path) || $path === '' || !is_readable($path)) {
+      throw new \RuntimeException('SOGo-krypteringsnøglen er ikke konfigureret på serveren.');
+    }
+    $key = base64_decode(trim((string) file_get_contents($path)), TRUE);
+    if (!is_string($key) || strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+      throw new \RuntimeException('SOGo-krypteringsnøglen er ugyldig.');
+    }
+    return $key;
+  }
+
+  private function encrypt(string $password): string {
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $cipher = sodium_crypto_secretbox($password, $nonce, $this->secretKey());
+    return base64_encode($nonce . $cipher);
+  }
+
+  private function decrypt(string $encoded): string {
+    $data = base64_decode($encoded, TRUE);
+    if ($data === FALSE || strlen($data) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+      throw new \RuntimeException('Ugyldige krypterede kalenderoplysninger.');
+    }
+    $nonce = substr($data, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $cipher = substr($data, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $plain = sodium_crypto_secretbox_open($cipher, $nonce, $this->secretKey());
+    if ($plain === FALSE) {
+      throw new \RuntimeException('Kalenderadgangskoden kunne ikke dekrypteres.');
+    }
+    return $plain;
+  }
+
+  public function getSettings(int $uid): array {
+    $data = $this->store()->get((string) $uid, []);
+    if (!is_array($data)) {
+      return [];
+    }
+    unset($data['secret']);
+    $data['has_password'] = (bool) $this->store()->get((string) $uid, [])['secret'];
+    $data['last_sync'] = (int) $this->state->get("bc_todo_sogo.last.$uid", 0);
+    $data['last_error'] = (string) $this->state->get("bc_todo_sogo.error.$uid", '');
+    return $data;
+  }
+
+  public function save(int $uid, array $data, string $password = ''): void {
+    if (!self::validUrl($data['url'] ?? '')) {
+      throw new \InvalidArgumentException('Kun en sikker SOGo CalDAV-kalenderadresse er tilladt.');
+    }
+    if (!preg_match('/^[^\s:]{1,250}$/', $data['username'] ?? '')) {
+      throw new \InvalidArgumentException('Ugyldigt SOGo-brugernavn.');
+    }
+    $months = (int) ($data['months'] ?? 0);
+    $interval = (int) ($data['interval'] ?? 0);
+    $list = (int) ($data['list_id'] ?? 0);
+    if ($months < 1 || $months > 12 || !in_array($interval, [15, 30, 60, 120], TRUE)) {
+      throw new \InvalidArgumentException('Ugyldigt antal måneder eller synkroniseringsinterval.');
+    }
+    if (!$this->isOwnPrivateList($uid, $list)) {
+      throw new \InvalidArgumentException('Vælg en privat liste, du selv ejer.');
+    }
+    $previous = $this->store()->get((string) $uid, []);
+    if ($previous && (int) ($previous['list_id'] ?? 0) !== $list) {
+      $mapped = $this->database->select('bc_todo_sogo_map', 'm')
+        ->condition('uid', $uid)->countQuery()->execute()->fetchField();
+      if ($mapped) {
+        throw new \InvalidArgumentException('Du kan ikke ændre destinationslisten efter import. Behold listen, eller kontakt administrator.');
+      }
+    }
+    if ($password === '' && empty($previous['secret'])) {
+      throw new \InvalidArgumentException('Indtast adgangskoden til SOGo.');
+    }
+    $secret = $password !== '' ? $this->encrypt($password) : $previous['secret'];
+    $this->store()->set((string) $uid, [
+      'url' => $data['url'],
+      'username' => $data['username'],
+      'secret' => $secret,
+      'months' => $months,
+      'interval' => $interval,
+      'list_id' => $list,
+      'enabled' => (bool) ($data['enabled'] ?? TRUE),
+    ]);
+  }
+
+  public function disable(int $uid): void {
+    $data = $this->store()->get((string) $uid, []);
+    if ($data) {
+      $data['enabled'] = FALSE;
+      $this->store()->set((string) $uid, $data);
+    }
+  }
+
+  private function isOwnPrivateList(int $uid, int $list): bool {
+    if ($list < 1) {
+      return FALSE;
+    }
+    $row = $this->database->select('bc_todo_list', 'l')
+      ->fields('l', ['owner', 'shared'])
+      ->condition('id', $list)->execute()->fetchAssoc();
+    return $row && (int) $row['owner'] === $uid && !(int) $row['shared'];
+  }
+
+  public function runDue(): void {
+    $now = $this->time->getRequestTime();
+    $processed = 0;
+    foreach ($this->store()->getAll() as $uid => $data) {
+      if (!is_array($data) || empty($data['enabled']) || !ctype_digit((string) $uid)) {
+        continue;
+      }
+      $uid = (int) $uid;
+      $last = (int) $this->state->get("bc_todo_sogo.last.$uid", 0);
+      if ($last && $now - $last < max(15, (int) ($data['interval'] ?? self::DEFAULT_INTERVAL)) * 60) {
+        continue;
+      }
+      // Avoid oversized cron executions when there are many user calendars.
+      if (++$processed > 3) {
+        break;
+      }
+      try {
+        $this->sync($uid);
+      }
+      catch (\Throwable $e) {
+        $this->state->set("bc_todo_sogo.error.$uid", 'Synkronisering mislykkedes. Kontakt administrator.');
+        $this->logger->get('bc_todo_sogo')->error('SOGo synchronization failed for uid @uid: @type', [
+          '@uid' => $uid, '@type' => get_class($e),
+        ]);
+        // Avoid retrying every minute after failed credentials or connectivity.
+        $this->state->set("bc_todo_sogo.last.$uid", $now);
+      }
+    }
+  }
+
+  /**
+   * @return array{created: int, updated: int, removed: int, total: int}
+   */
+  public function sync(int $uid): array {
+    $data = $this->store()->get((string) $uid, []);
+    if (!$data || empty($data['enabled'])) {
+      throw new \RuntimeException('Aktivér først SOGo-synkroniseringen.');
+    }
+    if (!self::validUrl((string) ($data['url'] ?? '')) ||
+        !$this->isOwnPrivateList($uid, (int) ($data['list_id'] ?? 0))) {
+      throw new \RuntimeException('Kalender eller destinationsliste er ikke længere gyldig.');
+    }
+    $lockKey = "bc_todo_sogo.sync.$uid";
+    if (!$this->lock->acquire($lockKey, 90.0)) {
+      throw new \RuntimeException('Kalenderen bliver allerede synkroniseret.');
+    }
+    try {
+      $zone = new \DateTimeZone('Europe/Copenhagen');
+      $from = new \DateTimeImmutable('today -7 days', $zone);
+      $until = (new \DateTimeImmutable('today', $zone))->modify('+' . (int) $data['months'] . ' months');
+      $until = $until->modify('+1 day');
+      $events = $this->fetch($data['url'], $data['username'], $this->decrypt($data['secret']), $from, $until);
+      $result = $this->apply($uid, (int) $data['list_id'], $events, $from->getTimestamp(), $until->getTimestamp());
+      $this->state->set("bc_todo_sogo.last.$uid", $this->time->getRequestTime());
+      $this->state->set("bc_todo_sogo.error.$uid", '');
+      return $result;
+    }
+    finally {
+      $this->lock->release($lockKey);
+    }
+  }
+
+  private function fetch(string $url, string $username, string $password, \DateTimeImmutable $from, \DateTimeImmutable $until): array {
+    $start = $from->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z');
+    $end = $until->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z');
+    $xml = '<?xml version="1.0" encoding="utf-8"?>'
+      . '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+      . '<d:prop><d:getetag/><c:calendar-data/></d:prop>'
+      . '<c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">'
+      . '<c:time-range start="' . $start . '" end="' . $end . '"/>'
+      . '</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>';
+    $response = $this->http->request('REPORT', $url, [
+      'auth' => [$username, $password],
+      'headers' => [
+        'Depth' => '1',
+        'Content-Type' => 'application/xml; charset=utf-8',
+        'Accept' => 'application/xml',
+      ],
+      'body' => $xml,
+      'timeout' => 40,
+      'connect_timeout' => 8,
+      'allow_redirects' => FALSE,
+      'http_errors' => FALSE,
+      'stream' => TRUE,
+      'verify' => TRUE,
+    ]);
+    if ($response->getStatusCode() !== 207) {
+      throw new \RuntimeException('SOGo afviste kalenderforespørgslen (HTTP ' . $response->getStatusCode() . ').');
+    }
+    $body = $response->getBody()->read(self::MAX_XML_BYTES + 1);
+    if (strlen($body) > self::MAX_XML_BYTES || str_contains(strtoupper($body), '<!DOCTYPE') ||
+        str_contains(strtoupper($body), '<!ENTITY')) {
+      throw new \RuntimeException('SOGo-kalenderrespons er ugyldigt eller for stort.');
+    }
+    $document = new \DOMDocument();
+    $previous = libxml_use_internal_errors(TRUE);
+    try {
+      if (!$document->loadXML($body, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+        throw new \RuntimeException('SOGo returnerede ugyldigt CalDAV XML.');
+      }
+    }
+    finally {
+      libxml_clear_errors();
+      libxml_use_internal_errors($previous);
+    }
+    if ($document->documentElement?->localName !== 'multistatus' ||
+        $document->documentElement?->namespaceURI !== 'DAV:') {
+      throw new \RuntimeException('SOGo returnerede ikke et CalDAV multistatus-svar.');
+    }
+    $xpath = new \DOMXPath($document);
+    $xpath->registerNamespace('c', 'urn:ietf:params:xml:ns:caldav');
+    $calendarData = $xpath->query('//c:calendar-data');
+    if ($calendarData === FALSE) {
+      throw new \RuntimeException('SOGo-respons kunne ikke læses.');
+    }
+    $events = [];
+    foreach ($calendarData as $node) {
+      $ical = trim($node->textContent);
+      if ($ical === '') {
+        continue;
+      }
+      foreach (SogoEvents::parse($ical, $from, $until) as $key => $meeting) {
+        if (isset($events[$key])) {
+          throw new \RuntimeException('Møde-ID blev returneret flere gange af SOGo.');
+        }
+        $events[$key] = $meeting;
+        if (count($events) > SogoEvents::MAX_EVENTS) {
+          throw new \RuntimeException('For mange møder. Vælg færre måneder.');
+        }
+      }
+    }
+    return $events;
+  }
+
+  private function apply(int $uid, int $list, array $events, int $from, int $until): array {
+    $transaction = $this->database->startTransaction();
+    try {
+      $mapped = $this->database->select('bc_todo_sogo_map', 'm')->fields('m')
+        ->condition('uid', $uid)->execute()->fetchAllAssoc('event_key', \PDO::FETCH_ASSOC);
+      $now = $this->time->getRequestTime();
+      $created = $updated = $removed = 0;
+      foreach ($events as $key => $event) {
+        $prior = $mapped[$key] ?? NULL;
+        $task = $prior ? $this->database->select('bc_todo_task', 't')
+          ->fields('t', ['id', 'list_id'])
+          ->condition('id', (int) $prior['task_id'])->execute()->fetchAssoc() : NULL;
+        if ($task && (int) $task['list_id'] !== $list) {
+          // A user moved the task: do not modify any other list.
+          $this->database->delete('bc_todo_sogo_map')
+            ->condition('uid', $uid)->condition('event_key', $key)->execute();
+          $task = NULL;
+          $prior = NULL;
+        }
+        $fields = [
+          'title' => $event['title'],
+          'note' => $event['note'],
+          'tags' => 'Møde',
+          'prio' => 2,
+          'duedate' => $event['due'],
+          'duration_minutes' => $event['duration'],
+        ];
+        if (!$task) {
+          $taskId = (int) $this->database->insert('bc_todo_task')->fields($fields + [
+            'list_id' => $list, 'created' => $now, 'changed' => $now,
+          ])->execute();
+          $created++;
+        }
+        else {
+          $taskId = (int) $task['id'];
+          if ($prior['fingerprint'] !== $event['fingerprint']) {
+            $fields['changed'] = $now;
+            $this->database->update('bc_todo_task')->fields($fields)
+              ->condition('id', $taskId)->condition('list_id', $list)->execute();
+            $updated++;
+          }
+        }
+        $this->database->merge('bc_todo_sogo_map')
+          ->keys(['uid' => $uid, 'event_key' => $key])
+          ->fields([
+            'task_id' => $taskId,
+            'list_id' => $list,
+            'starts_at' => $event['start'],
+            'fingerprint' => $event['fingerprint'],
+          ])->execute();
+      }
+      // Only remove previously synced meetings when the CalDAV response was
+      // complete and returned at least one meeting. A suspiciously empty
+      // calendar cannot accidentally wipe all imported tasks.
+      if ($events) {
+        foreach ($mapped as $key => $old) {
+          if (isset($events[$key]) || (int) $old['list_id'] !== $list ||
+              (int) $old['starts_at'] < $from || (int) $old['starts_at'] >= $until) {
+            continue;
+          }
+          $this->database->delete('bc_todo_task')->condition('id', (int) $old['task_id'])
+            ->condition('list_id', $list)->execute();
+          $this->database->delete('bc_todo_sogo_map')
+            ->condition('uid', $uid)->condition('event_key', $key)->execute();
+          $removed++;
+        }
+      }
+      unset($transaction);
+      return ['created' => $created, 'updated' => $updated, 'removed' => $removed, 'total' => count($events)];
+    }
+    catch (\Throwable $e) {
+      $transaction->rollBack();
+      throw $e;
+    }
+  }
+
+}

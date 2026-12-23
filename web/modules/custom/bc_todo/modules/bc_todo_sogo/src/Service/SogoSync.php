@@ -240,8 +240,21 @@ final class SogoSync {
     if ($response->getStatusCode() !== 207) {
       throw new \RuntimeException('SOGo afviste kalenderforespørgslen (HTTP ' . $response->getStatusCode() . ').');
     }
-    $body = $response->getBody()->read(self::MAX_XML_BYTES + 1);
-    if (strlen($body) > self::MAX_XML_BYTES || str_contains(strtoupper($body), '<!DOCTYPE') ||
+    // Read the full stream in bounded chunks. A single stream->read() may
+    // return less than requested without reaching EOF.
+    $stream = $response->getBody();
+    $body = '';
+    while (!$stream->eof()) {
+      $chunk = $stream->read(min(65536, self::MAX_XML_BYTES + 1 - strlen($body)));
+      if ($chunk === '' && !$stream->eof()) {
+        throw new \RuntimeException('Ufuldstændigt CalDAV-svar fra SOGo.');
+      }
+      $body .= $chunk;
+      if (strlen($body) > self::MAX_XML_BYTES) {
+        throw new \RuntimeException('SOGo-kalenderrespons overstiger størrelsesgrænsen.');
+      }
+    }
+    if (str_contains(strtoupper($body), '<!DOCTYPE') ||
         str_contains(strtoupper($body), '<!ENTITY')) {
       throw new \RuntimeException('SOGo-kalenderrespons er ugyldigt eller for stort.');
     }
@@ -262,6 +275,24 @@ final class SogoSync {
     }
     $xpath = new \DOMXPath($document);
     $xpath->registerNamespace('c', 'urn:ietf:params:xml:ns:caldav');
+    // A partial 207 can contain rejected entries. Treat any response
+    // failure as an error rather than mistakenly deleting missing meetings.
+    $xpath->registerNamespace('d', 'DAV:');
+    $responses = $xpath->query('/d:multistatus/d:response');
+    if ($responses === FALSE) {
+      throw new \RuntimeException('Ugyldig CalDAV-svarstruktur.');
+    }
+    foreach ($responses as $item) {
+      $statuses = $xpath->query('./d:status | ./d:propstat/d:status', $item);
+      if (!$statuses || !$statuses->length) {
+        throw new \RuntimeException('CalDAV-svar uden status.');
+      }
+      foreach ($statuses as $status) {
+        if (!preg_match('~HTTP/\\d(?:\\.\\d)?\\s+200(?:\\s|$)~i', trim($status->textContent))) {
+          throw new \RuntimeException('Delvist eller afvist CalDAV-resultat fra SOGo.');
+        }
+      }
+    }
     $calendarData = $xpath->query('//c:calendar-data');
     if ($calendarData === FALSE) {
       throw new \RuntimeException('SOGo-respons kunne ikke læses.');

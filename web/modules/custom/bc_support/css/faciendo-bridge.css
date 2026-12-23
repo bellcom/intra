@@ -1,0 +1,89 @@
+/* Small support-to-Faciendo bridge, scoped to support case workspace. */
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .bc-support-delete-case,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.bc-support-delete-case {
+  color: #9e332b;
+  background: #fff1ed;
+  border-color: #efc5bb;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.bc-support-delete-case:hover {
+  color: #81261f;
+  background: #ffe4dc;
+  border-color: #e6a99b;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.bc-support-faciendo-add {
+  color: #31532e;
+  background: #eaf3e8;
+  border-color: #cadfc5;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions a.bc-support-faciendo-add:hover {
+  background: #dcebd8;
+}
+.bc-support-faciendo-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  align-items: center;
+  background: #f7faf6;
+  border: 1px solid #e1e9de;
+  border-radius: 9px;
+  padding: .5rem .75rem;
+  margin: -.25rem 0 .85rem;
+  font-size: .85rem;
+  line-height: 1.5;
+}
+.bc-support-faciendo-overview__heading {
+  color: #52674e;
+  font-weight: 650;
+}
+.bc-support-faciendo-overview__items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .6rem;
+}
+.bc-support-faciendo-overview__task {
+  display: inline-flex;
+  align-items: center;
+  max-width: 290px;
+  padding: .1rem .5rem;
+  background: #e9f1e7;
+  border: 1px solid #d5e3d1;
+  border-radius: 12px;
+  color: #32552d;
+  text-decoration: none;
+  font-size: .83rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-support-faciendo-overview__task:hover { background: #dcebd9; }
+.bc-support-faciendo-overview__task.is-completed {
+  background: #f0f2ef;
+  border-color: #e1e5df;
+  color: #667266;
+}
+.bc-support-faciendo-modal { max-width: 100%; margin: 0; }
+.bc-support-faciendo-modal .bc-support-faciendo-form { display: grid; gap: .65rem; }
+.bc-support-faciendo-modal .bc-support-faciendo-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem 1rem;
+}
+.bc-support-faciendo-modal .form-item { margin-block: .15rem; min-width: 0; }
+.bc-support-faciendo-modal :is(input, select, textarea) {
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+.bc-support-faciendo-modal .form-actions {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .bc-support-faciendo-modal .bc-support-faciendo-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-support-faciendo-overview__task { max-width: min(250px, 85vw); }
+}

@@ -29,7 +29,7 @@ final class CaseController extends ControllerBase {
     $search = mb_substr(trim((string) $request->query->get('q', '')), 0, 100);
     // Keep the selected queue and filters when opening or leaving a ticket.
     $list_query = array_intersect_key($request->query->all(), array_flip([
-      'queue', 'group', 'q', 'status', 'priority', 'assignee', 'page',
+      'queue', 'group', 'q', 'status', 'priority', 'assignee', 'page', 'sort', 'dir',
     ]));
     $status = (string) $request->query->get('status', '');
     $priority = (string) $request->query->get('priority', '');
@@ -75,7 +75,69 @@ final class CaseController extends ControllerBase {
       );
       $query->condition($matches);
     }
-    $query->orderBy('c.changed', 'DESC')
+    // Server-side sorting before pagination. Never interpolate a request
+    // parameter as a SQL identifier: only these explicit keys are accepted.
+    $sort = (string) $request->query->get('sort', 'activity');
+    $direction = strtolower((string) $request->query->get('dir', 'desc')) === 'asc' ? 'ASC' : 'DESC';
+    $sort_columns = [
+      'reference' => 'c.reference',
+      'subject' => 'c.title',
+      'status' => 'c.status',
+      'priority' => 'c.priority',
+      'activity' => 'c.changed',
+    ];
+    if ($sort === 'customer' && $db->schema()->tableExists('bc_support_mail_message')) {
+      $query->addExpression("COALESCE(
+        (SELECT LOWER(m.sender) FROM {bc_support_mail_message} m
+         WHERE m.case_id = c.id ORDER BY m.id ASC LIMIT 1),
+        (SELECT LOWER(u.mail) FROM {users_field_data} u
+         WHERE u.uid = c.created_uid LIMIT 1), '')", 'sort_customer');
+      $sort_columns['customer'] = 'sort_customer';
+    }
+    if ($sort === 'assignee') {
+      $query->addExpression("COALESCE(
+        (SELECT LOWER(u.name) FROM {users_field_data} u
+         WHERE u.uid = c.assigned_uid AND u.default_langcode = 1 LIMIT 1), '')", 'sort_assignee');
+      $sort_columns['assignee'] = 'sort_assignee';
+    }
+    if ($sort === 'replies' || $sort === 'last_reply') {
+      $mail_table = $db->schema()->tableExists('bc_support_mail_message');
+      $message_table = $db->schema()->tableExists('bc_support_case_message');
+      if ($sort === 'replies') {
+        $parts = [];
+        if ($mail_table) {
+          $parts[] = "GREATEST(0, (SELECT COUNT(*) FROM {bc_support_mail_message} m WHERE m.case_id = c.id) - 1)";
+        }
+        if ($message_table) {
+          $parts[] = "(SELECT COUNT(*) FROM {bc_support_case_message} m WHERE m.case_id = c.id AND m.kind = 'reply')";
+        }
+        $query->addExpression($parts ? implode(' + ', $parts) : '0', 'sort_replies');
+        $sort_columns['replies'] = 'sort_replies';
+      }
+      else {
+        $mail_name = $mail_table
+          ? "(SELECT LOWER(m.sender) FROM {bc_support_mail_message} m
+             WHERE m.case_id = c.id AND m.id <> (SELECT MIN(m0.id) FROM {bc_support_mail_message} m0 WHERE m0.case_id = c.id)
+             ORDER BY m.received DESC, m.id DESC LIMIT 1)" : "NULL";
+        $mail_time = $mail_table
+          ? "COALESCE((SELECT MAX(m.received) FROM {bc_support_mail_message} m
+             WHERE m.case_id = c.id AND m.id <> (SELECT MIN(m0.id) FROM {bc_support_mail_message} m0 WHERE m0.case_id = c.id)), 0)" : '0';
+        $staff_name = $message_table
+          ? "(SELECT LOWER(COALESCE(u.name, 'Medarbejder')) FROM {bc_support_case_message} m
+             LEFT JOIN {users_field_data} u ON u.uid = m.author_uid AND u.default_langcode = 1
+             WHERE m.case_id = c.id AND m.kind = 'reply'
+             ORDER BY m.created DESC, m.id DESC LIMIT 1)" : 'NULL';
+        $staff_time = $message_table
+          ? "COALESCE((SELECT MAX(m.created) FROM {bc_support_case_message} m
+             WHERE m.case_id = c.id AND m.kind = 'reply'), 0)" : '0';
+        $query->addExpression("CASE WHEN $mail_time >= $staff_time
+          THEN COALESCE($mail_name, '') ELSE COALESCE($staff_name, '') END", 'sort_last_reply');
+        $sort_columns['last_reply'] = 'sort_last_reply';
+      }
+    }
+    $column = $sort_columns[$sort] ?? 'c.changed';
+    $query->orderBy($column, $direction)
+      ->orderBy('c.id', 'DESC')
       ->extend('Drupal\\Core\\Database\\Query\\PagerSelectExtender')
       ->limit(25);
     $records = $query->execute()->fetchAll();
@@ -200,7 +262,8 @@ final class CaseController extends ControllerBase {
           \Drupal\bc_support_case\Form\CaseListFilterForm::class
         ),
         'table_wrap' => \Drupal\bc_support_case\CaseQueueTable::table(
-          $rows, (string) $this->t('Ingen supportsager i det valgte filter.')
+          $rows, (string) $this->t('Ingen supportsager i det valgte filter.'),
+          $sort, strtolower($direction), $list_query
         ),
         'pager' => ['#type' => 'pager'],
       ],

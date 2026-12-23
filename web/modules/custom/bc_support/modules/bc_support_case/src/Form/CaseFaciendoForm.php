@@ -179,7 +179,9 @@ final class CaseFaciendoForm extends FormBase {
     ];
     $form['details']['duedate'] = [
       '#type' => 'date', '#title' => $this->t('Deadline'),
-      '#default_value' => $form_state->getValue('duedate', ''),
+      '#required' => FALSE,
+      '#default_value' => $form_state->getValue('duedate') ?: '',
+      '#attributes' => ['autocomplete' => 'off'],
     ];
     $form['note'] = [
       '#type' => 'textarea', '#title' => $this->t('Bemærkning'),
@@ -190,14 +192,13 @@ final class CaseFaciendoForm extends FormBase {
       '#type' => 'submit', '#value' => $this->t('Opret Faciendo-opgave'),
       '#button_type' => 'primary',
     ];
-    if ((string) \Drupal::request()->query->get('_wrapper_format', '') === 'drupal_modal'
-      || (bool) $form_state->get('faciendo_modal')) {
-      $form_state->set('faciendo_modal', TRUE);
-      $form['actions']['submit']['#ajax'] = [
-        'callback' => '::ajaxSubmit',
-        'disable-refocus' => TRUE,
-      ];
-    }
+    // Always use the AJAX callback, including after Drupal rebuilds the
+    // form and the original modal wrapper query parameter is no longer present.
+    // Otherwise saving succeeds but the dialog remains open.
+    $form['actions']['submit']['#ajax'] = [
+      'callback' => '::ajaxSubmit',
+      'disable-refocus' => TRUE,
+    ];
     $form['actions']['cancel'] = [
       '#type' => 'link', '#title' => $this->t('Annuller'),
       '#url' => Url::fromRoute('bc_support_case.view', ['case_id' => $origin]),
@@ -260,7 +261,7 @@ final class CaseFaciendoForm extends FormBase {
       'note' => (string) $form_state->getValue('note'),
       'tags' => implode(',', $tags),
       'prio' => (int) $form_state->getValue('priority'),
-      'duedate' => $form_state->getValue('duedate') ?: NULL,
+      'duedate' => trim((string) $form_state->getValue('duedate')) ?: NULL,
       'duration_minutes' => $minutes,
     ];
     try {
@@ -275,7 +276,9 @@ final class CaseFaciendoForm extends FormBase {
       $form_state->set('faciendo_saved', TRUE);
       $form_state->set('faciendo_task_id', $taskId);
       $this->messenger()->addStatus($this->t('Faciendo-opgaven er oprettet og knyttet til supportsagen.'));
-      if (!$form_state->get('faciendo_modal')) {
+      // A regular non-AJAX POST must still redirect normally.
+      // AJAX requests are completed exclusively by ajaxSubmit().
+      if (!\Drupal::request()->isXmlHttpRequest()) {
         $form_state->setRedirect('bc_support_case.view', [
           'case_id' => (int) $form_state->getValue('support_case'),
         ]);

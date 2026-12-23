@@ -324,7 +324,8 @@
       noteOnly = Boolean(task && onlyNote);
       get('dialog-title').textContent = noteOnly ? 'Redigér bemærkning' : task ? 'Redigér opgave' : 'Ny opgave';
       edit.querySelectorAll('[data-edit-full]').forEach(field => { field.hidden = noteOnly; });
-      edit.elements.title.value = task ? task.title : '';
+      // The pencil opens the full editor without discarding the quick draft.
+      edit.elements.title.value = task ? task.title : get('new-task').elements.title.value;
       edit.elements.note.value = task ? task.note || '' : '';
       edit.elements.tags.value = task ? task.tags || '' : '';
       edit.elements.prio.value = task ? String(task.prio) : '0';
@@ -376,7 +377,12 @@
     edit.addEventListener('submit', event => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(edit));
-      const done = () => { dialog.close(); loadTasks(); };
+      const creating = !editing;
+      const done = () => {
+        if (creating) get('new-task').reset();
+        dialog.close();
+        loadTasks();
+      };
       if (noteOnly && editing) {
         request('editNote', {id: editing.id, note: values.note}, done);
         return;

@@ -1,4 +1,4 @@
-# BC Todo – 0.2.0
+# BC Todo – 0.2.1
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -56,7 +56,7 @@ can be added before migration. No migration of old users or tasks has run.
 find web/modules/custom/bc_todo -type f \( -name '*.php' -o -name '*.install' -o -name '*.module' \) -print0 | xargs -0 -n1 php -l
 node --check web/modules/custom/bc_todo/js/board.js
 node --check web/modules/custom/bc_todo/upstream/mytinytodo_api.js
-node --test web/modules/custom/bc_todo/tests/js/transport.test.cjs
+node --test web/modules/custom/bc_todo/tests/js/*.test.cjs
 vendor/bin/phpunit -c web/core/phpunit.xml.dist --group bc_todo
 ```
 

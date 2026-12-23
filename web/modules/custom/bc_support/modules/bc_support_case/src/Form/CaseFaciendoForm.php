@@ -98,6 +98,17 @@ final class CaseFaciendoForm extends FormBase {
     $form['#suffix'] = '</div>';
     $form['#attached']['library'][] = 'bc_support/faciendo_bridge';
     $form['#attributes']['class'][] = 'bc-support-faciendo-form';
+    // AJAX re-renders the dialog rather than the surrounding page: keep
+    // both field-validation and save errors visible within the popup.
+    $form['messages'] = ['#type' => 'status_messages', '#weight' => -100];
+    if ($feedback = $form_state->get('faciendo_feedback')) {
+      $form['feedback'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-faciendo-feedback'], 'role' => 'alert'],
+        'message' => ['#markup' => \Drupal\Component\Utility\Html::escape((string) $feedback)],
+        '#weight' => -99,
+      ];
+    }
     $form['intro'] = [
       '#type' => 'item',
       '#markup' => $this->t('Opret en Faciendo-opgave og knyt den til supportsagen. Standardlisten er den ansvarliges brugertilknyttede fælles liste.'),
@@ -198,15 +209,19 @@ final class CaseFaciendoForm extends FormBase {
     $ticket = (int) $form_state->getValue('support_case');
     $uid = (int) $form_state->getValue('assigned_uid');
     $list = (int) $form_state->getValue('list_id');
-    if (!isset(CaseFaciendo::tickets($origin)[$ticket])) {
+    $tickets = CaseFaciendo::tickets($origin);
+    if (!isset($tickets[$ticket])) {
       $form_state->setErrorByName('support_case', $this->t('Vælg en aktiv supportsag.'));
     }
     $assignees = CaseFaciendo::assignees((int) (CaseWorkspace::case($ticket)?->assigned_uid ?? 0));
-    if ($uid < 1 || !isset($assignees[$uid])) {
-      $form_state->setErrorByName('assigned_uid', $this->t('Vælg en gyldig ansvarlig medarbejder.'));
+    $user = $uid > 0 ? \Drupal::entityTypeManager()->getStorage('user')->load($uid) : NULL;
+    if ($uid < 1 || !isset($assignees[$uid]) || !$user || !$user->isActive() ||
+        !$user->hasPermission('use bc todo')) {
+      $form_state->setErrorByName('assigned_uid', $this->t('Den ansvarlige skal være en aktiv medarbejder med adgang til Faciendo.'));
     }
-    if (!isset(CaseFaciendo::listOptions($uid, (int) $this->currentUser()->id())[$list])) {
-      $form_state->setErrorByName('list_id', $this->t('Vælg en liste, der er tildelt den ansvarlige.'));
+    $options = CaseFaciendo::listOptions($uid, (int) $this->currentUser()->id());
+    if (!isset($options[$list])) {
+      $form_state->setErrorByName('list_id', $this->t('Vælg en Faciendo-liste, som den ansvarlige har adgang til.'));
     }
     $value = trim((string) $form_state->getValue('duration'));
     if ($value !== '' && !preg_match('/^([0-6])(?:[.,]([0-5][0-9]))?$/', $value, $matches)) {
@@ -259,9 +274,21 @@ final class CaseFaciendoForm extends FormBase {
       }
     }
     catch (\Throwable $e) {
-      \Drupal::logger('bc_support_case')->error('Faciendo task creation failed: @type', ['@type' => get_class($e)]);
+      // The exception message may contain database SQL, user notes or titles.
+      // Never log meeting/ticket contents or credentials.
+      \Drupal::logger('bc_support_case')->error('Faciendo creation failed for support case @case, user @uid, list @list: @type (code @code).', [
+        '@case' => (int) $form_state->getValue('support_case'),
+        '@uid' => (int) $form_state->getValue('assigned_uid'),
+        '@list' => (int) $form_state->getValue('list_id'),
+        '@type' => get_class($e),
+        '@code' => (string) $e->getCode(),
+      ]);
       $form_state->set('faciendo_saved', FALSE);
-      $this->messenger()->addError($this->t('Faciendo-opgaven kunne ikke oprettes. Kontrollér brugeren og listen.'));
+      $feedback = $e instanceof \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+        ? 'Den ansvarlige bruger eller den valgte liste giver ikke adgang til at oprette opgaven.'
+        : 'Kunne ikke gemme opgaven. Kontrollér at databaseopdateringen er gennemført, og se Drupal-loggen for flere detaljer.';
+      $form_state->set('faciendo_feedback', $feedback);
+      $this->messenger()->addError($this->t($feedback));
       $form_state->setRebuild(TRUE);
     }
   }
@@ -272,7 +299,7 @@ final class CaseFaciendoForm extends FormBase {
       $response->addCommand(new OpenModalDialogCommand(
         $this->t('Opret Faciendo-opgave'),
         $form,
-        ['width' => 860, 'dialogClass' => 'bc-support-faciendo-dialog'],
+        ['width' => 'min(860px, 96vw)', 'dialogClass' => 'bc-support-faciendo-dialog'],
       ));
       return $response;
     }

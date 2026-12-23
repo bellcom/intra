@@ -26,8 +26,19 @@
         let lastToken = '';
 
         const getEditor = () => {
-          const id = input.getAttribute('data-ckeditor5-id');
-          return id && Drupal.CKEditor5Instances?.get(id) || null;
+          const instances = Drupal.CKEditor5Instances;
+          if (!instances) return null;
+          // Drupal's registry uses the source textarea ID as its key.
+          // data-ckeditor5-id is not guaranteed to exist on that textarea.
+          const editor = instances.get?.(input.id);
+          if (editor) return editor;
+          for (const candidate of instances.values?.() || []) {
+            if (candidate.sourceElement === input ||
+                candidate.sourceElement?.id === input.id) {
+              return candidate;
+            }
+          }
+          return null;
         };
         const close = () => {
           requestSerial++;

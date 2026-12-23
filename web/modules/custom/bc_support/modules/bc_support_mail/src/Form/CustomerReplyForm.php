@@ -11,6 +11,7 @@ use Drupal\bc_support_case\Form\CaseMessageForm;
 use Drupal\bc_support_mail\CustomerCaseAccess;
 use Drupal\bc_support_mail\CustomerIdentity;
 use Drupal\bc_support_mail\MailSettings;
+use Drupal\bc_support_mail\ReplyRecipients;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -36,10 +37,32 @@ final class CustomerReplyForm extends FormBase {
     return $email;
   }
 
+  /**
+   * Use staff-approved CCs for a portal reply. Customer-supplied mail headers
+   * are never accepted as a request to add arbitrary recipients here.
+   */
+  private static function customerCc(int $id, string $customer): array {
+    $approved = \Drupal::state()->get('bc_support_mail.recipients.' . $id);
+    if (!is_array($approved) || !is_string($approved['cc'] ?? NULL)) {
+      return [];
+    }
+    $support = ReplyRecipients::validAddress((string) MailSettings::get('username'));
+    $from = ReplyRecipients::validAddress((string) MailSettings::get('outbound_from_address'));
+    $cc = [];
+    foreach (preg_split('/[,;]+/', $approved['cc']) ?: [] as $address) {
+      $email = ReplyRecipients::validAddress($address);
+      if ($email !== NULL && !in_array($email, [$customer, $support, $from], TRUE)) {
+        $cc[$email] = $email;
+      }
+    }
+    return array_slice(array_values($cc), 0, 10);
+  }
+
   public function buildForm(array $form, FormStateInterface $state, $case_id = NULL): array {
     $id = (int) $case_id;
     $email = $this->authorizedEmail($id);
     $support = (string) MailSettings::get('username');
+    $cc = self::customerCc($id, $email);
     $state->set('case_id', $id);
     $form['#attributes']['class'][] = 'bc-support-customer-reply-form';
     $form['#cache']['max-age'] = 0;
@@ -51,7 +74,7 @@ final class CustomerReplyForm extends FormBase {
       'to' => ['#type' => 'item', '#title' => $this->t('Til'),
         '#markup' => \Drupal\Component\Utility\Html::escape($support)],
       'cc' => ['#type' => 'item', '#title' => $this->t('CC'),
-        '#markup' => (string) $this->t('Ingen')],
+        '#plain_text' => $cc ? implode(', ', $cc) : (string) $this->t('Ingen')],
     ];
     $form['attachments'] = ReplyAttachments::uploadElement();
     $ready = MailSettings::get('outbound_reply_enabled') === TRUE
@@ -102,6 +125,7 @@ final class CustomerReplyForm extends FormBase {
     }
     $support = (string) MailSettings::get('username');
     $from = (string) MailSettings::get('outbound_from_address');
+    $cc = self::customerCc($id, $email);
     if (MailSettings::get('outbound_reply_enabled') !== TRUE
       || !filter_var($support, FILTER_VALIDATE_EMAIL)
       || !filter_var($from, FILTER_VALIDATE_EMAIL)
@@ -131,7 +155,7 @@ final class CustomerReplyForm extends FormBase {
           ['case_id' => $id, 'subject' => (string) $case->title,
             'body' => $body['value'], 'body_format' => $body['format'],
             'attachments' => $attachments, 'portal_customer_email' => $email,
-            'outbound_from_address' => $from, 'signature' => '', 'cc' => []],
+            'outbound_from_address' => $from, 'signature' => '', 'cc' => $cc],
           $email, TRUE
         );
         if (empty($sent['result'])) {
@@ -153,7 +177,7 @@ final class CustomerReplyForm extends FormBase {
         $message_id = (int) $db->insert('bc_support_case_message')->fields([
           'case_id' => $id, 'author_uid' => (int) $this->currentUser()->id(),
           'kind' => 'customer_reply', 'title' => '', 'recipient' => $support,
-          'cc_addresses' => '', 'body' => $body['value'],
+          'cc_addresses' => implode(', ', $cc), 'body' => $body['value'],
           'body_format' => $body['format'], 'created' => $now,
         ])->execute();
         if ($attachments) {

@@ -51,7 +51,7 @@ final class SogoSync {
   }
 
   private function secretKey(): string {
-    $path = Settings::get('bc_todo_sogo_key_file');
+    $path = Settings::get('bc_todo_sogo_key_file', '/etc/bellcom/bc-todo-sogo.key');
     if (!is_string($path) || $path === '' || !is_readable($path)) {
       throw new \RuntimeException('SOGo-krypteringsnøglen er ikke konfigureret på serveren.');
     }

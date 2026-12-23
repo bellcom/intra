@@ -47,7 +47,7 @@ final class SogoSettingsForm extends FormBase {
     $form['url'] = [
       '#type' => 'url', '#title' => $this->t('CalDAV-kalenderadresse'),
       '#required' => TRUE, '#maxlength' => 500,
-      '#default_value' => $existing['url'] ?? 'https://sogo.bellcom.dk/SOGo/dav/js@bellcom.dk/Calendar/personal/',
+      '#default_value' => $existing['url'] ?? ('https://sogo.bellcom.dk/SOGo/dav/' . rawurlencode((string) $this->currentUser()->getEmail()) . '/Calendar/personal/'),
       '#description' => $this->t('Kun https://sogo.bellcom.dk/SOGo/dav/…/Calendar/…/ accepteres.'),
     ];
     $form['password'] = [

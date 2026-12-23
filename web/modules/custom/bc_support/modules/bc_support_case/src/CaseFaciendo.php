@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\bc_support_case;
 
-use Drupal\Core\Database\Connection;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Url;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -112,12 +110,14 @@ final class CaseFaciendo {
     $db = \Drupal::database();
     $transaction = $db->startTransaction();
     try {
-      if (!CaseWorkspace::case($caseId)) {
+      $case = CaseWorkspace::case($caseId);
+      if (!$case) {
         throw new NotFoundHttpException('Supportsagen findes ikke længere.');
       }
-      $case = CaseWorkspace::case($caseId);
       $allowed = self::assignees();
-      if ((!isset($allowed[$assignee]) && (int) $case->assigned_uid !== $assignee) ||
+      $assigneeUser = \Drupal::entityTypeManager()->getStorage('user')->load($assignee);
+      if (!isset($allowed[$assignee]) || !$assigneeUser || !$assigneeUser->isActive() ||
+          !$assigneeUser->hasPermission('use bc todo') ||
           !array_key_exists($list, self::listOptions($assignee, $actor))) {
         throw new AccessDeniedHttpException('Ansvarlig og liste stemmer ikke overens.');
       }

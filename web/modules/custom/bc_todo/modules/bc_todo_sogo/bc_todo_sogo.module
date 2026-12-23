@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * Implements hook_cron().
+ */
+function bc_todo_sogo_cron(): void {
+  \Drupal::service('bc_todo_sogo.sync')->runDue();
+}

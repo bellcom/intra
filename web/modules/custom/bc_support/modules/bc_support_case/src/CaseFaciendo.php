@@ -115,7 +115,9 @@ final class CaseFaciendo {
       if (!CaseWorkspace::case($caseId)) {
         throw new NotFoundHttpException('Supportsagen findes ikke længere.');
       }
-      if (!isset(self::assignees($assignee)[$assignee]) ||
+      $case = CaseWorkspace::case($caseId);
+      $allowed = self::assignees();
+      if ((!isset($allowed[$assignee]) && (int) $case->assigned_uid !== $assignee) ||
           !array_key_exists($list, self::listOptions($assignee, $actor))) {
         throw new AccessDeniedHttpException('Ansvarlig og liste stemmer ikke overens.');
       }

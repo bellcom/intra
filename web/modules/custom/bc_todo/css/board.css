@@ -125,6 +125,68 @@
   border-color: #c9d4c6;
 }
 .bc-todo .bc-todo-tabs-bar button.bc-todo-new-tab { color: #5e6b5b; font-weight: 500; }
+.bc-todo-other-lists[hidden] { display: none; }
+.bc-todo-other-lists, .bc-todo-other-list-group { display: inline-flex; align-items: stretch; position: relative; }
+.bc-todo-other-dropdown { position: relative; }
+.bc-todo .bc-todo-tabs-bar .bc-todo-other-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 3px 8px;
+  background: #fafbf9;
+  border: 1px solid #dfe3dd;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  color: #252b25;
+  font: 600 13px/18px system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+}
+.bc-todo-other-trigger::-webkit-details-marker { display: none; }
+.bc-todo-other-trigger::after { content: '▾'; font-size: 11px; }
+.bc-todo-other-dropdown[open] .bc-todo-other-trigger,
+.bc-todo-other-list-group.is-active .bc-todo-other-trigger {
+  background: #e9eee6;
+  color: #26471d;
+  border-color: #c9d4c6;
+  box-shadow: inset 0 2px 0 var(--bc-todo-accent);
+}
+.bc-todo-other-trigger:focus-visible { outline: 2px solid var(--bc-todo-accent); outline-offset: 2px; }
+.bc-todo-other-panel {
+  position: absolute;
+  z-index: 50;
+  top: 100%;
+  left: 0;
+  min-width: 190px;
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #c9d4c6;
+  border-radius: 0 5px 5px 5px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.13);
+}
+.bc-todo .bc-todo-other-panel button.bc-todo-other-item {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 3px;
+  background: #fff;
+  font: 400 13px/18px system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+.bc-todo .bc-todo-other-panel button.bc-todo-other-item:hover,
+.bc-todo .bc-todo-other-panel button.bc-todo-other-item[aria-current=true] {
+  background: #e9eee6;
+  color: #26471d;
+}
+.bc-todo-other-list-group.is-active .bc-todo-other-trigger { border-radius: 5px 0 0 0; border-right: 0; }
 .bc-todo-tab-group { display: inline-flex; align-items: stretch; position: relative; }
 .bc-todo-tab-group.is-draggable { cursor: grab; }
 .bc-todo-tab-group.is-draggable:active { cursor: grabbing; }

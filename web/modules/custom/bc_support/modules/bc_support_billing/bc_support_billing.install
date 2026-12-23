@@ -1,0 +1,55 @@
+<?php
+
+/**
+ * @file
+ * Separate billing storage: does not alter existing case records.
+ */
+
+function bc_support_billing_schema(): array {
+  return [
+    'bc_support_billing' => [
+      'description' => 'Current billing state per BC Support case.',
+      'fields' => [
+        'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'estimate_minutes' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => FALSE],
+        'billable' => ['type' => 'int', 'size' => 'tiny', 'not null' => TRUE, 'default' => 0],
+        'billing_minutes' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => FALSE],
+        'status' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'open'],
+        'invoiced_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => FALSE],
+        'changed' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'changed_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      ],
+      'primary key' => ['case_id'],
+      'indexes' => [
+        'status' => ['status'],
+        'billable' => ['billable'],
+        'invoiced_at' => ['invoiced_at'],
+      ],
+    ],
+  ];
+}
+
+/**
+ * Give established support roles their appropriate billing permissions.
+ */
+function bc_support_billing_install(): void {
+  $roles = \Drupal::entityTypeManager()->getStorage('user_role')->loadMultiple();
+  foreach ($roles as $role) {
+    if (str_starts_with($role->id(), 'bc_support_demo_') || $role->id() === 'bc_support_customer') {
+      continue;
+    }
+    $changed = FALSE;
+    if ($role->hasPermission('manage bc support cases')) {
+      $role->grantPermission('edit bc support billing');
+      $changed = TRUE;
+    }
+    if ($role->hasPermission('administer bc support')) {
+      $role->grantPermission('close bc support billing');
+      $role->grantPermission('view bc support billing reports');
+      $changed = TRUE;
+    }
+    if ($changed) {
+      $role->save();
+    }
+  }
+}

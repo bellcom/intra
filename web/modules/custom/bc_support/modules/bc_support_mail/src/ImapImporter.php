@@ -526,7 +526,16 @@ final class ImapImporter {
     }
     $charset = self::partCharset($part);
     if (strcasecmp($charset, 'UTF-8') !== 0) {
-      $converted = @iconv($charset, 'UTF-8//IGNORE', $data);
+      // Do not silently drop Danish characters when the sender specifies
+      // an invalid or inaccurate charset.
+      $converted = @iconv($charset, 'UTF-8', $data);
+      if (is_string($converted)) {
+        $data = $converted;
+      }
+    }
+    if (!mb_check_encoding($data, 'UTF-8')) {
+      // Some legacy mail clients send Windows-1252 without declaring it.
+      $converted = @iconv('Windows-1252', 'UTF-8', $data);
       if (is_string($converted)) {
         $data = $converted;
       }

@@ -6,10 +6,6 @@ namespace Drupal\bc_support_case\Form;
 
 use Drupal\bc_support_case\CaseFaciendo;
 use Drupal\bc_support_case\CaseWorkspace;
-use Drupal\Core\Ajax\AjaxResponse;
-use Drupal\Core\Ajax\OpenModalDialogCommand;
-use Drupal\Core\Ajax\CloseModalDialogCommand;
-use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
@@ -101,6 +97,12 @@ final class CaseFaciendoForm extends FormBase {
       $form_state->setUserInput($input);
     }
 
+    // The form is loaded into a modal via AJAX, but saving must use a plain
+    // POST to the canonical route, followed by a full redirect. Otherwise a
+    // broken AJAX command can leave the modal open after a successful insert.
+    $form['#action'] = Url::fromRoute('bc_support_case.faciendo_add', [
+      'case_id' => $origin,
+    ])->toString();
     $form['#prefix'] = '<div id="bc-support-faciendo-form-wrapper" class="bc-support bc-support-faciendo-modal">';
     $form['#suffix'] = '</div>';
     $form['#attached']['library'][] = 'bc_support/faciendo_bridge';
@@ -177,9 +179,20 @@ final class CaseFaciendoForm extends FormBase {
       '#default_value' => $form_state->getValue('duration', ''),
       '#description' => $this->t('Højst 6.00 timer.'),
     ];
+    $form['details']['has_deadline'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Brug deadline'),
+      '#default_value' => $form_state->getValue('has_deadline', FALSE),
+      '#description' => $this->t('Som standard oprettes opgaven uden dato.'),
+    ];
     $form['details']['duedate'] = [
-      '#type' => 'date', '#title' => $this->t('Deadline'),
+      '#type' => 'date',
+      '#title' => $this->t('Deadline'),
       '#default_value' => $form_state->getValue('duedate', ''),
+      '#states' => [
+        'visible' => [':input[name="has_deadline"]' => ['checked' => TRUE]],
+        'required' => [':input[name="has_deadline"]' => ['checked' => TRUE]],
+      ],
     ];
     $form['note'] = [
       '#type' => 'textarea', '#title' => $this->t('Bemærkning'),
@@ -190,14 +203,9 @@ final class CaseFaciendoForm extends FormBase {
       '#type' => 'submit', '#value' => $this->t('Opret Faciendo-opgave'),
       '#button_type' => 'primary',
     ];
-    if ((string) \Drupal::request()->query->get('_wrapper_format', '') === 'drupal_modal'
-      || (bool) $form_state->get('faciendo_modal')) {
-      $form_state->set('faciendo_modal', TRUE);
-      $form['actions']['submit']['#ajax'] = [
-        'callback' => '::ajaxSubmit',
-        'disable-refocus' => TRUE,
-      ];
-    }
+    // Deliberately no #ajax on the submit button. A normal POST closes the
+    // modal through standard navigation; a server-side idempotency key still
+    // prevents repeated submissions from creating duplicates.
     $form['actions']['cancel'] = [
       '#type' => 'link', '#title' => $this->t('Annuller'),
       '#url' => Url::fromRoute('bc_support_case.view', ['case_id' => $origin]),
@@ -237,11 +245,16 @@ final class CaseFaciendoForm extends FormBase {
     elseif ($value !== '' && (int) $matches[1] * 60 + (int) ($matches[2] ?? 0) > 360) {
       $form_state->setErrorByName('duration', $this->t('Maksimalt 6.00 timer.'));
     }
-    $date = (string) $form_state->getValue('duedate');
-    if ($date !== '') {
-      $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-      if (!$parsed || $parsed->format('Y-m-d') !== $date) {
-        $form_state->setErrorByName('duedate', $this->t('Ugyldig deadline.'));
+    $date = trim((string) $form_state->getValue('duedate'));
+    if ((bool) $form_state->getValue('has_deadline')) {
+      if ($date === '') {
+        $form_state->setErrorByName('duedate', $this->t('Vælg en dato, eller fjern markeringen Brug deadline.'));
+      }
+      else {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+          $form_state->setErrorByName('duedate', $this->t('Ugyldig deadline.'));
+        }
       }
     }
     if (mb_strlen((string) $form_state->getValue('note')) > 20000) {
@@ -260,7 +273,9 @@ final class CaseFaciendoForm extends FormBase {
       'note' => (string) $form_state->getValue('note'),
       'tags' => implode(',', $tags),
       'prio' => (int) $form_state->getValue('priority'),
-      'duedate' => $form_state->getValue('duedate') ?: NULL,
+      'duedate' => $form_state->getValue('has_deadline')
+        ? (trim((string) $form_state->getValue('duedate')) ?: NULL)
+        : NULL,
       'duration_minutes' => $minutes,
     ];
     try {
@@ -275,11 +290,9 @@ final class CaseFaciendoForm extends FormBase {
       $form_state->set('faciendo_saved', TRUE);
       $form_state->set('faciendo_task_id', $taskId);
       $this->messenger()->addStatus($this->t('Faciendo-opgaven er oprettet og knyttet til supportsagen.'));
-      if (!$form_state->get('faciendo_modal')) {
-        $form_state->setRedirect('bc_support_case.view', [
-          'case_id' => (int) $form_state->getValue('support_case'),
-        ]);
-      }
+      $form_state->setRedirect('bc_support_case.view', [
+        'case_id' => (int) $form_state->getValue('support_case'),
+      ]);
     }
     catch (\Throwable $e) {
       // The exception message may contain database SQL, user notes or titles.
@@ -299,25 +312,6 @@ final class CaseFaciendoForm extends FormBase {
       $this->messenger()->addError($feedback);
       $form_state->setRebuild(TRUE);
     }
-  }
-
-  public function ajaxSubmit(array &$form, FormStateInterface $form_state): AjaxResponse {
-    $response = new AjaxResponse();
-    if ($form_state->hasAnyErrors() || !$form_state->get('faciendo_saved')) {
-      $response->addCommand(new OpenModalDialogCommand(
-        $this->t('Opret Faciendo-opgave'),
-        $form,
-        ['width' => 860, 'dialogClass' => 'bc-support-faciendo-dialog'],
-      ));
-      return $response;
-    }
-    $response->addCommand(new CloseModalDialogCommand());
-    $response->addCommand(new RedirectCommand(
-      Url::fromRoute('bc_support_case.view', [
-        'case_id' => (int) $form_state->getValue('support_case'),
-      ])->toString()
-    ));
-    return $response;
   }
 
 }

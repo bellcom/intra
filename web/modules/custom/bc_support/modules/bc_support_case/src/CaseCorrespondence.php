@@ -141,7 +141,10 @@ final class CaseCorrespondence {
           'label' => (string) t('Modtaget fra @email', ['@email' => $mail->sender]),
           'body' => self::freshMailBody((string) $mail->body),
           'format' => 'plain_text',
-          'html_body' => (string) ($mail->html_body ?? ''),
+          // Prefer the clean extracted text when the mail also quotes an
+          // earlier reply. Otherwise HTML would display the quoted content.
+          'html_body' => self::freshMailBody((string) $mail->body) !== trim((string) $mail->body)
+            ? '' : (string) ($mail->html_body ?? ''),
           'id' => NULL,
           'mail_id' => (int) $mail->id,
         ];

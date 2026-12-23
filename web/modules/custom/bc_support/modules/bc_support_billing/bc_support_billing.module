@@ -2,19 +2,8 @@
 
 /**
  * @file
- * Add billing access to the existing support case workspace.
+ * Billing functionality is provided by its forms, routes and controllers.
+ *
+ * No global hooks are necessary; the case view and reports link to billing
+ * only when this optional submodule is installed.
  */
-
-/**
- * Implements hook_form_alter().
- */
-function bc_support_billing_form_alter(array &$form, \Drupal\Core\Form\FormStateInterface $form_state, string $form_id): void {
-  // Billing controls are rendered on the case page by its controller.
-}
-
-/**
- * Implements hook_page_attachments().
- */
-function bc_support_billing_page_attachments(array &$attachments): void {
-  // No global assets: billing pages use the existing BC Support layout.
-}

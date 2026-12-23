@@ -41,3 +41,9 @@ bc_support_mail.settings:
     receipt_after_hours_notice:
       type: text
       label: 'Tillæg uden for åbningstid'
+    after_hours_auto_reply_enabled:
+      type: boolean
+      label: 'Automatisk svar uden for bemandingstid'
+    staffing_schedule:
+      type: text
+      label: 'Ugentlig supportbemanding (Europe/Copenhagen)'

@@ -115,7 +115,13 @@ final class SogoSync {
       $mapped = $this->database->select('bc_todo_sogo_map', 'm')
         ->condition('uid', $uid)->countQuery()->execute()->fetchField();
       if ($mapped) {
-        throw new \InvalidArgumentException('Du kan ikke ændre destinationslisten efter import. Behold listen, eller kontakt administrator.');
+        $oldList = (int) $previous['list_id'];
+        // A deleted or no-longer-private list cannot be chosen again.
+        // Release stale tracking, without deleting tasks or touching other lists.
+        if ($this->isOwnPrivateList($uid, $oldList)) {
+          throw new \InvalidArgumentException('Du kan ikke ændre destinationslisten efter import. Behold listen, eller kontakt administrator.');
+        }
+        $this->database->delete('bc_todo_sogo_map')->condition('uid', $uid)->execute();
       }
     }
     if ($password === '' && empty($previous['secret'])) {

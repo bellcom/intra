@@ -56,9 +56,12 @@ final class SogoEvents {
       if ($uid === '') {
         throw new \UnexpectedValueException('Møde uden gyldig UID.');
       }
+      // Sabre may expand RRULE instances without RECURRENCE-ID.
+      // DTSTART keeps those occurrences distinct and stable across runs;
+      // explicit recurrence IDs take precedence for moved exceptions.
       $original = isset($event->{'RECURRENCE-ID'})
         ? (string) $event->{'RECURRENCE-ID'}
-        : 'single-or-first';
+        : $start->format('Ymd\THis');
       $key = hash('sha256', $uid . "\x1f" . $original);
       $title = trim((string) ($event->SUMMARY ?? ''));
       if ($title === '') {

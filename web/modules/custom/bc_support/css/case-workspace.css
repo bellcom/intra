@@ -2516,3 +2516,33 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
   font-weight: 700 !important;
   display: inline !important;
 }
+
+/* Billing report: place navigation above both columns and the report beside
+   the existing Support sidebar (not underneath its full height). */
+.bc-support.bc-support-billing-report > .bc-support-top-nav-shell {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.bc-support.bc-support-billing-report > .bc-support-side {
+  grid-column: 1;
+  grid-row: 2;
+}
+.bc-support.bc-support-billing-report > .bc-support-with-sidebar__content {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+.bc-support.bc-support-billing-report .bc-support-with-sidebar__content > .bc-support-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .bc-support.bc-support-billing-report > .bc-support-side {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .bc-support.bc-support-billing-report > .bc-support-with-sidebar__content {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}

@@ -15,7 +15,7 @@
     const dialog = get('dialog');
     const edit = get('edit');
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
-    let editingList = null, currentUid = 0, loadedLists = false, dragTask = null;
+    let editingList = null, currentUid = 0, loadedLists = false, dragTask = null, dragList = null;
     const preferences = new Map();
     const dateSorts = [
       [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
@@ -150,6 +150,12 @@
         get('list-submit').textContent = list ? 'Gem liste' : 'Opret liste';
         if (focus) form.elements.name.focus();
       }
+    }
+    function reorderTab(movingId, targetId, after) {
+      if (busy || movingId === targetId) return;
+      request('reorderListTab', {list: movingId, target: targetId, after}, () => {
+        loadLists(selected, 'Fanernes rækkefølge er gemt.');
+      });
     }
     function renderTabs() {
       const tabs = get('tabs');

@@ -35,6 +35,7 @@ final class MailHtml {
       // Show only the fresh message; older entries are rendered separately
       // by CaseCorrespondence::build().
       self::removeQuotedSupportHistory($body);
+      self::removeQuotedReplyBlocks($body);
     }
     $output = $body ? self::children($body, $cid_images, 0) : '';
     return ['#markup' => Markup::create($output)];
@@ -60,6 +61,51 @@ final class MailHtml {
         $parent->removeChild($heading->previousSibling);
       }
       $parent->removeChild($heading);
+    }
+  }
+
+  /**
+   * Remove mail-client quoted history while retaining formatting in the new
+   * reply. Work on the DOM only; the original MIME HTML remains in storage.
+   */
+  private static function removeQuotedReplyBlocks(\DOMNode $body): void {
+    $xpath = new \DOMXPath($body->ownerDocument);
+    // Common reply wrappers in Gmail, Thunderbird, Yahoo and Outlook.
+    $quoted = $xpath->query(
+      '//*[contains(concat(" ", normalize-space(@class), " "), " gmail_quote ")
+        or contains(concat(" ", normalize-space(@class), " "), " yahoo_quoted ")
+        or contains(concat(" ", normalize-space(@class), " "), " moz-cite-prefix ")
+        or @id="divRplyFwdMsg"
+        or @type="cite" and self::blockquote]'
+    );
+    if ($quoted) {
+      // Snapshot first: live DOMNodeLists change as nodes are removed.
+      $nodes = iterator_to_array($quoted);
+      foreach ($nodes as $node) {
+        if ($node->parentNode) {
+          $node->parentNode->removeChild($node);
+        }
+      }
+    }
+    // Other clients emit a separate "On ... wrote:" paragraph immediately
+    // ahead of a blockquote; remove only that quoted tail, never prior text.
+    $paragraphs = $xpath->query('//p|//div');
+    if ($paragraphs) {
+      foreach (iterator_to_array($paragraphs) as $node) {
+        if (!$node->parentNode) {
+          continue;
+        }
+        $text = trim((string) $node->textContent);
+        if (mb_strlen($text) > 250
+          || !preg_match('/^On .{8,210} wrote:$/ui', $text)) {
+          continue;
+        }
+        $parent = $node->parentNode;
+        while ($node->nextSibling) {
+          $parent->removeChild($node->nextSibling);
+        }
+        $parent->removeChild($node);
+      }
     }
   }
 

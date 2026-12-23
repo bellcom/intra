@@ -36,18 +36,43 @@ final class CaseQueueTable {
     ];
   }
 
-  public static function table(array $rows, string $empty): array {
+  public static function table(array $rows, string $empty, string $sort = 'activity', string $direction = 'desc', array $filters = []): array {
+    $labels = [
+      'reference' => t('Sagsnummer'), 'subject' => t('Emne'),
+      'customer' => t('Kunde'), 'status' => t('Status'),
+      'priority' => t('Prioritet'), 'last_reply' => t('Seneste svar fra'),
+      'replies' => t('Antal svar'), 'assignee' => t('Ansvarlig'),
+      'activity' => t('Seneste aktivitet'),
+    ];
+    $headers = [];
+    foreach ($labels as $key => $label) {
+      $next = $sort === $key && $direction === 'asc' ? 'desc' : 'asc';
+      $query = $filters;
+      unset($query['page']);
+      $query['sort'] = $key;
+      $query['dir'] = $next;
+      $url = Url::fromRoute('bc_support_case.list', [], ['query' => $query])->toString();
+      $marker = $sort === $key ? ($direction === 'asc' ? ' ▲' : ' ▼') : '';
+      $headers[] = [
+        'data' => [
+          '#type' => 'inline_template',
+          '#template' => '<a href="{{ url }}" class="bc-support-sort-link" title="{{ hint }}">{{ label }}{{ marker }}</a>',
+          '#context' => [
+            'url' => $url,
+            'hint' => (string) t('Sortér efter @field', ['@field' => $label]),
+            'label' => $label,
+            'marker' => $marker,
+          ],
+        ],
+      ];
+    }
     return [
       '#type' => 'container',
       '#attributes' => ['class' => ['bc-support-queue-scroll']],
       'table' => [
         '#type' => 'table',
         '#attributes' => ['class' => ['bc-support-queue-table']],
-        '#header' => [
-          t('Sagsnummer'), t('Emne'), t('Kunde'), t('Status'),
-          t('Prioritet'), t('Seneste svar fra'), t('Antal svar'),
-          t('Ansvarlig'), t('Seneste aktivitet'),
-        ],
+        '#header' => $headers,
         '#rows' => $rows,
         '#empty' => $empty,
       ],

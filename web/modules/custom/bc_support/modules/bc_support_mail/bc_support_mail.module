@@ -9,6 +9,29 @@
  * Implements hook_mail().
  */
 function bc_support_mail_mail($key, &$message, $params): void {
+  if ($key === 'case_after_hours') {
+    $id = (int) ($params['case_id'] ?? 0);
+    $from = (string) ($params['from_address'] ?? '');
+    $next = trim((string) ($params['next_staffed'] ?? ''));
+    if ($id < 1 || !filter_var($from, FILTER_VALIDATE_EMAIL) || $next === '') {
+      throw new \RuntimeException('Support after-hours receipt requires a case, sender and next staffed time.');
+    }
+    $message['from'] = $from;
+    $message['headers']['From'] = $from;
+    $message['headers']['Auto-Submitted'] = 'auto-replied';
+    $message['headers']['X-Auto-Response-Suppress'] = 'All';
+    $reference = \Drupal\bc_support_case\CaseReference::forId($id);
+    $message['subject'] = t('Vi har modtaget din henvendelse [@ref]', ['@ref' => $reference]);
+    $message['body'][] = (string) t('Tak for din henvendelse. Vi har modtaget din besked på supportsag @ref.', ['@ref' => $reference]);
+    $message['body'][] = (string) t('Supporten er ikke bemandet i øjeblikket.');
+    $message['body'][] = (string) t('Næste bemandede tidspunkt er @next. Vi forventer at behandle din henvendelse, når supporten igen er bemandet. Det er ikke en garanti for svar på dette klokkeslæt.', ['@next' => $next]);
+    $notice = trim((string) ($params['after_hours_notice'] ?? ''));
+    if ($notice !== '') {
+      $message['body'][] = $notice;
+    }
+    $message['body'][] = (string) t('Du kan besvare denne e-mail med [@ref] i emnet for at tilføje oplysninger.', ['@ref' => $reference]);
+    return;
+  }
   if ($key === 'case_received') {
     $id = (int) ($params['case_id'] ?? 0);
     $from = (string) ($params['from_address'] ?? '');

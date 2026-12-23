@@ -525,9 +525,9 @@ final class ImapImporter {
       $data = quoted_printable_decode($data);
     }
     $charset = self::partCharset($part);
-    if (strcasecmp($charset, 'UTF-8') !== 0) {
-      // Do not silently drop Danish characters when the sender specifies
-      // an invalid or inaccurate charset.
+    if (strcasecmp($charset, 'UTF-8') !== 0 && !mb_check_encoding($data, 'UTF-8')) {
+      // Keep genuine UTF-8 bytes even when a sender incorrectly labels
+      // them ISO-8859-1, and never silently discard Nordic characters.
       $converted = @iconv($charset, 'UTF-8', $data);
       if (is_string($converted)) {
         $data = $converted;

@@ -1,0 +1,6 @@
+bc_todo.board:
+  title: 'Opgaver'
+  description: 'Personlige og fælles opgavelister'
+  route_name: bc_todo.board
+  menu_name: main
+  weight: 10

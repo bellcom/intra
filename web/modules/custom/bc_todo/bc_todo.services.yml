@@ -1,0 +1,4 @@
+services:
+  bc_todo.repository:
+    class: Drupal\bc_todo\Service\TodoRepository
+    arguments: ['@database', '@current_user', '@datetime.time', '@entity_type.manager', '@lock']

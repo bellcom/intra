@@ -1,0 +1,7 @@
+name: 'BC Todo'
+type: module
+description: 'Personlige og fælles opgavelister til Bellcoms intranet.'
+package: 'Bellcom'
+core_version_requirement: ^11
+dependencies:
+  - drupal:user

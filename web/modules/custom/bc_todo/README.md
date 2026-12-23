@@ -48,6 +48,25 @@ list or task data is removed.
   RSS is only available for shared lists and requires an authenticated Drupal
   session with BC Todo permission. No anonymous publication.
 
+## Task duration (0.4.5)
+
+Tasks can include an estimated duration of up to six hours. Enter time as
+**H.MM**, e.g. `0.15` (15 minutes), `0.45` (45 minutes) or `1.00`
+(one hour). This is **hours and minutes**, not decimal hours. Blank means
+no estimate. Durations above `6.00` and invalid minute values are rejected.
+
+The rounded duration indicator appears immediately before the deadline.
+When a deadline is present, the duration badge inherits its relative-date
+colors (overdue, today, tomorrow). The time is saved in integer minutes
+(`duration_minutes`) rather than floating point hours.
+
+Deploy with a database backup, `drush updb -y` and `drush cr`.
+Update 11003 adds a default-zero column to existing tasks; no existing task
+data is deleted. CSV exports now include `Tid`. The CSV importer accepts
+both the old eight-column Faciendo format and the nine-column format with
+time, in addition to legacy myTinyTodo exports. Legacy tasks get a zero
+duration unless the user edits them.
+
 ## CSV import
 
 Use **Importér CSV** in the selected list's action menu. It accepts both the

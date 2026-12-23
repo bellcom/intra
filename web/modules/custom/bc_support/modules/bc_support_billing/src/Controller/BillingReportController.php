@@ -153,7 +153,7 @@ final class BillingReportController extends ControllerBase {
     $query = array_filter($filters, static fn($value) => $value !== '');
     $build = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['bc-support', 'bc-support-section', 'bc-support-billing-report']],
+      '#attributes' => ['class' => ['bc-support', 'bc-support-section', 'bc-support-billing-report', 'bc-support-with-sidebar']],
       '#attached' => ['library' => ['bc_support/dashboard', 'bc_support/case_workspace']],
       '#cache' => ['contexts' => ['user.permissions', 'url.query_args'], 'max-age' => 0],
       'navigation' => \Drupal\bc_support\SupportNavigation::build('bc_support.reports'),
@@ -216,6 +216,17 @@ final class BillingReportController extends ControllerBase {
         $this->t('Estimat'), $this->t('Faktureres'), $this->t('Timer'),
         $this->t('Faktureringsstatus'), $this->t('Faktureret den')],
       '#rows' => $rows, '#empty' => $this->t('Ingen sager matcher filtrene.')];
+    // Reuse the established Support sidebar and content grid.
+    $content = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-with-sidebar__content']],
+    ];
+    foreach (['heading', 'description', 'filters', 'export', 'total', 'summary', 'details_title', 'details'] as $name) {
+      $content[$name] = $build[$name];
+      unset($build[$name]);
+    }
+    $build['sidebar'] = \Drupal\bc_support_case\CaseSidebar::render();
+    $build['content'] = $content;
     return $build;
   }
 

@@ -25,16 +25,16 @@ final class CaseFaciendoDeleteForm extends ConfirmFormBase {
     return 'bc_support_case_faciendo_delete';
   }
 
-  public function getQuestion() {
-    return $this->t('Slet Faciendo-opgaven "@title"?', ['@title' => $this->taskTitle]);
+  public function getQuestion(): string {
+    return (string) $this->t('Slet Faciendo-opgaven "@title"?', ['@title' => $this->taskTitle]);
   }
 
   public function getCancelUrl(): Url {
     return Url::fromRoute('bc_support_case.view', ['case_id' => $this->caseId]);
   }
 
-  public function getConfirmText() {
-    return $this->t('Slet opgaven');
+  public function getConfirmText(): string {
+    return (string) $this->t('Slet opgaven');
   }
 
   public function buildForm(array $form, FormStateInterface $form_state, $case_id = NULL, $task_id = NULL): array {

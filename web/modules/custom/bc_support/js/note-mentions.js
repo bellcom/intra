@@ -1,8 +1,8 @@
 /**
  * @mention picker for internal BC Support notes.
  *
- * CKEditor 5 must be edited through its model: direct DOM modifications
- * disappear when CKEditor re-renders or submits the form.
+ * The CKEditor 5 editing DOM is used only to detect typed text. Insertion
+ * happens through the CKEditor 5 model so that saves and undo work correctly.
  */
 (function (Drupal, once) {
   'use strict';
@@ -23,15 +23,13 @@
 
         let target = input;
         let requestSerial = 0;
-        let lastToken = '';
+        let currentMatch = '';
 
         const getEditor = () => {
           const instances = Drupal.CKEditor5Instances;
           if (!instances) return null;
-          // Drupal's registry uses the source textarea ID as its key.
-          // data-ckeditor5-id is not guaranteed to exist on that textarea.
-          const editor = instances.get?.(input.id);
-          if (editor) return editor;
+          const byId = instances.get?.(input.id);
+          if (byId) return byId;
           for (const candidate of instances.values?.() || []) {
             if (candidate.sourceElement === input ||
                 candidate.sourceElement?.id === input.id) {
@@ -40,26 +38,42 @@
           }
           return null;
         };
+
         const close = () => {
           requestSerial++;
           picker.hidden = true;
           picker.replaceChildren();
-        };
-        const prefix = () => {
-          if (target.isContentEditable) {
-            const editor = getEditor();
-            if (!editor) return '';
-            const position = editor.model.document.selection.getFirstPosition();
-            const text = position?.textNode;
-            if (!text) return '';
-            const index = position.offset - text.startOffset;
-            return text.data.slice(0, index).slice(-100);
-          }
-          return input.value.slice(0, input.selectionStart).slice(-100);
+          currentMatch = '';
         };
 
+        // At the end of a CKEditor paragraph, position.textNode is often null.
+        // Reading the browser selection is reliable regardless of the model
+        // text-node boundary and does not mutate the editor.
+        const textBeforeCaret = () => {
+          if (!target.isContentEditable) {
+            return input.value.slice(0, input.selectionStart).slice(-200);
+          }
+          const selection = window.getSelection();
+          if (!selection || !selection.isCollapsed || !selection.rangeCount) {
+            return '';
+          }
+          const focus = selection.focusNode;
+          if (!focus || !target.contains(focus)) {
+            return '';
+          }
+          const range = selection.getRangeAt(0).cloneRange();
+          range.selectNodeContents(target);
+          range.setEnd(selection.focusNode, selection.focusOffset);
+          return range.toString().slice(-200);
+        };
+
+        const matchingToken = () =>
+          textBeforeCaret().match(/(?:^|[\s(])(@[\p{L}\p{N}_.-]*)$/u);
+
         const insert = (name) => {
-          const mention = '@' + name + ' ';
+          const typed = currentMatch;
+          if (!typed) return;
+
           if (target.isContentEditable) {
             const editor = getEditor();
             if (!editor) return;
@@ -67,25 +81,26 @@
             editor.model.change((writer) => {
               const selection = editor.model.document.selection;
               const position = selection.getFirstPosition();
-              const text = position?.textNode;
-              if (!text || !selection.isCollapsed) return;
-              const index = position.offset - text.startOffset;
-              const before = text.data.slice(0, index);
-              const match = before.match(/@([\p{L}\p{N}_.-]*)$/u);
-              if (!match) return;
-              const start = writer.createPositionAt(text, index - match[0].length);
-              const end = writer.createPositionAt(text, index);
-              editor.model.insertContent(writer.createText(mention), writer.createRange(start, end));
+              if (!position || !selection.isCollapsed ||
+                  position.offset < typed.length) {
+                return;
+              }
+              // CKEditor position.offset counts text units, including at the
+              // end of a paragraph where position.textNode is null.
+              const start = writer.createPositionAt(
+                position.parent, position.offset - typed.length
+              );
+              const range = writer.createRange(start, position);
+              editor.model.insertContent(writer.createText('@' + name + ' '), range);
               applied = true;
             });
             if (applied) editor.editing.view.focus();
           }
           else {
-            const before = input.value.slice(0, input.selectionStart);
-            const match = before.match(/@([\p{L}\p{N}_.-]*)$/u);
+            const match = matchingToken();
             if (!match) return;
-            const start = input.selectionStart - match[0].length;
-            input.setRangeText(mention, start, input.selectionStart, 'end');
+            const start = input.selectionStart - match[1].length;
+            input.setRangeText('@' + name + ' ', start, input.selectionStart, 'end');
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.focus();
           }
@@ -93,26 +108,36 @@
         };
 
         const refresh = async () => {
-          const match = prefix().match(/(?:^|[\s(])@([\p{L}\p{N}_.-]*)$/u);
-          if (!match) { close(); return; }
-          lastToken = match[1];
+          const match = matchingToken();
+          if (!match) {
+            close();
+            return;
+          }
+          currentMatch = match[1];
+          const query = currentMatch.slice(1);
           const serial = ++requestSerial;
+
           try {
             const response = await fetch(
-              Drupal.url('support/medarbejdere/omtale') + '?q=' + encodeURIComponent(lastToken),
+              Drupal.url('support/medarbejdere/omtale') + '?q=' + encodeURIComponent(query),
               { credentials: 'same-origin', headers: { Accept: 'application/json' } }
             );
-            if (!response.ok) { close(); return; }
+            if (!response.ok) {
+              close();
+              return;
+            }
             const result = await response.json();
             if (serial !== requestSerial) return;
+
             picker.replaceChildren();
             result.forEach((user) => {
               const option = document.createElement('button');
               option.type = 'button';
               option.className = 'bc-support-mention-option';
               option.setAttribute('role', 'option');
-              option.textContent = user.label + (user.name !== user.label ? ' (@' + user.name + ')' : '');
-              // Keep CKEditor's model selection intact when clicking the list.
+              option.textContent = user.label + (user.name !== user.label ?
+                ' (@' + user.name + ')' : '');
+              // Prevent pointer focus from moving CKEditor's model caret.
               option.addEventListener('pointerdown', (event) => event.preventDefault());
               option.addEventListener('mousedown', (event) => event.preventDefault());
               option.addEventListener('click', (event) => {
@@ -123,13 +148,28 @@
             });
             picker.hidden = !result.length;
           }
-          catch (_error) { close(); }
+          catch (_error) {
+            close();
+          }
         };
 
         form.addEventListener('input', (event) => {
-          const editTarget = event.target.closest?.('.ck-editor__editable[contenteditable="true"]');
-          if (event.target === input || editTarget) {
-            target = editTarget || input;
+          const editable = event.target.closest?.(
+            '.ck-editor__editable[contenteditable="true"]'
+          );
+          if (event.target === input || editable) {
+            target = editable || input;
+            refresh();
+          }
+        });
+        // Some CKEditor versions do not bubble a native input event for
+        // every model update. The keyup fallback also handles typing '@'.
+        form.addEventListener('keyup', (event) => {
+          const editable = event.target.closest?.(
+            '.ck-editor__editable[contenteditable="true"]'
+          );
+          if (editable) {
+            target = editable;
             refresh();
           }
         });
@@ -140,7 +180,10 @@
           }
         });
         form.addEventListener('click', (event) => {
-          if (!picker.contains(event.target)) close();
+          if (!picker.contains(event.target) &&
+              !event.target.closest?.('.ck-editor__editable')) {
+            close();
+          }
         });
       });
     }

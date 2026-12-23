@@ -1,0 +1,13 @@
+<?php
+
+/**
+ * Implements hook_theme().
+ */
+function bc_todo_theme($existing, $type, $theme, $path): array {
+  return [
+    'bc_todo_board' => [
+      'variables' => [],
+      'template' => 'bc-todo-board',
+    ],
+  ];
+}

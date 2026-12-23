@@ -1,0 +1,63 @@
+# BC Todo – 0.1.0
+
+Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
+No production data migration, Google Tasks, or Facebook integration.
+
+## Enable on development only
+
+```bash
+vendor/bin/drush en bc_todo -y
+vendor/bin/drush cr
+```
+
+Open `/todo` as a user with **use bc todo**. Assign this permission only to
+employee roles, not authenticated users generally or customer roles.
+Shared lists can be read and edited by every user with the permission.
+Private lists can be read and edited only by the owner (or users who have
+both **use bc todo** and **manage bc todo**).
+
+The first version supports private/shared lists, quick entry, priority,
+tags, due dates, notes, search, sorting, completion, reopening and deletion.
+The UI is a Drupal-themed, compact workspace. Use `+2 Kontrol #drift @5d`
+for quick entry. Existing content is not changed.
+
+## Upstream reuse
+
+Pinned release: [myTinyTodo v1.8.7](https://github.com/maxpozdeev/mytinytodo/releases/tag/v1.8.7).
+
+- `upstream/MTTSmartSyntax.php`: adapted from `src/includes/smartsyntax.php`
+  (upstream blob 5d718bdc8c575578ec405991e9733295c432d6bf).
+  Namespaced; minimal language/config/date helpers replace global runtime;
+  relative periods have a bound, dates use calendar arithmetic and
+  month rollover is corrected. The original filter wrapper is omitted.
+- `upstream/mytinytodo_api.js`: from `src/content/mytinytodo_api.js`.
+  Only the `addList` payload is extended with the shared flag.
+  The Drupal behavior uses supported methods through the existing driver.
+- Original copyright and GPL-2.0-or-later license are retained.
+
+The standalone login, setup, export, backup, update, and direct PHP
+entry points of myTinyTodo are deliberately not imported. Drupal handles
+the routes, session, permissions, CSRF header validation and database.
+The upstream parser has no HTTP action and is loaded only by the controller.
+Task text is rendered as DOM text, not raw HTML.
+
+## Not yet implemented
+
+Employee-specific list assignment/ACLs beyond private/shared, list
+rename/deletion, moving/reordering tasks in the UI, subtasks, recurring
+tasks, alerts, support case links, and migration from the old intranet.
+The older Drupal smart syntax with slash delimiters is not yet ported.
+Tags are CSV for the prototype; a normalized tag model and UUID mapping
+can be added before migration. No migration of old users or tasks has run.
+
+## Tests
+
+```bash
+find web/modules/custom/bc_todo -type f \( -name '*.php' -o -name '*.install' -o -name '*.module' \) -print0 | xargs -0 -n1 php -l
+node --check web/modules/custom/bc_todo/js/board.js
+node --check web/modules/custom/bc_todo/upstream/mytinytodo_api.js
+vendor/bin/phpunit -c web/core/phpunit.xml.dist --group bc_todo
+```
+
+PHPUnit requires a configured Drupal test environment (SIMPLETEST_DB;
+SIMPLETEST_BASE_URL for the functional test). Run on development only.

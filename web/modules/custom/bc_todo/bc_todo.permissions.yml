@@ -1,0 +1,8 @@
+use bc todo:
+  title: 'Brug BC Todo'
+  description: 'Opret egne lister og læs og redigér fælles lister.'
+  restrict access: true
+manage bc todo:
+  title: 'Administrer alle BC Todo-lister'
+  description: 'Læs og redigér også andre brugeres private lister.'
+  restrict access: true

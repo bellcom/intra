@@ -1,0 +1,51 @@
+<div class="bc-todo" data-bc-todo>
+  <div class="bc-todo-tabs" data-todo="tabs" role="group" aria-label="Opgavelister"></div>
+  <form class="bc-todo-new-list" data-todo="new-list">
+    <label for="bc-todo-list-name">Ny liste</label>
+    <input id="bc-todo-list-name" name="name" maxlength="80" placeholder="Listens navn" required>
+    <label class="bc-todo-check"><input name="shared" type="checkbox"> Fælles liste</label>
+    <button type="submit">Opret liste</button>
+  </form>
+  <p data-todo="status" role="status" aria-live="polite">Indlæser opgaver …</p>
+  <section data-todo="workspace" hidden>
+    <form class="bc-todo-quick" data-todo="new-task">
+      <label class="visually-hidden" for="bc-todo-quick">Ny opgave</label>
+      <input id="bc-todo-quick" name="title" maxlength="250" required placeholder="+2 Ny opgave #drift @5d">
+      <button type="submit">Tilføj</button>
+      <button type="button" class="bc-todo-secondary" data-todo="full-add">Flere felter</button>
+    </form>
+    <div class="bc-todo-filters">
+      <label> Søg <input type="search" data-todo="search" maxlength="250" placeholder="Søg i opgaver"></label>
+      <label> Tag <select data-todo="tag"><option value="">Alle tags</option></select></label>
+      <label> Sortér
+        <select data-todo="sort">
+          <option value="2">Deadline</option>
+          <option value="1">Prioritet</option>
+          <option value="3">Senest oprettet</option>
+          <option value="5">Titel</option>
+        </select>
+      </label>
+      <label class="bc-todo-check"><input type="checkbox" data-todo="completed"> Vis afsluttede</label>
+      <label class="bc-todo-check"><input type="checkbox" data-todo="notes"> Vis noter</label>
+    </div>
+    <div class="bc-todo-table" data-todo="tasks"></div>
+  </section>
+  <dialog class="bc-todo-dialog" data-todo="dialog" aria-labelledby="bc-todo-dialog-title">
+    <form data-todo="edit">
+      <h2 id="bc-todo-dialog-title">Opgave</h2>
+      <label>Titel <input name="title" maxlength="250" required></label>
+      <label>Bemærkning <textarea name="note" maxlength="20000" rows="5"></textarea></label>
+      <label>Tags (kommasepareret) <input name="tags" maxlength="600"></label>
+      <div class="bc-todo-dialog-row">
+        <label>Prioritet
+          <select name="prio"><option value="-1">-1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select>
+        </label>
+        <label>Deadline <input name="duedate" type="date"></label>
+      </div>
+      <div class="bc-todo-dialog-row">
+        <button type="submit">Gem</button>
+        <button type="button" class="bc-todo-secondary" data-todo="cancel">Annuller</button>
+      </div>
+    </form>
+  </dialog>
+</div>

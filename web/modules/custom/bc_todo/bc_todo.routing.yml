@@ -1,0 +1,64 @@
+bc_todo.board:
+  path: '/todo'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::board'
+    _title: 'Opgaver'
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.lists:
+  path: '/todo/api/lists'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::lists'
+  methods: [GET]
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.lists_write:
+  path: '/todo/api/lists'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::createList'
+  methods: [POST]
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.tasks:
+  path: '/todo/api/tasks'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::tasks'
+  methods: [GET]
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.tasks_write:
+  path: '/todo/api/tasks'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::createTask'
+  methods: [POST]
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.task_write:
+  path: '/todo/api/tasks/{id}'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::changeTask'
+  methods: [POST]
+  requirements:
+    id: '\d+'
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: true

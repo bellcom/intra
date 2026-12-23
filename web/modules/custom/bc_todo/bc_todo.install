@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function bc_todo_schema(): array {
+  $id = ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE];
+  $uint = ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0];
+  $flag = ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0];
+  return [
+    'bc_todo_list' => [
+      'description' => 'Personlige og fælles opgavelister.',
+      'fields' => [
+        'id' => $id,
+        'owner' => $uint,
+        'name' => ['type' => 'varchar', 'length' => 80, 'not null' => TRUE],
+        'shared' => $flag,
+        'created' => $uint,
+      ],
+      'primary key' => ['id'],
+      'indexes' => ['owner' => ['owner'], 'shared' => ['shared']],
+    ],
+    'bc_todo_task' => [
+      'description' => 'Opgaver med myTinyTodo-kompatible felter.',
+      'fields' => [
+        'id' => $id,
+        'list_id' => $uint,
+        'title' => ['type' => 'varchar', 'length' => 250, 'not null' => TRUE],
+        'note' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
+        'tags' => ['type' => 'varchar', 'length' => 600, 'not null' => TRUE, 'default' => ''],
+        'prio' => ['type' => 'int', 'size' => 'tiny', 'not null' => TRUE, 'default' => 0],
+        'duedate' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+        'compl' => $flag,
+        'created' => $uint,
+        'changed' => $uint,
+        'completed' => $uint,
+      ],
+      'primary key' => ['id'],
+      'indexes' => ['list_status' => ['list_id', 'compl'], 'list_due' => ['list_id', 'duedate']],
+    ],
+  ];
+}

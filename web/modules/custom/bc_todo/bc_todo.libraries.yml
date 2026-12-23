@@ -1,0 +1,13 @@
+board:
+  version: 0.1.0
+  js:
+    upstream/mytinytodo_api.js: {}
+    js/board.js: {}
+  css:
+    theme:
+      css/board.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/drupalSettings
+    - core/once

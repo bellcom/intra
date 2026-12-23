@@ -153,7 +153,7 @@ final class BillingReportController extends ControllerBase {
     $query = array_filter($filters, static fn($value) => $value !== '');
     $build = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['bc-support', 'bc-support-section', 'bc-support-billing-report', 'bc-support-with-sidebar']],
+      '#attributes' => ['class' => ['bc-support', 'bc-support-section', 'bc-support-billing-report', 'bc-support-standard-page', 'bc-support-with-sidebar']],
       '#attached' => ['library' => ['bc_support/dashboard', 'bc_support/case_workspace']],
       '#cache' => ['contexts' => ['user.permissions', 'url.query_args'], 'max-age' => 0],
       'navigation' => \Drupal\bc_support\SupportNavigation::build('bc_support.reports'),
@@ -207,15 +207,25 @@ final class BillingReportController extends ControllerBase {
       '#plain_text' => (string) $this->t('Samlede fakturerbare timer: @hours · Supportsager: @count', [
         '@hours' => self::hours($total), '@count' => count($records),
       ])];
-    $build['summary'] = ['#type' => 'table',
-      '#header' => [$this->t('Kunde'), $this->t('Sager'), $this->t('Fakturerbare timer'), $this->t('Klar til fakturering')],
-      '#rows' => $summary_rows, '#empty' => $this->t('Ingen registrerede supportsager.')];
+    $build['summary'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-table-scroll']],
+      'table' => ['#type' => 'table',
+        '#header' => [$this->t('Kunde'), $this->t('Sager'), $this->t('Fakturerbare timer'), $this->t('Klar til fakturering')],
+        '#rows' => $summary_rows, '#empty' => $this->t('Ingen registrerede supportsager.'),
+        '#attributes' => ['class' => ['bc-support-section__table']]],
+    ];
     $build['details_title'] = ['#type' => 'html_tag', '#tag' => 'h2', '#plain_text' => (string) $this->t('Tickets')];
-    $build['details'] = ['#type' => 'table',
-      '#header' => [$this->t('Sagsnummer'), $this->t('Kunde'), $this->t('Emne'),
-        $this->t('Estimat'), $this->t('Faktureres'), $this->t('Timer'),
-        $this->t('Faktureringsstatus'), $this->t('Faktureret den')],
-      '#rows' => $rows, '#empty' => $this->t('Ingen sager matcher filtrene.')];
+    $build['details'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-table-scroll']],
+      'table' => ['#type' => 'table',
+        '#header' => [$this->t('Sagsnummer'), $this->t('Kunde'), $this->t('Emne'),
+          $this->t('Estimat'), $this->t('Faktureres'), $this->t('Timer'),
+          $this->t('Faktureringsstatus'), $this->t('Faktureret den')],
+        '#rows' => $rows, '#empty' => $this->t('Ingen sager matcher filtrene.'),
+        '#attributes' => ['class' => ['bc-support-section__table']]],
+    ];
     // Reuse the established Support sidebar and content grid.
     $content = [
       '#type' => 'container',

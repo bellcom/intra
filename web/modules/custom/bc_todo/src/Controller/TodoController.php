@@ -34,6 +34,9 @@ final class TodoController extends ControllerBase {
         'drupalSettings' => ['bcTodo' => [
           'apiUrl' => substr($listUrl, 0, -strlen('lists')),
           'tokenUrl' => Url::fromRoute('system.csrftoken')->toString(),
+          'sogoUrl' => \Drupal::moduleHandler()->moduleExists('bc_todo_sogo')
+            ? Url::fromRoute('bc_todo_sogo.settings')->toString()
+            : '',
         ]],
       ],
       '#cache' => ['max-age' => 0],

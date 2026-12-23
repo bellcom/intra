@@ -14,7 +14,7 @@
     const status = get('status');
     const dialog = get('dialog');
     const edit = get('edit');
-    let lists = [], tasks = [], selected = null, editing = null, busy = true;
+    let lists = [], recipients = [], tasks = [], selected = null, editing = null, busy = true;
     let token = '', driver, noteOnly = false, notesVisible = false;
     const noteOverrides = new Map();
     const apiBase = new URL(config.apiUrl, window.location.href);
@@ -110,6 +110,7 @@
     function loadLists(prefer) {
       request('loadLists', {}, data => {
         lists = data.list || [];
+        recipients = (data.recipients || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'da'));
         const wanted = prefer === undefined ? selected : Number(prefer);
         const previous = selected;
         selected = lists.some(l => Number(l.id) === wanted) ? wanted :
@@ -125,7 +126,7 @@
         else message('Opret din første opgaveliste.');
       });
     }
-    function loadTasks() {
+    function loadTasks(successMessage = '') {
       if (selected === null) return;
       request('loadTasks', {
         list: selected,
@@ -141,7 +142,7 @@
         values.forEach(value => tag.add(new Option(value, value)));
         if (values.includes(prev)) tag.value = prev;
         renderTasks();
-        message('');
+        message(typeof successMessage === 'string' ? successMessage : '');
       });
     }
     function tagsOf(task) {
@@ -189,12 +190,76 @@
       node.setAttribute('aria-label', label + ' · Deadline ' + node.title);
       return node;
     }
+    function closeSubmenus(panel) {
+      panel.querySelectorAll('.bc-todo-submenu').forEach(menu => { menu.hidden = true; });
+      panel.querySelectorAll('.bc-todo-submenu-toggle').forEach(toggle => {
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    }
     function closeMenus() {
       root.querySelectorAll('.bc-todo-actions').forEach(actions => {
-        actions.querySelector('.bc-todo-action-panel').hidden = true;
+        const panel = actions.querySelector('.bc-todo-action-panel');
+        closeSubmenus(panel);
+        panel.hidden = true;
         actions.querySelector('.bc-todo-menu-toggle').setAttribute('aria-expanded', 'false');
-        actions.querySelectorAll('details').forEach(group => { group.open = false; });
       });
+    }
+    function placeMenu(panel) {
+      panel.classList.remove('opens-up', 'opens-left');
+      const rect = panel.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 8) panel.classList.add('opens-left');
+      if (rect.bottom > window.innerHeight - 8 && rect.top > panel.offsetHeight) {
+        panel.classList.add('opens-up');
+      }
+    }
+    function submenu(panel, id, label, entries, emptyMessage = '') {
+      const group = el('div', 'bc-todo-action-group');
+      const menu = el('div', 'bc-todo-submenu');
+      menu.id = id;
+      menu.hidden = true;
+      const trigger = button(label, () => open(false), 'bc-todo-submenu-toggle');
+      trigger.setAttribute('aria-controls', id);
+      trigger.setAttribute('aria-expanded', 'false');
+      entries.forEach(entry => {
+        const item = button(entry.label, entry.action);
+        if (entry.current !== undefined) item.setAttribute('aria-current', String(entry.current));
+        menu.append(item);
+      });
+      if (!entries.length) menu.append(el('p', 'bc-todo-menu-empty', emptyMessage));
+      function open(focus) {
+        if (busy) return;
+        closeSubmenus(panel);
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        menu.classList.remove('opens-left', 'opens-up');
+        if (window.innerWidth > 720) {
+          const rect = menu.getBoundingClientRect();
+          if (rect.right > window.innerWidth - 8) menu.classList.add('opens-left');
+          if (rect.bottom > window.innerHeight - 8 && rect.top > menu.offsetHeight) {
+            menu.classList.add('opens-up');
+          }
+        }
+        if (focus) menu.querySelector('button')?.focus();
+      }
+      trigger.addEventListener('keydown', event => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          open(true);
+        }
+      });
+      menu.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          closeSubmenus(panel);
+          trigger.focus();
+        }
+      });
+      // Hover opens a flyout on desktop; click/keyboard works on all devices.
+      trigger.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && window.innerWidth > 720) open(false);
+      });
+      group.append(trigger, menu);
+      return group;
     }
     function actionMenu(task) {
       const actions = el('div', 'bc-todo-actions');
@@ -207,6 +272,7 @@
         closeMenus();
         if (!wasOpen) {
           panel.hidden = false;
+          placeMenu(panel);
           toggle.setAttribute('aria-expanded', 'true');
         }
       }, 'bc-todo-menu-toggle');
@@ -216,31 +282,38 @@
       toggle.setAttribute('aria-controls', panel.id);
       panel.append(button('Redigér', () => { closeMenus(); openEditor(task); }));
       panel.append(button('Redigér bemærkning', () => { closeMenus(); openEditor(task, true); }));
-      const priorities = el('details', 'bc-todo-action-group');
-      priorities.append(el('summary', '', 'Prioritet'));
-      [-1, 0, 1, 2].forEach(value => {
-        const label = value > 0 ? '+' + value : String(value);
-        const item = button(label, () => request('setTaskPriority', {id: task.id, priority: value}, loadTasks));
-        item.setAttribute('aria-current', Number(task.prio) === value ? 'true' : 'false');
-        priorities.append(item);
-      });
-      panel.append(priorities);
+      panel.append(submenu(panel, panel.id + '-priority', 'Prioritet', [2, 1, 0, -1].map(value => ({
+        label: value > 0 ? '+' + value : String(value),
+        current: Number(task.prio) === value,
+        action: () => request('setTaskPriority', {id: task.id, priority: value}, loadTasks),
+      }))));
       const targets = lists.filter(list => Number(list.id) !== selected);
-      if (targets.length) {
-        const move = el('details', 'bc-todo-action-group');
-        move.append(el('summary', '', 'Flyt til'));
-        targets.forEach(list => {
-          move.append(button(list.name, () =>
-            request('moveTask', {id: task.id, from: selected, to: Number(list.id)}, loadTasks)));
-        });
-        panel.append(move);
-      }
+      panel.append(submenu(panel, panel.id + '-move', 'Flyt til liste', targets.map(list => ({
+        label: list.name,
+        action: () => request('moveTask', {id: task.id, from: selected, to: Number(list.id)}, loadTasks),
+      })), 'Ingen andre tilgængelige lister.'));
+      panel.append(submenu(panel, panel.id + '-transfer', 'Overfør til bruger', recipients.map(user => ({
+        label: user.name,
+        action: () => {
+          closeMenus();
+          if (window.confirm('Overfør opgaven til ' + user.name + '? Den flyttes til brugerens private liste Modtagne opgaver.')) {
+            request('transferTask', {id: task.id, from: selected, recipient: Number(user.id)}, () =>
+              loadTasks('Opgaven er overført til ' + user.name + '.'));
+          }
+        },
+      })), 'Ingen andre aktive brugere har adgang til BC Todo.'));
       panel.append(button('Slet', () => {
         closeMenus();
         if (window.confirm('Vil du slette opgaven?')) {
           request('deleteTask', {id: task.id}, loadTasks);
         }
       }, 'bc-todo-delete'));
+      // When leaving a flyout for a regular action, collapse the flyout.
+      Array.from(panel.children).filter(item => item.tagName === 'BUTTON').forEach(item => {
+        item.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'mouse') closeSubmenus(panel);
+        });
+      });
       actions.append(toggle, panel);
       return actions;
     }

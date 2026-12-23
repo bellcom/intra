@@ -61,7 +61,7 @@ const moduleDir = path.resolve(__dirname, '../..');
         const list = Number(u.searchParams.get('list'));
         let result;
         if (method === 'GET') {
-          result = u.pathname.endsWith('lists') ? { list: lists } : {
+          result = u.pathname.endsWith('lists') ? { list: lists, recipients: [{ id: 8, name: 'Testmodtager' }] } : {
             list: tasks.filter(t => t.list_id === list && (u.searchParams.get('compl') === '1' || !t.compl)),
           };
         } else if (u.pathname.endsWith('lists')) {
@@ -79,6 +79,7 @@ const moduleDir = path.resolve(__dirname, '../..');
           if (data.action === 'priority') task.prio = data.prio;
           if (data.action === 'complete') task.compl = Number(data.compl);
           if (data.action === 'move') task.list_id = Number(data.to);
+          if (data.action === 'transfer') task.list_id = 999;
           if (data.action === 'delete') tasks = tasks.filter(t => t.id !== id);
           result = { id };
         }
@@ -112,16 +113,23 @@ const moduleDir = path.resolve(__dirname, '../..');
     await page.getByRole('button', { name: 'Gem', exact: true }).click();
     await page.locator('[data-todo=dialog]').waitFor({state:'hidden'});
     await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-menu-toggle').click();
-    await page.locator('.bc-todo-task').nth(1).locator('summary').filter({hasText:'Prioritet'}).click();
+    await page.locator('.bc-todo-task').nth(1).getByRole('button', {name:'Prioritet',exact:true}).click();
     await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-action-panel').getByRole('button', {name:'+2',exact:true}).click();
     await page.waitForFunction(() => document.querySelectorAll('.bc-todo-task')[1].querySelector('.bc-todo-prio').textContent === '+2');
     await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-menu-toggle').click();
     if (process.env.BC_TODO_MENU_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_MENU_SCREENSHOT});
-    await page.locator('.bc-todo-task').nth(1).locator('summary').filter({hasText:'Flyt til'}).click();
+    await page.locator('.bc-todo-task').nth(1).getByRole('button', {name:'Flyt til liste',exact:true}).click();
     await page.locator('.bc-todo-task').nth(1).getByRole('button', {name:'Medarbejder B', exact:true}).click();
     await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '5');
     await page.getByRole('button', {name:'Medarbejder B',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '1');
+    await page.locator('.bc-todo-task').first().locator('.bc-todo-menu-toggle').click();
+    await page.locator('.bc-todo-task').first().getByRole('button', {name:'Overfør til bruger',exact:true}).click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('.bc-todo-task').first().getByRole('button', {name:'Testmodtager',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '0');
+    await page.getByText('Opgaven er overført til Testmodtager.').waitFor();
+
     await page.getByRole('button', {name:'Ny liste +',exact:true}).click();
     await page.locator('[data-todo=new-list] [name=name]').fill('Testliste');
     await page.getByRole('button', {name:'Opret liste',exact:true}).click();
@@ -147,6 +155,7 @@ const moduleDir = path.resolve(__dirname, '../..');
     assert.ok(calls.some(c => c.data?.action === 'note'));
     assert.ok(calls.some(c => c.data?.action === 'priority'));
     assert.ok(calls.some(c => c.data?.action === 'move'));
+    assert.ok(calls.some(c => c.data?.action === 'transfer' && c.data.recipient === 8));
     // Verify the narrow layout without horizontal document overflow.
     await page.setViewportSize({width: 390, height: 720});
     await page.getByRole('button', {name:'Medarbejder A',exact:true}).click();

@@ -37,7 +37,7 @@ final class TodoController extends ControllerBase {
   }
 
   public function lists(): JsonResponse {
-    return $this->json(['list' => $this->repository->lists()]);
+    return $this->json(['list' => $this->repository->lists(), 'recipients' => $this->repository->recipients()]);
   }
 
   public function createList(Request $request): JsonResponse {
@@ -98,6 +98,9 @@ final class TodoController extends ControllerBase {
         break;
       case 'move':
         $this->repository->changeTask($id, ['list_id' => $this->positiveId($b['to'] ?? NULL)]);
+        break;
+      case 'transfer':
+        $this->repository->transferTask($id, $this->positiveId($b['from'] ?? NULL), $this->positiveId($b['recipient'] ?? NULL));
         break;
       case 'delete':
         $this->repository->deleteTask($id);

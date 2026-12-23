@@ -1,4 +1,4 @@
-# BC Todo – 0.2.1
+# BC Todo – 0.3.0
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -18,7 +18,7 @@ both **use bc todo** and **manage bc todo**).
 
 The first version supports private/shared lists, quick entry, priority,
 tags, due dates, notes, search, sorting, completion, reopening and deletion.
-The UI is a compact workspace inspired by the Bellcom intranet with tabs, quick create, inline tags, note toggles, relative deadlines, and task menus (edit, edit note, priority, move, delete). Use `+2 Kontrol #drift @5d`
+The UI is a compact workspace inspired by the Bellcom intranet with tabs, quick create, inline tags, note toggles, relative deadlines, and task flyout menus (edit, edit note, priority, move to list, transfer to user, delete). Use `+2 Kontrol #drift @5d`
 for quick entry. Existing content is not changed.
 
 ## Upstream reuse
@@ -31,7 +31,7 @@ Pinned release: [myTinyTodo v1.8.7](https://github.com/maxpozdeev/mytinytodo/rel
   relative periods have a bound, dates use calendar arithmetic and
   month rollover is corrected. The original filter wrapper is omitted.
 - `upstream/mytinytodo_api.js`: from `src/content/mytinytodo_api.js`.
-  The `addList` payload is extended with the shared flag. The driver is also wrapped in a local jQuery scope for Drupal noConflict compatibility.
+  The `addList` payload is extended with the shared flag and the Bellcom transfer action is added. The driver is also wrapped in a local jQuery scope for Drupal noConflict compatibility.
   The Drupal behavior uses supported methods through the existing driver.
 - Original copyright and GPL-2.0-or-later license are retained.
 
@@ -40,6 +40,16 @@ entry points of myTinyTodo are deliberately not imported. Drupal handles
 the routes, session, permissions, CSRF header validation and database.
 The upstream parser has no HTTP action and is loaded only by the controller.
 Task text is rendered as DOM text, not raw HTML.
+
+## Transfer to a user
+
+The transfer menu lists other active Drupal users with **use bc todo**.
+The server rechecks both the source task and the recipient on every transfer.
+An eligible user's private **Modtagne opgaver** list is created on first
+transfer and reused thereafter. The task is moved, not copied; its ID,
+priority, due date, note, tags and completion state are preserved.
+The source user loses access unless they have the normal manager permission.
+No email notification is sent. No recipient private lists or emails are exposed.
 
 ## Not yet implemented
 

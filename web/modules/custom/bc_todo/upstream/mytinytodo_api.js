@@ -214,6 +214,22 @@ MytinytodoAjaxApi.prototype = {
         });
     },
 
+    // BC Todo extension: hand off to a Drupal user, not a private list ID.
+    transferTask(params, callback) {
+        $.ajax({
+            url: mytinytodo.apiUrl + 'tasks/' + encodeURIComponent(params.id),
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                action: 'transfer',
+                from: params.from,
+                recipient: params.recipient
+            }),
+            success: callback,
+            dataType: 'json'
+        });
+    },
+
     parseTaskStr(params, callback) {
         $.ajax({
             url: mytinytodo.apiUrl + 'tasks/parseTitle',

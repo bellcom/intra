@@ -5,6 +5,9 @@ namespace Drupal\Tests\bc_todo\Kernel;
 use Drupal\bc_todo\Service\TodoRepository;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\user\Entity\Role;
+use Drupal\user\Entity\User;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -23,7 +26,13 @@ final class TodoRepositoryTest extends KernelTestBase {
     $account = $this->createMock(AccountInterface::class);
     $account->method('id')->willReturn($uid);
     $account->method('hasPermission')->willReturnCallback(static fn(string $permission) => $permission === 'manage bc todo' && $admin);
-    return new TodoRepository($this->container->get('database'), $account, $this->container->get('datetime.time'));
+    return new TodoRepository(
+      $this->container->get('database'),
+      $account,
+      $this->container->get('datetime.time'),
+      $this->container->get('entity_type.manager'),
+      $this->container->get('lock'),
+    );
   }
 
   public function testPrivateAndSharedLists(): void {
@@ -63,6 +72,73 @@ final class TodoRepositoryTest extends KernelTestBase {
     $this->assertSame(0, (int) $a->task($secretTask)['compl']);
     $b->deleteTask($commonTask);
     $this->assertCount(0, $a->tasks($shared, TRUE, '', 2));
+  }
+
+  public function testTransferToEligibleRecipientWithoutPrivateListAccess(): void {
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
+    Role::create(['id' => 'todo_test_staff', 'label' => 'Todo test staff', 'permissions' => ['use bc todo']])->save();
+    // Reserve uid 1 so the ordinary test accounts are not superusers.
+    User::create(['name' => 'test_root', 'status' => 0])->save();
+    $sender = User::create(['name' => 'test_sender', 'status' => 1, 'roles' => ['todo_test_staff']]);
+    $sender->save();
+    $recipient = User::create(['name' => 'test_recipient', 'status' => 1, 'roles' => ['todo_test_staff']]);
+    $recipient->save();
+    $blocked = User::create(['name' => 'test_blocked', 'status' => 0, 'roles' => ['todo_test_staff']]);
+    $blocked->save();
+    $noPermission = User::create(['name' => 'test_no_permission', 'status' => 1]);
+    $noPermission->save();
+
+    $a = $this->repository((int) $sender->id());
+    $b = $this->repository((int) $recipient->id());
+    $this->assertSame([(int) $recipient->id()], array_column($a->recipients(), 'id'));
+    $source = $a->createList('Privat kilde', FALSE);
+    $b->createList('Privat anden liste', FALSE);
+    $shared = $b->createList('Modtagne opgaver', TRUE);
+    $fields = ['title' => 'Overførsel', 'note' => 'Bevar noten', 'tags' => 'support', 'prio' => 2, 'duedate' => '2027-01-03'];
+    $id = $a->createTask($source, $fields);
+    $a->changeTask($id, ['compl' => 1]);
+
+    foreach ([$sender->id(), $blocked->id(), $noPermission->id(), 999999] as $invalid) {
+      try {
+        $a->transferTask($id, $source, (int) $invalid);
+        $this->fail('Invalid recipient accepted.');
+      }
+      catch (NotFoundHttpException) {
+        $this->addToAssertionCount(1);
+      }
+    }
+    try {
+      $a->transferTask($id, $shared, (int) $recipient->id());
+      $this->fail('Stale source accepted.');
+    }
+    catch (ConflictHttpException) {
+      $this->addToAssertionCount(1);
+    }
+    $a->transferTask($id, $source, (int) $recipient->id());
+    $transferred = $b->task($id);
+    $receiving = $b->list((int) $transferred['list_id']);
+    $this->assertSame('Modtagne opgaver', $receiving['name']);
+    $this->assertSame(0, (int) $receiving['shared']);
+    $this->assertSame((int) $recipient->id(), (int) $receiving['owner']);
+    $this->assertNotSame($shared, (int) $receiving['id']);
+    $this->assertSame('Bevar noten', $transferred['note']);
+    $this->assertSame('support', $transferred['tags']);
+    $this->assertSame(2, (int) $transferred['prio']);
+    $this->assertSame('2027-01-03', $transferred['duedate']);
+    $this->assertSame(1, (int) $transferred['compl']);
+    $this->assertCount(0, $a->tasks($source, TRUE, '', 2));
+    try {
+      $a->task($id);
+      $this->fail('Sender can read recipient private task after transfer.');
+    }
+    catch (NotFoundHttpException) {
+      $this->addToAssertionCount(1);
+    }
+    $id2 = $a->createTask($source, $fields);
+    $a->transferTask($id2, $source, (int) $recipient->id());
+    $this->assertSame((int) $receiving['id'], (int) $b->task($id2)['list_id']);
+    $this->assertCount(3, $b->lists());
   }
 
 }

@@ -4,7 +4,12 @@ namespace Drupal\bc_todo\Service;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\user\UserInterface;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -12,10 +17,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class TodoRepository {
 
+  private const RECEIVED_LIST = 'Modtagne opgaver';
+
   public function __construct(
     private readonly Connection $database,
     private readonly AccountInterface $account,
     private readonly TimeInterface $time,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly LockBackendInterface $lock,
   ) {}
 
   public function lists(): array {
@@ -27,6 +36,48 @@ final class TodoRepository {
     }
     $query->orderBy('l.name')->orderBy('l.id');
     return $this->rows($query->execute());
+  }
+
+  /**
+   * Only active users who can open BC Todo are valid recipients.
+   *
+   * Never expose another user's private lists, even as transfer targets.
+   */
+  public function recipients(): array {
+    $storage = $this->entityTypeManager->getStorage('user');
+    $ids = $storage->getQuery()->accessCheck(FALSE)
+      ->condition('status', 1)
+      ->condition('uid', 0, '>')
+      ->condition('uid', (int) $this->account->id(), '<>')
+      ->execute();
+    $recipients = [];
+    foreach ($storage->loadMultiple($ids) as $user) {
+      if ($this->isEligibleRecipient($user)) {
+        $recipients[] = [
+          'id' => (int) $user->id(),
+          'name' => (string) $user->getDisplayName(),
+        ];
+      }
+    }
+    usort($recipients, static fn(array $a, array $b) =>
+      strnatcasecmp($a['name'], $b['name']) ?: ($a['id'] <=> $b['id']));
+    // Distinguish duplicate display names without exposing email addresses.
+    $counts = array_count_values(array_column($recipients, 'name'));
+    foreach ($recipients as &$recipient) {
+      if ($counts[$recipient['name']] > 1) {
+        $recipient['name'] .= ' (#' . $recipient['id'] . ')';
+      }
+    }
+    unset($recipient);
+    return $recipients;
+  }
+
+  private function isEligibleRecipient(mixed $user): bool {
+    return $user instanceof UserInterface
+      && (int) $user->id() > 0
+      && (int) $user->id() !== (int) $this->account->id()
+      && $user->isActive()
+      && $user->hasPermission('use bc todo');
   }
 
   public function list(int $id): array {
@@ -112,6 +163,76 @@ final class TodoRepository {
     }
     $this->database->update('bc_todo_task')->fields($fields)
       ->condition('id', $id)->condition('list_id', $task['list_id'])->execute();
+  }
+
+  /**
+   * Hand off a task to an eligible user's private receiving list.
+   *
+   * The caller must be allowed to edit the source. Access to the target is
+   * intentionally not required, but the caller chooses a user, never a private
+   * list ID. The task keeps its ID, contents and completion history.
+   */
+  public function transferTask(int $id, int $from, int $recipient): void {
+    $task = $this->task($id);
+    if ((int) $task['list_id'] !== $from) {
+      throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
+    }
+    $user = $this->entityTypeManager->getStorage('user')->load($recipient);
+    if (!$this->isEligibleRecipient($user)) {
+      throw new NotFoundHttpException('Modtageren har ikke adgang til BC Todo.');
+    }
+
+    $lockName = 'bc_todo.receiving_list.' . $recipient;
+    if (!$this->lock->acquire($lockName, 30.0)) {
+      throw new ServiceUnavailableHttpException(2, 'Prøv at overføre opgaven igen.');
+    }
+    try {
+      $transaction = $this->database->startTransaction();
+      // Recheck the source inside the transaction. The conditional update below
+      // also rejects a concurrent move or deletion after this check.
+      $task = $this->task($id);
+      if ((int) $task['list_id'] !== $from) {
+        throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
+      }
+      $target = $this->database->select('bc_todo_list', 'l')
+        ->fields('l', ['id'])
+        ->condition('owner', $recipient)
+        ->condition('shared', 0)
+        ->condition('name', self::RECEIVED_LIST)
+        ->orderBy('id')
+        ->range(0, 1)
+        ->execute()->fetchField();
+      if (!$target) {
+        $target = $this->database->insert('bc_todo_list')->fields([
+          'owner' => $recipient,
+          'name' => self::RECEIVED_LIST,
+          'shared' => 0,
+          'created' => $this->time->getRequestTime(),
+        ])->execute();
+      }
+      // A manager can already be viewing a recipient's receiving list.
+      if ((int) $target !== $from) {
+        $changed = $this->database->update('bc_todo_task')
+          ->fields(['list_id' => (int) $target, 'changed' => $this->time->getRequestTime()])
+          ->condition('id', $id)
+          ->condition('list_id', $from)
+          ->execute();
+        if ((int) $changed !== 1) {
+          throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
+        }
+      }
+      // Commit while the receiving-list lock is still held.
+      unset($transaction);
+    }
+    catch (\Throwable $e) {
+      if (isset($transaction)) {
+        $transaction->rollBack();
+      }
+      throw $e;
+    }
+    finally {
+      $this->lock->release($lockName);
+    }
   }
 
   public function deleteTask(int $id): void {

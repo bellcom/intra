@@ -443,6 +443,60 @@ final class CaseController extends ControllerBase {
       // Sent files are shown with their corresponding message below.
     }
     elseif ($tab === 'reply') {
+      // The staff member needs the customer's latest question in view
+      // while composing a reply; internal notes and staff mails are excluded.
+      $incoming = NULL;
+      if ($db->schema()->tableExists('bc_support_mail_message')) {
+        $incoming = $db->select('bc_support_mail_message', 'm')
+          ->fields('m', ['id', 'sender', 'body', 'html_body', 'received'])
+          ->condition('case_id', $case_id)
+          ->orderBy('received', 'DESC')
+          ->orderBy('id', 'DESC')
+          ->range(0, 1)->execute()->fetchObject();
+      }
+      $portal = NULL;
+      if ($db->schema()->tableExists('bc_support_case_message')) {
+        $portal = $db->select('bc_support_case_message', 'm')
+          ->fields('m', ['author_uid', 'body', 'body_format', 'created'])
+          ->condition('case_id', $case_id)
+          ->condition('kind', 'customer_reply')
+          ->orderBy('created', 'DESC')
+          ->orderBy('id', 'DESC')
+          ->range(0, 1)->execute()->fetchObject();
+      }
+      if ($incoming && (!$portal || (int) $incoming->received >= (int) $portal->created)) {
+        // MailHtml applies the same strict HTML/CID sanitization as the
+        // normal correspondence panel.
+        $preview = trim((string) $incoming->html_body) !== ''
+          ? \Drupal\bc_support_mail\MailHtml::render(
+            (string) $incoming->html_body,
+            \Drupal\bc_support_mail\MailImages::inlineSources((int) $incoming->id)
+          )
+          : SupportText::render((string) $incoming->body, 'plain_text');
+        $author = (string) $incoming->sender;
+        $received = (int) $incoming->received;
+      }
+      elseif ($portal) {
+        $preview = SupportText::render((string) $portal->body, (string) $portal->body_format);
+        $customer_user = \Drupal\user\Entity\User::load((int) $portal->author_uid);
+        $author = $customer_user ? (string) $customer_user->getEmail() : (string) $this->t('Kunde');
+        $received = (int) $portal->created;
+      }
+      else {
+        $preview = SupportText::render((string) $record->description, (string) ($record->description_format ?? 'plain_text'));
+        $author = $recipient ?: (string) $this->t('Kunde');
+        $received = (int) $record->created;
+      }
+      $build['pane']['customer_context'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-reply-context']],
+        'heading' => ['#type' => 'html_tag', '#tag' => 'h2', '#plain_text' => (string) $this->t('Seneste henvendelse fra kunden')],
+        'meta' => [
+          '#type' => 'html_tag', '#tag' => 'small',
+          '#plain_text' => $author . ' · ' . $date->format($received, 'custom', 'd-m-Y H:i'),
+        ],
+        'body' => $preview,
+      ];
       $build['pane']['reply_form'] = [
         '#type' => 'container',
         '#attributes' => ['id' => 'bc-support-reply-editor'],

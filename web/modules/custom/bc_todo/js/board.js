@@ -157,10 +157,26 @@
         loadLists(selected, 'Fanernes rækkefølge er gemt.');
       });
     }
+    function primaryLists() {
+      return lists.filter(list => Number(list.shared) || Number(list.owner) === currentUid);
+    }
+    function selectList(id) {
+      if (busy || selected === id) return;
+      closeMenus();
+      selected = id;
+      get('tag').value = '';
+      noteOverrides.clear();
+      tasks = [];
+      applyPreferences(id);
+      showNewList(false);
+      renderTasks();
+      renderTabs();
+      loadTasks();
+    }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
-      lists.forEach(list => {
+      primaryLists().forEach(list => {
         const id = Number(list.id);
         const group = el('div', 'bc-todo-tab-group');
         group.dataset.listId = String(id);
@@ -199,25 +215,43 @@
           tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
           reorderTab(source, id, event.clientX > rect.left + rect.width / 2);
         });
-        const b = button(list.name, () => {
-          if (busy) return;
-          closeMenus();
-          selected = id;
-          get('tag').value = '';
-          noteOverrides.clear();
-          tasks = [];
-          applyPreferences(id);
-          showNewList(false);
-          renderTasks();
-          renderTabs();
-          loadTasks();
-        }, 'bc-todo-tab');
+        const b = button(list.name, () => selectList(id), 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
         b.title = (Number(list.shared) ? 'Fælles liste' : 'Privat liste') + ' · Træk for at ændre rækkefølge';
         group.append(b);
         if (selected === id) group.append(listMenu(list));
         tabs.append(group);
       });
+      const others = get('other-lists');
+      const privateOthers = lists.filter(list => !Number(list.shared) && Number(list.owner) !== currentUid);
+      others.replaceChildren();
+      others.hidden = privateOthers.length === 0;
+      if (privateOthers.length) {
+        const container = el('div', 'bc-todo-other-list-group');
+        const dropdown = el('details', 'bc-todo-other-dropdown');
+        const toggle = el('summary', 'bc-todo-other-trigger', 'Andre lister');
+        toggle.setAttribute('aria-label', 'Andre lister – vælg privat liste');
+        const menu = el('div', 'bc-todo-other-panel');
+        menu.setAttribute('role', 'group');
+        menu.setAttribute('aria-label', 'Andre brugeres private lister');
+        privateOthers.forEach(list => {
+          const id = Number(list.id);
+          const item = button((selected === id ? '✓ ' : '') + list.name, () => {
+            dropdown.open = false;
+            selectList(id);
+          }, 'bc-todo-other-item');
+          item.setAttribute('aria-current', String(selected === id));
+          menu.append(item);
+        });
+        dropdown.append(toggle, menu);
+        container.append(dropdown);
+        const activeOther = privateOthers.find(list => Number(list.id) === selected);
+        if (activeOther) {
+          container.classList.add('is-active');
+          container.append(listMenu(activeOther));
+        }
+        others.append(container);
+      }
       page.hidden = selected === null;
     }
     function loadLists(prefer, notice = '') {
@@ -233,7 +267,8 @@
         const fallback = Number(data.default_list);
         selected = lists.some(l => Number(l.id) === wanted) ? wanted :
           lists.some(l => Number(l.id) === fallback) ? fallback :
-          (lists.length ? Number(lists[0].id) : null);
+          (primaryLists().length ? Number(primaryLists()[0].id) :
+            (lists.length ? Number(lists[0].id) : null));
         if (previous !== selected) {
           noteOverrides.clear();
           tasks = [];
@@ -342,6 +377,7 @@
       });
     }
     function closeMenus() {
+      root.querySelectorAll('.bc-todo-other-dropdown[open]').forEach(dropdown => { dropdown.open = false; });
       root.querySelectorAll('.bc-todo-actions').forEach(actions => {
         const panel = actions.querySelector('.bc-todo-action-panel');
         closeSubmenus(panel);
@@ -435,18 +471,19 @@
     function listMenu(list) {
       const id = Number(list.id);
       const {actions, panel} = menuShell('bc-todo-list-actions-' + id, 'Listehandlinger for ' + list.name, 'bc-todo-list-actions');
-      const position = lists.findIndex(item => Number(item.id) === id);
+      const visibleTabs = primaryLists();
+      const position = visibleTabs.findIndex(item => Number(item.id) === id);
       const moveLeft = button('Flyt fane til venstre', () => {
         closeMenus();
-        if (position > 0) reorderTab(id, Number(lists[position - 1].id), false);
+        if (position > 0) reorderTab(id, Number(visibleTabs[position - 1].id), false);
       });
       moveLeft.disabled = position <= 0;
       const moveRight = button('Flyt fane til højre', () => {
         closeMenus();
-        if (position >= 0 && position < lists.length - 1) reorderTab(id, Number(lists[position + 1].id), true);
+        if (position >= 0 && position < lists.length - 1) reorderTab(id, Number(visibleTabs[position + 1].id), true);
       });
-      moveRight.disabled = position >= lists.length - 1;
-      panel.append(moveLeft, moveRight, el('div', 'bc-todo-menu-separator'));
+      moveRight.disabled = position < 0 || position >= visibleTabs.length - 1;
+      if (position >= 0) panel.append(moveLeft, moveRight, el('div', 'bc-todo-menu-separator'));
       if (list.can_manage === true) {
         panel.append(button('Redigér liste', () => {
           closeMenus();

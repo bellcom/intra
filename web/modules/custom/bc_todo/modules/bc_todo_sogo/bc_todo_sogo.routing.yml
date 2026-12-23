@@ -4,7 +4,7 @@ bc_todo_sogo.settings:
     _form: '\Drupal\bc_todo_sogo\Form\SogoSettingsForm'
     _title: 'SOGo-kalender i Faciendo'
   requirements:
-    _permission: 'configure own bc todo sogo'
+    _permission: 'use bc todo'
     _user_is_logged_in: 'TRUE'
   options:
     no_cache: true

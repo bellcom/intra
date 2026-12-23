@@ -644,7 +644,8 @@
           }
         }));
       }
-      if (config.sogoUrl && Number(list.owner) === currentUid && !Number(list.shared)) {
+      if (config.sogoUrl && ((!Number(list.shared) && Number(list.owner) === currentUid) ||
+        (Number(list.shared) && Number(list.assigned_uid) === currentUid))) {
         panel.append(button('SOGo-kalender', () => {
           closeMenus();
           window.location.assign(config.sogoUrl);

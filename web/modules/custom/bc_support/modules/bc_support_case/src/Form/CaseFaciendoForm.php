@@ -42,10 +42,25 @@ final class CaseFaciendoForm extends FormBase {
       $chosenTicket = $origin;
     }
     $chosenCase = CaseWorkspace::case($chosenTicket);
+    // When the ticket changes, default to the new ticket's assignee, title
+    // and assigned shared list. Preserve edits when only the assignee changes.
+    $triggerName = (string) ($form_state->getTriggeringElement()['#name'] ?? '');
+    $ticketChanged = $triggerName === 'support_case';
+    $assigneeChanged = $triggerName === 'assigned_uid';
+    if ($ticketChanged) {
+      $form_state->setValue('assigned_uid', (int) $chosenCase->assigned_uid);
+      $form_state->setValue('title', (string) $chosenCase->title);
+      $form_state->setValue('list_id', 0);
+    }
+    elseif ($assigneeChanged) {
+      $form_state->setValue('list_id', 0);
+    }
     $assignees = CaseFaciendo::assignees((int) $chosenCase->assigned_uid);
     unset($assignees[0]);
 
-    $chosenAssignee = (int) ($form_state->getValue('assigned_uid', (int) $chosenCase->assigned_uid) ?: 0);
+    $chosenAssignee = $ticketChanged
+      ? (int) $chosenCase->assigned_uid
+      : (int) ($form_state->getValue('assigned_uid', (int) $chosenCase->assigned_uid) ?: 0);
     $actor = (int) $this->currentUser()->id();
     $lists = CaseFaciendo::listOptions($chosenAssignee, $actor);
     $preferred = 0;
@@ -58,7 +73,9 @@ final class CaseFaciendoForm extends FormBase {
         $preferred = (int) $assigned;
       }
     }
-    $chosenList = (int) ($form_state->getValue('list_id', $preferred) ?: 0);
+    $chosenList = ($ticketChanged || $assigneeChanged)
+      ? $preferred
+      : (int) ($form_state->getValue('list_id', $preferred) ?: 0);
     if (!isset($lists[$chosenList])) {
       $chosenList = $preferred ?: (int) array_key_first($lists);
     }
@@ -81,11 +98,13 @@ final class CaseFaciendoForm extends FormBase {
         'callback' => '::refreshFields',
         'wrapper' => 'bc-support-faciendo-form-wrapper',
       ],
+      '#limit_validation_errors' => [],
     ];
     $form['title'] = [
       '#type' => 'textfield', '#title' => $this->t('Opgavens titel'),
       '#required' => TRUE, '#maxlength' => 250,
-      '#default_value' => (string) $form_state->getValue('title', (string) $chosenCase->title),
+      '#default_value' => $ticketChanged ? (string) $chosenCase->title
+        : (string) $form_state->getValue('title', (string) $chosenCase->title),
     ];
     $form['assignment'] = ['#type' => 'container', '#attributes' => ['class' => ['bc-support-faciendo-fields']]];
     $form['assignment']['assigned_uid'] = [
@@ -96,6 +115,7 @@ final class CaseFaciendoForm extends FormBase {
         'callback' => '::refreshFields',
         'wrapper' => 'bc-support-faciendo-form-wrapper',
       ],
+      '#limit_validation_errors' => [],
     ];
     $form['assignment']['list_id'] = [
       '#type' => 'select', '#title' => $this->t('Faciendo-liste'),

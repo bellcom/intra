@@ -20,6 +20,7 @@ final class CaseDeletion {
       'bc_support_case_reply_file' => 'case_id',
       'bc_support_case_follower' => 'case_id',
       'bc_support_case_todo' => 'case_id',
+      'bc_support_billing' => 'case_id',
       'bc_support_mail_image' => 'case_id',
       'bc_support_mail_file' => 'case_id',
       'bc_support_mail_message' => 'case_id',
@@ -58,6 +59,16 @@ final class CaseDeletion {
     foreach (self::relatedTables() as $table => $column) {
       if ($schema->tableExists($table) && !$schema->fieldExists($table, $column)) {
         throw new \RuntimeException('Ugyldigt dataskema i ' . $table);
+      }
+    }
+    // Invoiced financial records must not disappear as a side effect of
+    // deleting the ticket. Reopen/reconcile billing explicitly first.
+    if ($schema->tableExists('bc_support_billing')) {
+      $invoiced = $db->select('bc_support_billing', 'b')
+        ->fields('b', ['status'])
+        ->condition('case_id', $id)->execute()->fetchField();
+      if ($invoiced === 'invoiced') {
+        throw new \RuntimeException('Fakturerede supportsager kan ikke slettes. Bevar faktureringshistorikken.');
       }
     }
     $transaction = $db->startTransaction();

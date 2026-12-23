@@ -1,0 +1,9 @@
+edit bc support billing:
+  title: 'Registrér estimat og fakturerbare timer'
+  description: 'Redigér faktureringsdata på supportsager.'
+close bc support billing:
+  title: 'Afslut eller genåbn fakturering'
+  restrict access: true
+view bc support billing reports:
+  title: 'Se og eksportér faktureringsrapporter'
+  restrict access: true

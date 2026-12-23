@@ -163,6 +163,42 @@
       lists.forEach(list => {
         const id = Number(list.id);
         const group = el('div', 'bc-todo-tab-group');
+        group.dataset.listId = String(id);
+        group.draggable = true;
+        group.classList.add('is-draggable');
+        group.addEventListener('dragstart', event => {
+          if (busy || event.target.closest('.bc-todo-actions')) {
+            event.preventDefault();
+            return;
+          }
+          dragList = id;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(id));
+        });
+        group.addEventListener('dragover', event => {
+          if (busy || dragList === null || dragList === id) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          const rect = group.getBoundingClientRect();
+          group.classList.toggle('drop-before', event.clientX <= rect.left + rect.width / 2);
+          group.classList.toggle('drop-after', event.clientX > rect.left + rect.width / 2);
+        });
+        group.addEventListener('dragleave', event => {
+          if (!group.contains(event.relatedTarget)) group.classList.remove('drop-before', 'drop-after');
+        });
+        group.addEventListener('dragend', () => {
+          dragList = null;
+          tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
+        });
+        group.addEventListener('drop', event => {
+          if (busy || dragList === null || dragList === id) return;
+          event.preventDefault();
+          const source = dragList;
+          const rect = group.getBoundingClientRect();
+          dragList = null;
+          tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
+          reorderTab(source, id, event.clientX > rect.left + rect.width / 2);
+        });
         const b = button(list.name, () => {
           if (busy) return;
           closeMenus();
@@ -177,7 +213,7 @@
           loadTasks();
         }, 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
-        b.title = Number(list.shared) ? 'Fælles liste' : 'Privat liste';
+        b.title = (Number(list.shared) ? 'Fælles liste' : 'Privat liste') + ' · Træk for at ændre rækkefølge';
         group.append(b);
         if (selected === id) group.append(listMenu(list));
         tabs.append(group);

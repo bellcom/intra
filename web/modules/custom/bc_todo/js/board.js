@@ -17,6 +17,9 @@
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
     let editingList = null, currentUid = 0, loadedLists = false, dragTask = null, dragList = null;
     let tabsLayoutScheduled = false;
+    const requestedTask = Number(new URL(window.location.href).searchParams.get('task'));
+    let pendingTaskId = Number.isSafeInteger(requestedTask) && requestedTask > 0 ? requestedTask : null;
+    let triedCompletedView = false;
     const preferences = new Map();
     const dateSorts = [
       [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
@@ -366,6 +369,24 @@
         values.forEach(value => tag.add(new Option(value, value)));
         if (values.includes(prev)) tag.value = prev;
         renderTasks();
+        if (pendingTaskId !== null) {
+          const linked = tasks.find(task => Number(task.id) === pendingTaskId);
+          if (linked) {
+            pendingTaskId = null;
+            openEditor(linked);
+            return;
+          }
+          // Finished tasks live in the separate completed view.
+          if (!get('completed').checked && !triedCompletedView) {
+            triedCompletedView = true;
+            get('completed').checked = true;
+            loadTasks();
+            return;
+          }
+          pendingTaskId = null;
+          message('Den valgte opgave findes ikke i listen, eller du har ikke adgang.', true);
+          return;
+        }
         message(typeof successMessage === 'string' ? successMessage : '');
       });
     }

@@ -1,0 +1,8 @@
+name: 'BC Support – Fakturering'
+type: module
+description: 'Estimat, fakturerbare timer og faktureringsrapporter på supportsager.'
+package: Bellcom
+core_version_requirement: ^11
+dependencies:
+  - bc_support:bc_support
+  - bc_support_case:bc_support_case

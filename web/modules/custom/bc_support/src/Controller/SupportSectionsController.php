@@ -202,6 +202,22 @@ final class SupportSectionsController extends ControllerBase {
       $build['empty'] = $this->empty((string) $this->t('Ingen sagsdata tilgængelige.'));
       return $this->finish($build);
     }
+    if (\Drupal::moduleHandler()->moduleExists('bc_support_billing')
+      && $this->currentUser()->hasPermission('view bc support billing reports')) {
+      $build['billing_report'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support__panel', 'bc-support-section__report']],
+        'heading' => ['#type' => 'html_tag', '#tag' => 'h2', '#plain_text' => (string) $this->t('Fakturering')],
+        'description' => ['#type' => 'html_tag', '#tag' => 'p',
+          '#plain_text' => (string) $this->t('Filtrér fakturerbare timer og eksporter alle relevante supportsager til CSV.')],
+        'link' => [
+          '#type' => 'link',
+          '#title' => $this->t('Åbn faktureringsoversigt'),
+          '#url' => Url::fromRoute('bc_support_billing.report'),
+          '#attributes' => ['class' => ['button']],
+        ],
+      ];
+    }
     $dimensions = [
       'status' => [$this->t('Sager efter status'), [
         'open' => $this->t('Åben'), 'in_progress' => $this->t('Under behandling'),

@@ -107,36 +107,79 @@ final class SogoSync {
     if ($months < 1 || $months > 12 || !in_array($interval, [15, 30, 60, 120], TRUE)) {
       throw new \InvalidArgumentException('Ugyldigt antal måneder eller synkroniseringsinterval.');
     }
-    if (!$this->isOwnPrivateList($uid, $list)) {
-      throw new \InvalidArgumentException('Vælg en privat liste, du selv ejer.');
+    if (!$this->isEligibleDestination($uid, $list)) {
+      throw new \InvalidArgumentException('Vælg din egen private liste eller en fælles liste, som er tildelt din Drupal-bruger.');
     }
     $previous = $this->store()->get((string) $uid, []);
-    if ($previous && (int) ($previous['list_id'] ?? 0) !== $list) {
-      $mapped = $this->database->select('bc_todo_sogo_map', 'm')
-        ->condition('uid', $uid)->countQuery()->execute()->fetchField();
-      if ($mapped) {
-        $oldList = (int) $previous['list_id'];
-        // A deleted or no-longer-private list cannot be chosen again.
-        // Release stale tracking, without deleting tasks or touching other lists.
-        if ($this->isOwnPrivateList($uid, $oldList)) {
-          throw new \InvalidArgumentException('Du kan ikke ændre destinationslisten efter import. Behold listen, eller kontakt administrator.');
-        }
-        $this->database->delete('bc_todo_sogo_map')->condition('uid', $uid)->execute();
-      }
-    }
     if ($password === '' && empty($previous['secret'])) {
       throw new \InvalidArgumentException('Indtast adgangskoden til SOGo.');
     }
+    // Encrypt/validate credentials before touching any existing task mappings.
     $secret = $password !== '' ? $this->encrypt($password) : $previous['secret'];
-    $this->store()->set((string) $uid, [
-      'url' => $data['url'],
-      'username' => $data['username'],
-      'secret' => $secret,
-      'months' => $months,
-      'interval' => $interval,
-      'list_id' => $list,
-      'enabled' => (bool) ($data['enabled'] ?? TRUE),
-    ]);
+    $lockKey = "bc_todo_sogo.sync.$uid";
+    if (!$this->lock->acquire($lockKey, 90.0)) {
+      throw new \RuntimeException('SOGo synkroniserer allerede. Prøv igen, når den er færdig.');
+    }
+    try {
+      if (!$this->isEligibleDestination($uid, $list)) {
+        throw new \InvalidArgumentException('Den valgte liste er ikke længere tildelt dig.');
+      }
+      $transaction = $this->database->startTransaction();
+      try {
+        $oldList = (int) ($previous['list_id'] ?? 0);
+        if ($oldList > 0 && $oldList !== $list) {
+          $oldAccessible = $this->isEligibleDestination($uid, $oldList);
+          $mapped = $this->database->select('bc_todo_sogo_map', 'm')
+            ->fields('m', ['event_key', 'task_id', 'list_id'])
+            ->condition('uid', $uid)->execute()->fetchAll(\PDO::FETCH_ASSOC);
+          foreach ($mapped as $row) {
+            if ((int) $row['list_id'] !== $oldList) {
+              continue;
+            }
+            $key = $row['event_key'];
+            if (!$oldAccessible) {
+              // Access was revoked: don't touch any tasks in the old list.
+              $this->database->delete('bc_todo_sogo_map')
+                ->condition('uid', $uid)->condition('event_key', $key)->execute();
+              continue;
+            }
+            $taskId = (int) $row['task_id'];
+            $task = $this->database->select('bc_todo_task', 't')
+              ->fields('t', ['list_id'])->condition('id', $taskId)
+              ->execute()->fetchAssoc();
+            if ($task && (int) $task['list_id'] !== $oldList) {
+              // A task was deliberately moved manually. Leave it untouched.
+              continue;
+            }
+            if ($task) {
+              $this->database->update('bc_todo_task')
+                ->fields(['list_id' => $list, 'manual_order' => 0])
+                ->condition('id', $taskId)->condition('list_id', $oldList)->execute();
+            }
+            $this->database->update('bc_todo_sogo_map')
+              ->fields(['list_id' => $list])
+              ->condition('uid', $uid)->condition('event_key', $key)->execute();
+          }
+        }
+        $this->store()->set((string) $uid, [
+          'url' => $data['url'],
+          'username' => $data['username'],
+          'secret' => $secret,
+          'months' => $months,
+          'interval' => $interval,
+          'list_id' => $list,
+          'enabled' => (bool) ($data['enabled'] ?? TRUE),
+        ]);
+        unset($transaction);
+      }
+      catch (\Throwable $e) {
+        $transaction->rollBack();
+        throw $e;
+      }
+    }
+    finally {
+      $this->lock->release($lockKey);
+    }
   }
 
   public function disable(int $uid): void {
@@ -147,14 +190,39 @@ final class SogoSync {
     }
   }
 
-  private function isOwnPrivateList(int $uid, int $list): bool {
-    if ($list < 1) {
-      return FALSE;
+  /**
+   * Only own private lists or shared lists explicitly assigned to this user.
+   *
+   * Ownership of a shared list alone does not grant synchronization access:
+   * the assignment in bc_todo_list_assignment is authoritative.
+   *
+   * @return array<int, string>
+   *   Eligible list IDs and names for the current user's settings form.
+   */
+  public function eligibleLists(int $uid): array {
+    if ($uid < 1) {
+      return [];
     }
-    $row = $this->database->select('bc_todo_list', 'l')
-      ->fields('l', ['owner', 'shared'])
-      ->condition('id', $list)->execute()->fetchAssoc();
-    return $row && (int) $row['owner'] === $uid && !(int) $row['shared'];
+    $query = $this->database->select('bc_todo_list', 'l')
+      ->fields('l', ['id', 'name', 'shared']);
+    $assignment = $query->leftJoin('bc_todo_list_assignment', 'a', 'a.list_id = l.id');
+    $query->condition($query->orConditionGroup()
+      ->condition($query->andConditionGroup()
+        ->condition('l.owner', $uid)
+        ->condition('l.shared', 0))
+      ->condition($query->andConditionGroup()
+        ->condition('l.shared', 1)
+        ->condition($assignment . '.uid', $uid)));
+    $query->orderBy('l.shared')->orderBy('l.name')->orderBy('l.id');
+    $options = [];
+    foreach ($query->execute() as $row) {
+      $options[(int) $row->id] = ((int) $row->shared ? 'Fælles (tildelt dig): ' : 'Privat: ') . $row->name;
+    }
+    return $options;
+  }
+
+  private function isEligibleDestination(int $uid, int $list): bool {
+    return $list > 0 && array_key_exists($list, $this->eligibleLists($uid));
   }
 
   public function runDue(): void {
@@ -196,7 +264,7 @@ final class SogoSync {
       throw new \RuntimeException('Aktivér først SOGo-synkroniseringen.');
     }
     if (!self::validUrl((string) ($data['url'] ?? '')) ||
-        !$this->isOwnPrivateList($uid, (int) ($data['list_id'] ?? 0))) {
+        !$this->isEligibleDestination($uid, (int) ($data['list_id'] ?? 0))) {
       throw new \RuntimeException('Kalender eller destinationsliste er ikke længere gyldig.');
     }
     $lockKey = "bc_todo_sogo.sync.$uid";
@@ -209,6 +277,11 @@ final class SogoSync {
       $until = (new \DateTimeImmutable('today', $zone))->modify('+' . (int) $data['months'] . ' months');
       $until = $until->modify('+1 day');
       $events = $this->fetch($data['url'], $data['username'], $this->decrypt($data['secret']), $from, $until);
+      // An administrator may revoke a shared-list assignment while CalDAV is fetching.
+      // Recheck before writing meeting details into the destination.
+      if (!$this->isEligibleDestination($uid, (int) $data['list_id'])) {
+        throw new \RuntimeException('Listens brugerbinding er ændret. Synkronisering blev afbrudt.');
+      }
       $result = $this->apply($uid, (int) $data['list_id'], $events, $from->getTimestamp(), $until->getTimestamp());
       $this->state->set("bc_todo_sogo.last.$uid", $this->time->getRequestTime());
       $this->state->set("bc_todo_sogo.error.$uid", '');

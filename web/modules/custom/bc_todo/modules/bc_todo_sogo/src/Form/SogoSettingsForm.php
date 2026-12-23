@@ -25,18 +25,10 @@ final class SogoSettingsForm extends FormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $uid = (int) $this->currentUser()->id();
     $existing = $this->sync->getSettings($uid);
-    $options = [];
-    $query = \Drupal::database()->select('bc_todo_list', 'l')
-      ->fields('l', ['id', 'name'])
-      ->condition('l.owner', $uid)
-      ->condition('l.shared', 0)
-      ->orderBy('l.name');
-    foreach ($query->execute() as $row) {
-      $options[$row->id] = $row->name;
-    }
+    $options = $this->sync->eligibleLists($uid);
 
     $form['help'] = [
-      '#markup' => '<p>Kalenderen læses fra SOGo via CalDAV. Der skrives aldrig tilbage til SOGo. Kun egne private lister kan vælges. Møder oprettes med tagget <strong>Møde</strong> og prioritet <strong>+2</strong>.</p>',
+      '#markup' => '<p>Kalenderen læses fra SOGo via CalDAV. Der skrives aldrig tilbage til SOGo. Du kan vælge egne private lister eller den fælles liste, som er tildelt din Drupal-bruger. Møder oprettes med tagget <strong>Møde</strong> og prioritet <strong>+2</strong>.</p>',
     ];
     $form['username'] = [
       '#type' => 'textfield', '#title' => $this->t('SOGo-brugernavn'),
@@ -57,11 +49,11 @@ final class SogoSettingsForm extends FormBase {
       '#attributes' => ['autocomplete' => 'new-password'],
     ];
     $form['list_id'] = [
-      '#type' => 'select', '#title' => $this->t('Privat Faciendo-liste'),
+      '#type' => 'select', '#title' => $this->t('Faciendo-liste til møder'),
       '#required' => TRUE, '#options' => $options,
       '#empty_option' => '- Vælg liste -',
       '#default_value' => $existing['list_id'] ?? NULL,
-      '#description' => $this->t('Opret først en privat liste i Faciendo, hvis du ikke har en.'),
+      '#description' => $this->t('Viser kun dine private lister og en eventuel fælles liste, der specifikt er tildelt din Drupal-bruger.'),
     ];
     $form['months'] = [
       '#type' => 'number', '#title' => $this->t('Måneder frem'),

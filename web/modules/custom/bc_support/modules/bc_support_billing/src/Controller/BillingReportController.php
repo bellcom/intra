@@ -38,19 +38,23 @@ final class BillingReportController extends ControllerBase {
     if ($assignee !== '' && (!ctype_digit($assignee) || strlen($assignee) > 10)) {
       $assignee = '';
     }
-    foreach (['from' => &$from, 'to' => &$to] as &$date) {
-      if ($date !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)
-        || \DateTimeImmutable::createFromFormat('!Y-m-d', $date) === FALSE
-        || \DateTimeImmutable::createFromFormat('!Y-m-d', $date)->format('Y-m-d') !== $date)) {
-        $date = '';
+    foreach (['from', 'to'] as $name) {
+      $value = $name === 'from' ? $from : $to;
+      $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+      if ($value !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)
+        || $parsed === FALSE || $parsed->format('Y-m-d') !== $value)) {
+        if ($name === 'from') {
+          $from = '';
+        }
+        else {
+          $to = '';
+        }
       }
     }
-    unset($date, $from, $to);
     return [
       'customer' => $customer, 'billing_status' => $status,
       'billable' => $billable, 'assignee' => $assignee,
-      'from' => (string) (\Drupal::request()->query->get('from', '') ?: ''),
-      'to' => (string) (\Drupal::request()->query->get('to', '') ?: ''),
+      'from' => $from, 'to' => $to,
     ];
   }
 

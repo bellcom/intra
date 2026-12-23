@@ -318,6 +318,12 @@ MytinytodoAjaxApi.prototype = {
         this.writeList(params.list, {action: 'clearCompleted'}, callback);
     },
 
+    reorderListTab(params, callback) {
+        this.writeList(params.list, {
+            action: 'tabOrder', target: params.target, after: !!params.after,
+        }, callback);
+    },
+
     reorderTask(params, callback) {
         this.writeList(params.list, {
             action: 'order', task: params.task, target: params.target, after: !!params.after,

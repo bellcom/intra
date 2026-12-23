@@ -15,7 +15,7 @@
     const dialog = get('dialog');
     const edit = get('edit');
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
-    let editingList = null, currentUid = 0, loadedLists = false, dragTask = null;
+    let editingList = null, currentUid = 0, loadedLists = false, dragTask = null, dragList = null;
     const preferences = new Map();
     const dateSorts = [
       [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
@@ -151,12 +151,54 @@
         if (focus) form.elements.name.focus();
       }
     }
+    function reorderTab(movingId, targetId, after) {
+      if (busy || movingId === targetId) return;
+      request('reorderListTab', {list: movingId, target: targetId, after}, () => {
+        loadLists(selected, 'Fanernes rækkefølge er gemt.');
+      });
+    }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
       lists.forEach(list => {
         const id = Number(list.id);
         const group = el('div', 'bc-todo-tab-group');
+        group.dataset.listId = String(id);
+        group.draggable = true;
+        group.classList.add('is-draggable');
+        group.addEventListener('dragstart', event => {
+          if (busy || event.target.closest('.bc-todo-actions')) {
+            event.preventDefault();
+            return;
+          }
+          dragList = id;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(id));
+        });
+        group.addEventListener('dragover', event => {
+          if (busy || dragList === null || dragList === id) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          const rect = group.getBoundingClientRect();
+          group.classList.toggle('drop-before', event.clientX <= rect.left + rect.width / 2);
+          group.classList.toggle('drop-after', event.clientX > rect.left + rect.width / 2);
+        });
+        group.addEventListener('dragleave', event => {
+          if (!group.contains(event.relatedTarget)) group.classList.remove('drop-before', 'drop-after');
+        });
+        group.addEventListener('dragend', () => {
+          dragList = null;
+          tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
+        });
+        group.addEventListener('drop', event => {
+          if (busy || dragList === null || dragList === id) return;
+          event.preventDefault();
+          const source = dragList;
+          const rect = group.getBoundingClientRect();
+          dragList = null;
+          tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
+          reorderTab(source, id, event.clientX > rect.left + rect.width / 2);
+        });
         const b = button(list.name, () => {
           if (busy) return;
           closeMenus();
@@ -171,7 +213,7 @@
           loadTasks();
         }, 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
-        b.title = Number(list.shared) ? 'Fælles liste' : 'Privat liste';
+        b.title = (Number(list.shared) ? 'Fælles liste' : 'Privat liste') + ' · Træk for at ændre rækkefølge';
         group.append(b);
         if (selected === id) group.append(listMenu(list));
         tabs.append(group);
@@ -393,6 +435,18 @@
     function listMenu(list) {
       const id = Number(list.id);
       const {actions, panel} = menuShell('bc-todo-list-actions-' + id, 'Listehandlinger for ' + list.name, 'bc-todo-list-actions');
+      const position = lists.findIndex(item => Number(item.id) === id);
+      const moveLeft = button('Flyt fane til venstre', () => {
+        closeMenus();
+        if (position > 0) reorderTab(id, Number(lists[position - 1].id), false);
+      });
+      moveLeft.disabled = position <= 0;
+      const moveRight = button('Flyt fane til højre', () => {
+        closeMenus();
+        if (position >= 0 && position < lists.length - 1) reorderTab(id, Number(lists[position + 1].id), true);
+      });
+      moveRight.disabled = position >= lists.length - 1;
+      panel.append(moveLeft, moveRight, el('div', 'bc-todo-menu-separator'));
       if (list.can_manage === true) {
         panel.append(button('Redigér liste', () => {
           closeMenus();

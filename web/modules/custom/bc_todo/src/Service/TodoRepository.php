@@ -38,7 +38,9 @@ final class TodoRepository {
         ->condition('l.owner', $this->account->id())
         ->condition('l.shared', 1));
     }
-    $query->orderBy('l.name')->orderBy('l.id');
+    $tab = $query->leftJoin('bc_todo_tab_order', 'tab', 'tab.list_id = l.id AND tab.uid = :tab_uid', [':tab_uid' => (int) $this->account->id()]);
+    $query->addExpression('COALESCE(' . $tab . '.weight, 2147483647)', 'tab_sort');
+    $query->orderBy('tab_sort')->orderBy('l.name')->orderBy('l.id');
     $lists = $this->rows($query->execute());
     foreach ($lists as &$list) {
       $list['can_manage'] = $this->canManage($list);
@@ -185,11 +187,35 @@ final class TodoRepository {
     });
   }
 
+  /** Save a personal order for the lists the current user can access. */
+  public function reorderListTabs(int $moving, int $target, bool $after): void {
+    if ($moving === $target) {
+      return;
+    }
+    $this->write(function () use ($moving, $target, $after): void {
+      $visible = array_map(static fn(array $list): int => (int) $list['id'], $this->lists());
+      if (!in_array($moving, $visible, TRUE) || !in_array($target, $visible, TRUE)) {
+        throw new AccessDeniedHttpException('En af listerne er ikke tilgængelig.');
+      }
+      $order = array_values(array_filter($visible, static fn(int $id): bool => $id !== $moving));
+      $index = array_search($target, $order, TRUE) + ($after ? 1 : 0);
+      array_splice($order, $index, 0, [$moving]);
+      $uid = (int) $this->account->id();
+      foreach ($order as $weight => $listId) {
+        $this->database->merge('bc_todo_tab_order')
+          ->keys(['uid' => $uid, 'list_id' => $listId])
+          ->fields(['weight' => $weight])
+          ->execute();
+      }
+    });
+  }
+
   public function deleteList(int $id): void {
     $this->write(function () use ($id): void {
       $this->managedList($id);
       $this->database->delete('bc_todo_task')->condition('list_id', $id)->execute();
       $this->database->delete('bc_todo_list_assignment')->condition('list_id', $id)->execute();
+      $this->database->delete('bc_todo_tab_order')->condition('list_id', $id)->execute();
       $this->database->delete('bc_todo_list')->condition('id', $id)->execute();
     });
   }

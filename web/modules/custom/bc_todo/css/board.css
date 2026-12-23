@@ -126,6 +126,10 @@
 }
 .bc-todo .bc-todo-tabs-bar button.bc-todo-new-tab { color: #5e6b5b; font-weight: 500; }
 .bc-todo-tab-group { display: inline-flex; align-items: stretch; position: relative; }
+.bc-todo-tab-group.is-draggable { cursor: grab; }
+.bc-todo-tab-group.is-draggable:active { cursor: grabbing; }
+.bc-todo-tab-group.drop-before { box-shadow: inset 3px 0 0 var(--bc-todo-accent); }
+.bc-todo-tab-group.drop-after { box-shadow: inset -3px 0 0 var(--bc-todo-accent); }
 .bc-todo .bc-todo-tabs-bar .bc-todo-tab-group:has(.bc-todo-list-actions) > .bc-todo-tab { border-radius: 5px 0 0 0; border-right: 0; }
 .bc-todo .bc-todo-list-actions { align-self: stretch; display: flex; position: relative; }
 .bc-todo .bc-todo-list-actions > .bc-todo-menu-toggle {

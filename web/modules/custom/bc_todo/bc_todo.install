@@ -20,6 +20,16 @@ function bc_todo_schema(): array {
       'primary key' => ['id'],
       'indexes' => ['owner' => ['owner'], 'shared' => ['shared']],
     ],
+    'bc_todo_tab_order' => [
+      'description' => 'Brugerspecifik rækkefølge af synlige listefaner.',
+      'fields' => [
+        'uid' => $uint,
+        'list_id' => $uint,
+        'weight' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      ],
+      'primary key' => ['uid', 'list_id'],
+      'indexes' => ['tab_position' => ['uid', 'weight']],
+    ],
     'bc_todo_list_assignment' => [
       'description' => 'Én fælles standardliste pr. Drupal-bruger og én bruger pr. liste.',
       'fields' => [
@@ -63,5 +73,15 @@ function bc_todo_update_11001(): void {
   }
   if (!$schema->fieldExists('bc_todo_task', 'manual_order')) {
     $schema->addField('bc_todo_task', 'manual_order', $definitions['bc_todo_task']['fields']['manual_order']);
+  }
+}
+
+/**
+ * Add persistent per-user ordering of list tabs.
+ */
+function bc_todo_update_11002(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_todo_tab_order')) {
+    $schema->createTable('bc_todo_tab_order', bc_todo_schema()['bc_todo_tab_order']);
   }
 }

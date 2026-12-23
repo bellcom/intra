@@ -1,7 +1,8 @@
 # BC Todo SOGo (CalDAV)
 
 Optional Drupal 11 submodule. Synchronizes SOGo **read-only** into an existing
-private Faciendo list owned by the current Drupal user. Every imported meeting
+private Faciendo list owned by the current Drupal user **or** a shared list explicitly
+assigned to that user through bc_todo_list_assignment. Every imported meeting
 gets **priority +2**, the **Møde** tag, the SOGo summary as title, start
 date as due date, and location, start/end clock time, and description in
 the note. Meeting duration is stored in minutes and rendered as H.MM by
@@ -9,8 +10,8 @@ Faciendo, capped at its 6-hour maximum. Meetings over six hours retain an
 explanatory note.
 
 Settings: **/todo/sogo**, also linked as **SOGo-kalender** in the menu of
-an owned private list. User enters SOGo username, exact calendar URL,
-password, destination private list, month horizon (1–12, default 3),
+an eligible private or assigned shared list. User enters SOGo username, exact calendar URL,
+password, destination list, month horizon (1–12, default 3),
 and synchronization interval (15/30/60/120 minutes, default 30).
 The "Gem og synkronisér nu" button runs one immediate synchronization.
 
@@ -44,7 +45,7 @@ errors without logging calendar passwords or meeting bodies. Settings are
 stored per Drupal user in KeyValue with the password encrypted via libsodium.
 Imported tasks are tracked by calendar UID/recurrence ID. Repeated syncs update
 changed events rather than duplicating them. Missing/removed calendar events
-are removed only from the selected private list and only after a successful
+are removed only from the selected authorized destination list and only after a successful
 calendar query. An unexpected empty calendar requires two successful scans
 before removals. A task deliberately moved out of the selected list is left
 alone.
@@ -59,7 +60,14 @@ alone.
 - Changes made *directly* to synced meeting task title/note/tags/priority may
   be replaced by a later calendar change. Normal nonmeeting tasks are never
   touched.
-- The module never writes into SOGo or imports unrelated calendar contacts.
+- A shared list is eligible **only if** its assigned Drupal UID equals the
+integration user's UID; being its creator or an administrator is insufficient.
+The settings dropdown shows only eligible lists, and the same check runs on
+save and before every sync. Revoking the user assignment blocks future syncs.
+Switching from a private destination to an assigned shared destination moves
+previously tracked meetings to the new list without changing unrelated tasks.
+If the old destination is no longer authorized, its tasks are not touched.
+The module never writes into SOGo or imports unrelated calendar contacts.
 - Deactivating synchronization stops future polling but keeps existing tasks.
   Uninstalling the submodule removes the connection settings and tracking
   table, but retains Faciendo tasks.

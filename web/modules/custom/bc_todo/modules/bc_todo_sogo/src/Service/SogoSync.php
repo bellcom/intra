@@ -111,32 +111,75 @@ final class SogoSync {
       throw new \InvalidArgumentException('Vælg din egen private liste eller en fælles liste, som er tildelt din Drupal-bruger.');
     }
     $previous = $this->store()->get((string) $uid, []);
-    if ($previous && (int) ($previous['list_id'] ?? 0) !== $list) {
-      $mapped = $this->database->select('bc_todo_sogo_map', 'm')
-        ->condition('uid', $uid)->countQuery()->execute()->fetchField();
-      if ($mapped) {
-        $oldList = (int) $previous['list_id'];
-        // A deleted or no-longer-assigned destination cannot be chosen again.
-        // Release stale tracking, without deleting tasks or touching other lists.
-        if ($this->isEligibleDestination($uid, $oldList)) {
-          throw new \InvalidArgumentException('Du kan ikke ændre destinationslisten efter import. Behold listen, eller kontakt administrator.');
-        }
-        $this->database->delete('bc_todo_sogo_map')->condition('uid', $uid)->execute();
-      }
-    }
     if ($password === '' && empty($previous['secret'])) {
       throw new \InvalidArgumentException('Indtast adgangskoden til SOGo.');
     }
+    // Encrypt/validate credentials before touching any existing task mappings.
     $secret = $password !== '' ? $this->encrypt($password) : $previous['secret'];
-    $this->store()->set((string) $uid, [
-      'url' => $data['url'],
-      'username' => $data['username'],
-      'secret' => $secret,
-      'months' => $months,
-      'interval' => $interval,
-      'list_id' => $list,
-      'enabled' => (bool) ($data['enabled'] ?? TRUE),
-    ]);
+    $lockKey = "bc_todo_sogo.sync.$uid";
+    if (!$this->lock->acquire($lockKey, 90.0)) {
+      throw new \RuntimeException('SOGo synkroniserer allerede. Prøv igen, når den er færdig.');
+    }
+    try {
+      if (!$this->isEligibleDestination($uid, $list)) {
+        throw new \InvalidArgumentException('Den valgte liste er ikke længere tildelt dig.');
+      }
+      $transaction = $this->database->startTransaction();
+      try {
+        $oldList = (int) ($previous['list_id'] ?? 0);
+        if ($oldList > 0 && $oldList !== $list) {
+          $oldAccessible = $this->isEligibleDestination($uid, $oldList);
+          $mapped = $this->database->select('bc_todo_sogo_map', 'm')
+            ->fields('m', ['event_key', 'task_id', 'list_id'])
+            ->condition('uid', $uid)->execute()->fetchAll(\PDO::FETCH_ASSOC);
+          foreach ($mapped as $row) {
+            if ((int) $row['list_id'] !== $oldList) {
+              continue;
+            }
+            $key = $row['event_key'];
+            if (!$oldAccessible) {
+              // Access was revoked: don't touch any tasks in the old list.
+              $this->database->delete('bc_todo_sogo_map')
+                ->condition('uid', $uid)->condition('event_key', $key)->execute();
+              continue;
+            }
+            $taskId = (int) $row['task_id'];
+            $task = $this->database->select('bc_todo_task', 't')
+              ->fields('t', ['list_id'])->condition('id', $taskId)
+              ->execute()->fetchAssoc();
+            if ($task && (int) $task['list_id'] !== $oldList) {
+              // A task was deliberately moved manually. Leave it untouched.
+              continue;
+            }
+            if ($task) {
+              $this->database->update('bc_todo_task')
+                ->fields(['list_id' => $list, 'manual_order' => 0])
+                ->condition('id', $taskId)->condition('list_id', $oldList)->execute();
+            }
+            $this->database->update('bc_todo_sogo_map')
+              ->fields(['list_id' => $list])
+              ->condition('uid', $uid)->condition('event_key', $key)->execute();
+          }
+        }
+        $this->store()->set((string) $uid, [
+          'url' => $data['url'],
+          'username' => $data['username'],
+          'secret' => $secret,
+          'months' => $months,
+          'interval' => $interval,
+          'list_id' => $list,
+          'enabled' => (bool) ($data['enabled'] ?? TRUE),
+        ]);
+        unset($transaction);
+      }
+      catch (\Throwable $e) {
+        $transaction->rollBack();
+        throw $e;
+      }
+    }
+    finally {
+      $this->lock->release($lockKey);
+    }
   }
 
   public function disable(int $uid): void {

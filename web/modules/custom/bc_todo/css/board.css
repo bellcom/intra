@@ -99,6 +99,40 @@
   gap: 3px;
 }
 .bc-todo-tabs-bar { border-bottom: 1px solid var(--bc-todo-border); }
+/* Keep the tabs on one compact line. Only the list tabs scroll; utility
+   tabs remain visible and their dropdowns are never clipped. */
+.bc-todo .bc-todo-tabs-bar {
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-end;
+}
+.bc-todo .bc-todo-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  align-self: stretch;
+  align-items: flex-end;
+}
+.bc-todo .bc-todo-tab-group { flex: 0 0 auto; }
+.bc-todo .bc-todo-other-lists,
+.bc-todo .bc-todo-tabs-bar > button.bc-todo-new-tab {
+  flex: 0 0 auto;
+  align-self: flex-end;
+}
+.bc-todo .bc-todo-other-trigger {
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  padding: 3px 8px !important;
+  box-sizing: border-box;
+  line-height: 18px !important;
+}
+
 .bc-todo .bc-todo-tabs-bar button.bc-todo-tab,
 .bc-todo .bc-todo-tabs-bar button.bc-todo-new-tab {
   border: 1px solid #dfe3dd;

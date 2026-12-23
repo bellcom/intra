@@ -215,8 +215,8 @@
         more.replaceChildren();
         return;
       }
-      const activeOverflow = overflow.some(list => Number(list.id) === selected);
-      more.classList.toggle('is-active', activeOverflow);
+      const activeList = overflow.find(list => Number(list.id) === selected);
+      more.classList.toggle('is-active', Boolean(activeList));
       overflow.forEach(list => {
         const id = Number(list.id);
         const item = button((id === selected ? '✓ ' : '') + list.name, () => {
@@ -226,6 +226,8 @@
         item.setAttribute('aria-current', String(id === selected));
         menu.append(item);
       });
+      // Keep the selected list's management controls reachable when its tab overflows.
+      if (activeList) more.append(listMenu(activeList));
     }
     function scheduleTabsLayout() {
       if (tabsLayoutScheduled) return;
@@ -853,7 +855,7 @@
       window.addEventListener('resize', scheduleTabsLayout);
     }
     root.addEventListener('click', event => {
-      if (!event.target.closest('.bc-todo-actions')) closeMenus();
+      if (!event.target.closest('.bc-todo-actions, .bc-todo-other-dropdown')) closeMenus();
     });
     document.addEventListener('click', event => {
       if (!root.contains(event.target) && root.isConnected) closeMenus();

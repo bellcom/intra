@@ -16,6 +16,7 @@
     const edit = get('edit');
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
     let editingList = null, currentUid = 0, loadedLists = false, dragTask = null, dragList = null;
+    let tabsLayoutScheduled = false;
     const preferences = new Map();
     const dateSorts = [
       [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
@@ -173,6 +174,71 @@
       renderTabs();
       loadTasks();
     }
+    // Show as many ordinary tabs as fit. The remainder moves into a
+    // responsive dropdown without changing saved list order or permissions.
+    function layoutTabs() {
+      const tabs = get('tabs');
+      const more = get('more-lists');
+      const groups = Array.from(tabs.children);
+      groups.forEach(group => { group.hidden = false; });
+      more.hidden = true;
+      more.replaceChildren();
+      if (!groups.length || tabs.clientWidth <= 0 ||
+          tabs.scrollWidth <= tabs.clientWidth + 1) return;
+
+      more.hidden = false;
+      const dropdown = el('details', 'bc-todo-other-dropdown bc-todo-more-dropdown');
+      const toggle = el('summary', 'bc-todo-other-trigger', 'Flere lister');
+      toggle.setAttribute('aria-label', 'Flere lister – vælg opgaveliste');
+      const menu = el('div', 'bc-todo-other-panel');
+      menu.setAttribute('role', 'group');
+      menu.setAttribute('aria-label', 'Lister uden plads i fanebjælken');
+      dropdown.append(toggle, menu);
+      more.append(dropdown);
+
+      const gap = 3;
+      // Reserve space for the active tab's action toggle if it overflows.
+      const availableWidth = Math.max(0, tabs.clientWidth - 24);
+      let used = 0;
+      const overflow = [];
+      groups.forEach(group => {
+        const width = Math.ceil(group.getBoundingClientRect().width);
+        if (used + width + (used ? gap : 0) <= availableWidth) {
+          used += width + (used ? gap : 0);
+        }
+        else {
+          group.hidden = true;
+          const list = lists.find(item => Number(item.id) === Number(group.dataset.listId));
+          if (list) overflow.push(list);
+        }
+      });
+      if (!overflow.length) {
+        more.hidden = true;
+        more.replaceChildren();
+        return;
+      }
+      const activeList = overflow.find(list => Number(list.id) === selected);
+      more.classList.toggle('is-active', Boolean(activeList));
+      overflow.forEach(list => {
+        const id = Number(list.id);
+        const item = button((id === selected ? '✓ ' : '') + list.name, () => {
+          dropdown.open = false;
+          selectList(id);
+        }, 'bc-todo-other-item');
+        item.setAttribute('aria-current', String(id === selected));
+        menu.append(item);
+      });
+      // Keep the selected list's management controls reachable when its tab overflows.
+      if (activeList) more.append(listMenu(activeList));
+    }
+    function scheduleTabsLayout() {
+      if (tabsLayoutScheduled) return;
+      tabsLayoutScheduled = true;
+      window.requestAnimationFrame(() => {
+        tabsLayoutScheduled = false;
+        if (root.isConnected) layoutTabs();
+      });
+    }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
@@ -253,6 +319,7 @@
         others.append(container);
       }
       page.hidden = selected === null;
+      scheduleTabsLayout();
     }
     function loadLists(prefer, notice = '') {
       request('loadLists', {}, data => {
@@ -782,8 +849,15 @@
       dialog.showModal();
       (noteOnly ? edit.elements.note : edit.elements.title).focus();
     }
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(scheduleTabsLayout);
+      observer.observe(root.querySelector('.bc-todo-tabs-bar'));
+    }
+    else {
+      window.addEventListener('resize', scheduleTabsLayout);
+    }
     root.addEventListener('click', event => {
-      if (!event.target.closest('.bc-todo-actions')) closeMenus();
+      if (!event.target.closest('.bc-todo-actions, .bc-todo-other-dropdown')) closeMenus();
     });
     document.addEventListener('click', event => {
       if (!root.contains(event.target) && root.isConnected) closeMenus();

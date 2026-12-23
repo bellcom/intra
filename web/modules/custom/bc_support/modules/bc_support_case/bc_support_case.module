@@ -64,8 +64,8 @@ function bc_support_case_mail($key, &$message, $params): void {
   }
   // Signatures belong to freshly composed staff mail only, not portal replies.
   if ($signature !== '') {
-    $plain .= "\n\n--\n" . $signature;
-    $html .= '<hr><p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';
+    $plain .= "\n\n" . $signature;
+    $html .= '<p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';
   }
   // A staff reply includes the recipient's earlier public correspondence;
   // the workspace itself continues to show newest messages first.

@@ -35,6 +35,7 @@ final class ListImport {
       }
       $legacy = ['Completed', 'Priority', 'Task', 'Notes', 'Tags', 'Due', 'DateCreated', 'DateCompleted'];
       $current = ['Titel', 'Bemærkning', 'Tags', 'Prioritet', 'Deadline', 'Afsluttet', 'Oprettet', 'Ændret'];
+      $currentWithTime = ['Titel', 'Bemærkning', 'Tags', 'Prioritet', 'Tid', 'Deadline', 'Afsluttet', 'Oprettet', 'Ændret'];
       $delimiter = str_contains($headLine, "\t") ? "\t" : (str_contains($headLine, ';') ? ';' : ',');
       rewind($stream);
       $header = fgetcsv($stream, 0, $delimiter, '"', '');
@@ -42,7 +43,7 @@ final class ListImport {
       if ($header === $legacy) {
         $mode = 'legacy';
       }
-      elseif ($header === $current) {
+      elseif ($header === $current || $header === $currentWithTime) {
         $mode = 'current';
       }
       else {
@@ -56,7 +57,7 @@ final class ListImport {
         if ($columns === [NULL] || $columns === ['']) {
           continue;
         }
-        if (count($columns) !== 8) {
+        if (count($columns) !== count($header)) {
           throw new \InvalidArgumentException("CSV-række $number har forkert antal felter.");
         }
         if (count($tasks) >= self::MAX_ROWS) {
@@ -73,6 +74,7 @@ final class ListImport {
           $created = (string) $row['DateCreated'];
           $changed = $created;
           $completedAt = (string) $row['DateCompleted'];
+          $duration = '';
         }
         else {
           $title = (string) $row['Titel'];
@@ -84,6 +86,7 @@ final class ListImport {
           $created = (string) $row['Oprettet'];
           $changed = (string) $row['Ændret'];
           $completedAt = '';
+          $duration = (string) ($row['Tid'] ?? '');
           // The Faciendo export prefixes dangerous spreadsheet formulas with
           // an apostrophe. Remove only that explicitly generated prefix.
           foreach (['title', 'note', 'tags'] as $field) {
@@ -111,6 +114,20 @@ final class ListImport {
             throw new \InvalidArgumentException("Ugyldig deadline på række $number.");
           }
         }
+        // H.MM means hours and minutes rather than decimal hours.
+        $duration = trim($duration);
+        if ($duration === '') {
+          $durationMinutes = 0;
+        }
+        elseif (preg_match('/^([0-6])(?:[.,]([0-5][0-9]))?$/', $duration, $timeMatch)) {
+          $durationMinutes = (int) $timeMatch[1] * 60 + (int) ($timeMatch[2] ?? 0);
+          if ($durationMinutes > 360) {
+            throw new \InvalidArgumentException("Tid må højst være 6.00 på række $number.");
+          }
+        }
+        else {
+          throw new \InvalidArgumentException("Ugyldig tidsangivelse på række $number.");
+        }
         $createdTime = self::timestamp($created, $number);
         $changedTime = self::timestamp($changed, $number);
         $completedTime = self::timestamp($completedAt, $number);
@@ -119,6 +136,7 @@ final class ListImport {
           'note' => $note,
           'tags' => $tags,
           'prio' => (int) $priority,
+          'duration_minutes' => $durationMinutes,
           'duedate' => $due === '' ? NULL : $due,
           'compl' => $status,
           'created' => $createdTime,

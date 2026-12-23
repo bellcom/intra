@@ -90,3 +90,12 @@ bc_support_case.follow:
   requirements:
     _permission: 'manage bc support cases'
     case_id: '[0-9]+'
+
+bc_support_case.faciendo_add:
+  path: '/support/sager/{case_id}/faciendo/opret'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseFaciendoForm'
+    _title: 'Opret Faciendo-opgave'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'

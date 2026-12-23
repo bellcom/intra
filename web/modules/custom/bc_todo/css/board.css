@@ -211,19 +211,43 @@
 .bc-todo-task {
   position: relative;
   display: grid;
-  grid-template-columns: 14px 18px minmax(0, 1fr) 100px 25px;
+  grid-template-columns: 12px 15px minmax(0, 1fr) 92px 18px;
   align-items: start;
-  gap: .35rem;
-  min-height: 32px;
-  padding: .38rem .55rem .38rem .45rem;
+  column-gap: 5px;
+  row-gap: 0;
+  min-height: 28px;
+  padding: 4px 7px;
   border-bottom: 1px solid #dedfda;
   font-size: 14px;
+  line-height: 19px;
 }
 .bc-todo-task:nth-child(even) { background: #f8f9f7; }
 .bc-todo-task:hover, .bc-todo-task:focus-within { background: #f0f3ee; }
-.bc-todo-task > input[type=checkbox] { margin-top: 3px; }
-.bc-todo-task-body { min-width: 0; overflow-wrap: anywhere; }
-.bc-todo-task-title { line-height: 1.5; }
+/* Keep the intranet theme's large form-control sizing out of task rows. */
+.bc-todo .bc-todo-task > .bc-todo-complete[type=checkbox] {
+  grid-column: 2;
+  grid-row: 1;
+  appearance: auto !important;
+  position: static;
+  float: none;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  box-shadow: none;
+  background: revert;
+  border: revert;
+  border-radius: revert;
+}
+.bc-todo .bc-todo-task > .bc-todo-note-toggle,
+.bc-todo .bc-todo-task > .bc-todo-note-space { grid-column: 1; grid-row: 1; }
+.bc-todo-task-body { grid-column: 3; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+.bc-todo-task-title { line-height: 19px; min-width: 0; }
+.bc-todo-title-text { overflow-wrap: anywhere; }
 .bc-todo-task.is-complete .bc-todo-title-text { text-decoration: line-through; color: #66716a; }
 .bc-todo-title-text a, .bc-todo-note a {
   color: #315a2b;
@@ -235,7 +259,7 @@
   display: inline-block;
   vertical-align: baseline;
   padding: 0 3px;
-  margin: 0 .35rem 0 0;
+  margin: 0 5px 0 0;
   border-radius: 2px;
   font-size: 12px;
   font-weight: 700;
@@ -245,46 +269,58 @@
 .bc-todo-prio.p2 { background: #d63535; }
 .bc-todo-prio.p1 { background: #cb781c; }
 .bc-todo-prio.p-1 { background: #78867c; }
-.bc-todo button.bc-todo-tag {
-  display: inline;
+.bc-todo .bc-todo-task button.bc-todo-tag {
+  display: inline-block;
+  vertical-align: baseline;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: #41573e;
   background: #e9eee7;
   border: 0;
   border-radius: 12px;
   font-size: 11px;
   line-height: 1.3;
-  min-height: 0;
-  padding: .12rem .58rem;
-  margin: 0 .4rem .1rem 0;
+  padding: 1px 8px !important;
+  margin: 0 6px 0 0 !important;
   text-decoration: underline;
   text-underline-offset: 2px;
   font-weight: 400;
 }
-.bc-todo button.bc-todo-tag[aria-pressed=true] {
+.bc-todo .bc-todo-task button.bc-todo-tag[aria-pressed=true] {
   background: #d9e8d1;
   color: #254c20;
   box-shadow: inset 0 0 0 1px #7f9d76;
   font-weight: 600;
 }
-.bc-todo button.bc-todo-note-toggle {
+.bc-todo .bc-todo-task button.bc-todo-note-toggle {
   border: 0;
   background: transparent;
   color: #697765;
-  line-height: 1;
-  padding: 0;
-  min-height: 20px;
-  width: 14px;
+  line-height: 18px;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  width: 12px !important;
+  min-width: 12px !important;
   font-size: 15px;
 }
-.bc-todo-note { font-size: 13px; line-height: 1.5; color: #52614f; white-space: pre-wrap; overflow-wrap: anywhere; padding: .25rem 0 .2rem .55rem; border-left: 2px solid #d7dfd3; margin-top: .25rem; }
+.bc-todo-note { font-size: 13px; line-height: 1.4; color: #52614f; white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 0 2px 7px; border-left: 2px solid #d7dfd3; margin-top: 3px; }
 .bc-todo-due {
+  grid-column: 4;
+  grid-row: 1;
   justify-self: end;
   font-size: 12px;
   line-height: 1.25;
   min-width: 74px;
-  max-width: 100px;
-  padding: .12rem .4rem;
-  margin-top: 2px;
+  max-width: 100%;
+  padding: 1px 7px;
+  margin-top: 1px;
   border-radius: 12px;
   background: #ecefea;
   color: #39453b;
@@ -294,16 +330,18 @@
 .bc-todo-due.overdue { background: #f9d6c6; color: #a23018; }
 .bc-todo-due.today { background: #cfdf9a; color: #324915; }
 .bc-todo-due.tomorrow { background: #d8e2d9; color: #354d3a; }
-.bc-todo-actions { position: relative; justify-self: end; }
-.bc-todo button.bc-todo-menu-toggle {
+.bc-todo-actions { grid-column: 5; grid-row: 1; position: relative; justify-self: end; }
+.bc-todo .bc-todo-task button.bc-todo-menu-toggle {
   display: block;
   background: #edf0eb;
   color: #586656;
   border-color: #c9d1c7;
-  width: 23px;
-  height: 22px;
-  min-height: 22px;
-  padding: 0;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  margin: 0 !important;
   line-height: 1;
 }
 .bc-todo-action-panel, .bc-todo-submenu {
@@ -392,7 +430,7 @@
   .bc-todo-search { flex: 1 1 100%; }
   .bc-todo-heading { gap: .5rem; }
   .bc-todo-toolbar { gap: .35rem; }
-  .bc-todo-task { grid-template-columns: 14px 17px minmax(0, 1fr) 72px 23px; gap: .25rem; padding-inline: .3rem; }
+  .bc-todo-task { grid-template-columns: 12px 15px minmax(0, 1fr) 72px 18px; column-gap: 4px; padding-inline: 5px; }
   .bc-todo-due { min-width: 0; max-width: 72px; font-size: 10px; padding: .15rem .3rem; }
   .bc-todo-example span { display: none; }
   .bc-todo-action-panel { left: auto; right: 0; }

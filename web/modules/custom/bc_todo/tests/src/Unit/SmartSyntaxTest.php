@@ -23,6 +23,11 @@ final class SmartSyntaxTest extends UnitTestCase {
     $this->assertNull($parser->parse('Test @99999999999999d')['duedate']);
     $this->assertNull($parser->parse('Test @2027-00-05')['duedate']);
     $this->assertSame('Test navn', $parser->parse('Test navn')['title']);
+    $url = 'https://example.com/tasks/@5d';
+    $this->assertSame($url, $parser->parse($url)['title']);
+    $this->assertNull($parser->parse($url)['duedate']);
+    $this->assertSame('Link ' . $url, $parser->parse('Link ' . $url . ' #drift @2027-01-05')['title']);
+    $this->assertSame('2027-01-05', $parser->parse($url . ' @2027-01-05')['duedate']);
   }
 
 }

@@ -153,17 +153,40 @@
       return [task.title, task.note, task.tags].some(value =>
         String(value || '').toLocaleLowerCase('da-DK').includes(term));
     }
-    // Only http(s) links, represented as DOM text and anchors, never raw HTML.
+    // Linkify both titles and notes without ever interpreting user text as HTML.
     function linkedText(parent, value) {
-      String(value || '').split(/(https?:\/\/[^\s<>"']+)/gi).forEach((part, i) => {
-        if (i % 2) {
-          const a = el('a', '', part);
-          a.href = part;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          parent.append(a);
+      String(value || '').split(/(https?:\/\/[^\s<>"'\u0000-\u001f\u007f]+)/gi).forEach((part, i) => {
+        if (!(i % 2)) {
+          parent.append(document.createTextNode(part));
+          return;
         }
-        else parent.append(document.createTextNode(part));
+        // Keep ordinary sentence punctuation and unmatched closing brackets
+        // outside the link, but preserve balanced parentheses in URL paths.
+        let link = part;
+        let previous;
+        do {
+          previous = link;
+          link = link.replace(/[.,;:!?]+$/, '');
+          for (const [open, close] of [['(', ')'], ['[', ']'], ['{', '}']]) {
+            if (link.endsWith(close) && link.split(close).length > link.split(open).length) {
+              link = link.slice(0, -1);
+            }
+          }
+        } while (link !== previous);
+        try {
+          const parsed = new URL(link);
+          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) throw new Error('Invalid URL');
+        }
+        catch {
+          parent.append(document.createTextNode(part));
+          return;
+        }
+        const a = el('a', '', link);
+        a.href = link;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        parent.append(a);
+        if (link.length < part.length) parent.append(document.createTextNode(part.slice(link.length)));
       });
     }
     function localDate(offset = 0) {
@@ -370,7 +393,7 @@
         }
         else body.append(title);
         row.append(noteToggle);
-        const tick = document.createElement('input');
+        const tick = el('input', 'bc-todo-complete');
         tick.type = 'checkbox';
         tick.checked = complete;
         tick.setAttribute('aria-label', (complete ? 'Genåbn: ' : 'Afslut: ') + task.title);

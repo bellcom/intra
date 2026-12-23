@@ -39,7 +39,7 @@ const moduleDir = path.resolve(__dirname, '../..');
       ];
       let tasks = [
         { id: 11, list_id: 1, title: 'Single Sign-On: https://example.com/project/123 – gennemgå brugermapping (1t)', tags: 'Projekt', prio: 0, duedate: key(-1), note: '', compl: 0 },
-        { id: 12, list_id: 1, title: 'Gør den nye server færdig – kontrollér konfiguration og backup', tags: 'Hosting,IDP', prio: 1, duedate: key(0), note: 'Kontrollér konfigurationen på udvikling inden produktion.', compl: 0 },
+        { id: 12, list_id: 1, title: 'Gør den nye server færdig – kontrollér konfiguration og backup', tags: 'Hosting,IDP', prio: 1, duedate: key(0), note: 'Kontrollér konfigurationen på udvikling inden produktion. https://example.org/backup.', compl: 0 },
         { id: 13, list_id: 1, title: 'Videreudvikling af intranet (1t)', tags: '', prio: 2, duedate: key(1), note: 'Gennemgå næste udviklingsopgave.', compl: 0 },
         { id: 14, list_id: 1, title: 'Supportvagt fra 8-12', tags: '', prio: 2, duedate: key(1), note: '', compl: 0 },
         { id: 15, list_id: 1, title: 'Ugentlig kontrol af supportsager og registrering af tidsforbrug', tags: '', prio: 0, duedate: key(1), note: 'Se intern arbejdsgang.', compl: 0 },
@@ -98,6 +98,20 @@ const moduleDir = path.resolve(__dirname, '../..');
     await page.getByText('Forfalden', {exact: true}).waitFor();
     assert.equal(await page.locator('[data-todo=count]').innerText(), '6');
     assert.equal(await page.locator('[data-todo=new-list]').isVisible(), false);
+    assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('href'), 'https://example.com/project/123');
+    assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('target'), '_blank');
+    const shortRow = page.locator('.bc-todo-task').nth(3);
+    const sizes = await shortRow.evaluate(row => {
+      const check = row.querySelector('.bc-todo-complete').getBoundingClientRect();
+      const body = row.querySelector('.bc-todo-task-body').getBoundingClientRect();
+      const due = row.querySelector('.bc-todo-due').getBoundingClientRect();
+      const menu = row.querySelector('.bc-todo-menu-toggle').getBoundingClientRect();
+      return {row:row.getBoundingClientRect().height, check:check.width, order:check.right <= body.left && body.right <= due.left && due.right <= menu.left};
+    });
+    assert.ok(sizes.row <= 34, 'Compact one-line task row');
+    assert.equal(sizes.check, 14);
+    assert.ok(sizes.order, 'Checkbox, body, due date, menu are laid out in order');
+
     if (process.env.BC_TODO_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_SCREENSHOT});
     const tag = page.getByRole('button', {name:'Hosting', exact:true});
     const resetTag = page.locator('[data-todo=tag-clear]');
@@ -126,6 +140,7 @@ const moduleDir = path.resolve(__dirname, '../..');
     await page.locator('[data-todo=search]').fill('');
     await page.getByRole('button', { name: 'Vis', exact: true }).click();
     assert.equal(await page.locator('.bc-todo-note:visible').count(), 3);
+    assert.equal(await page.locator('.bc-todo-note a:visible').first().getAttribute('href'), 'https://example.org/backup');
     await page.getByRole('button', { name: 'Skjul', exact: true }).click();
     assert.equal(await page.locator('.bc-todo-note:visible').count(), 0);
     const row = page.locator('.bc-todo-task').nth(1);

@@ -43,8 +43,9 @@ class MTTSmartSyntax implements MTTSmartSyntaxInterface
             elseif ( $a['prio'] > 2 ) $a['prio'] = 2;
             $a['title'] = trim($m[2]);
         }
-        // duedate
-        if ( preg_match("|(.+)[{$this->duedatePrefix}]{1}(\S+)$|", $a['title'], $m) ) {
+        // duedate: never interpret a date-like suffix inside a trailing URL
+        // (e.g. https://example.com/tasks/@5d) as smart syntax (Bellcom).
+        if ( !preg_match('~https?://\S+$~i', $a['title']) && preg_match("|(.+)[{$this->duedatePrefix}]{1}(\S+)$|", $a['title'], $m) ) {
             $rest = $m[1];
             $duepre = $m[2];
             $duedate = $this->findDuedate($duepre);

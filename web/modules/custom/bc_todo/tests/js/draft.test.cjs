@@ -106,3 +106,31 @@ test('tag filter toggles, resets even with zero visible tasks, and preserves sea
   get('tag').events.change();
   assert.equal(count(), 2);
 });
+
+test('task row keeps controls in order and safely linkifies titles and notes', async () => {
+  const title = 'Se (https://example.com/a_(b)), http://example.org/?x=1&y=2. <script>alert(1)</script>';
+  const note = 'Dokumentation:\nHTTPS://example.net/wiki#test\njavascript:alert(1) ftp://example.com https://?';
+  const {get} = await board([{id: 1, title, note, tags: 'drift', compl: 0, prio: 2, duedate: '2027-01-03'}]);
+  const row = get('tasks').children[0];
+  assert.deepEqual(row.children.map(n => n.className), [
+    'bc-todo-note-toggle', 'bc-todo-complete', 'bc-todo-task-body', row.children[3].className, 'bc-todo-actions',
+  ]);
+  assert.match(row.children[3].className, /^bc-todo-due /);
+  const titleLine = row.children[2].children[0];
+  assert.deepEqual(titleLine.children.map(n => n.className), ['bc-todo-prio p2', 'bc-todo-tag', 'bc-todo-title-text']);
+  const titleText = titleLine.children[2];
+  const noteText = row.children[2].children[1];
+  const getText = node => node.children.map(n => n.textContent).join('');
+  const links = node => node.children.filter(n => n.tagName === 'A');
+  assert.equal(getText(titleText), title);
+  assert.equal(getText(noteText), note);
+  assert.deepEqual(links(titleText).map(n => n.href), ['https://example.com/a_(b)', 'http://example.org/?x=1&y=2']);
+  assert.deepEqual(links(noteText).map(n => n.href), ['HTTPS://example.net/wiki#test']);
+  for (const link of [...links(titleText), ...links(noteText)]) {
+    assert.equal(link.target, '_blank');
+    assert.equal(link.rel, 'noopener noreferrer');
+  }
+  assert.equal(noteText.hidden, true);
+  row.children[0].events.click();
+  assert.equal(noteText.hidden, false);
+});

@@ -454,21 +454,53 @@ final class CaseController extends ControllerBase {
       ],
       'tasks' => ['#type' => 'container', '#attributes' => ['class' => ['bc-support-faciendo-overview__items']]],
     ];
+    $today = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Copenhagen')))->format('Y-m-d');
+    $tomorrow = (new \DateTimeImmutable('tomorrow', new \DateTimeZone('Europe/Copenhagen')))->format('Y-m-d');
     foreach ($items as $task) {
       $id = (int) $task['id'];
-      $label = ($task['compl'] ? '✓ ' : '') . $task['title'];
-      $section['tasks']['task_' . $id] = [
-        '#type' => 'link',
-        '#title' => $label,
-        '#url' => Url::fromRoute('bc_todo.board', [], [
-          'query' => ['list' => (int) $task['list_id']],
-        ]),
-        '#attributes' => [
-          'class' => ['bc-support-faciendo-overview__task',
-            $task['compl'] ? 'is-completed' : 'is-open'],
-          'title' => $task['list_name'] . (!empty($task['duedate']) ? ' · ' . $task['duedate'] : ''),
+      $complete = (int) $task['compl'] === 1;
+      $due = (string) ($task['duedate'] ?? '');
+      // Reuse the exact date-status color semantics of Faciendo's due badges.
+      $status = '';
+      if (!$complete && $due !== '') {
+        $status = $due < $today ? 'overdue' :
+          ($due === $today ? 'today' : ($due === $tomorrow ? 'tomorrow' : ''));
+      }
+      $classes = ['bc-support-faciendo-overview__task',
+        $complete ? 'is-completed' : 'is-open'];
+      if ($status !== '') {
+        $classes[] = 'is-' . $status;
+      }
+      $entry = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-faciendo-overview__entry']],
+        'link' => [
+          '#type' => 'link',
+          '#title' => ($complete ? '✓ ' : '') . $task['title'],
+          '#url' => Url::fromRoute('bc_todo.board', [], [
+            'query' => ['list' => (int) $task['list_id'], 'task' => $id],
+          ]),
+          '#attributes' => [
+            'class' => $classes,
+            'title' => $task['list_name'] . ($due !== '' ? ' · ' . $due : ''),
+          ],
         ],
       ];
+      if (\Drupal\bc_support_case\CaseFaciendo::deletableTask($case_id, $id, $this->currentUser())) {
+        $entry['delete'] = [
+          '#type' => 'link',
+          '#title' => '×',
+          '#url' => Url::fromRoute('bc_support_case.faciendo_delete', [
+            'case_id' => $case_id, 'task_id' => $id,
+          ]),
+          '#attributes' => [
+            'class' => ['bc-support-faciendo-overview__delete'],
+            'title' => (string) $this->t('Slet Faciendo-opgaven "@title"', ['@title' => $task['title']]),
+            'aria-label' => (string) $this->t('Slet Faciendo-opgaven "@title"', ['@title' => $task['title']]),
+          ],
+        ];
+      }
+      $section['tasks']['task_' . $id] = $entry;
     }
     return $section;
   }

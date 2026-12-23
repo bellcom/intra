@@ -87,6 +87,12 @@ final class TodoController extends ControllerBase {
         break;
       case 'clearCompleted':
         return $this->json(['id' => $id, 'deleted' => $this->repository->clearCompleted($id)]);
+      case 'tabOrder':
+        if (!is_bool($b['after'] ?? NULL)) {
+          throw new BadRequestHttpException('Ugyldig rækkefølge.');
+        }
+        $this->repository->reorderListTabs($id, $this->positiveId($b['target'] ?? NULL), $b['after']);
+        break;
       case 'order':
         if (!is_bool($b['after'] ?? NULL)) {
           throw new BadRequestHttpException('Ugyldig rækkefølge.');

@@ -1,5 +1,5 @@
 
-(function($, Drupal, drupalSettings) {
+(function($, Drupal, drupalSettings, once) {
 
   const updateFlagSidebar = function() {
 
@@ -89,11 +89,13 @@
   updateFlagSidebar();
 
   Drupal.behaviors.flagAction = { attach: function attach(context) {
-    jQuery('.flag a').once('flagAction').on('click', function() {
-      setTimeout(updateFlagSidebar, 500);
+    once('bc-flag-sidebar-action', '.flag a', context).forEach(function(link) {
+      link.addEventListener('click', function() {
+        setTimeout(updateFlagSidebar, 500);
+      });
     });
   }};
 
 
-})(jQuery, Drupal, drupalSettings);
+})(jQuery, Drupal, drupalSettings, once);
 

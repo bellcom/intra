@@ -82,16 +82,21 @@ final class BillingForm extends FormBase {
     $form['billing_status'] = [
       '#type' => 'select',
       '#title' => $this->t('Faktureringsstatus'),
-      '#options' => [
-        'open' => $this->t('Ikke klar'),
-        'ready' => $this->t('Klar til fakturering'),
-        'invoiced' => $this->t('Faktureret'),
-      ],
+      '#options' => $can_close
+        ? [
+          'open' => $this->t('Ikke klar'),
+          'ready' => $this->t('Klar til fakturering'),
+          'invoiced' => $this->t('Faktureret'),
+        ]
+        : [
+          'open' => $this->t('Ikke klar'),
+          'ready' => $this->t('Klar til fakturering'),
+        ],
       '#default_value' => (string) ($record->status ?? 'open'),
-      '#disabled' => !$can_close,
+      '#disabled' => $read_only,
       '#description' => $can_close
-        ? $this->t('Når status sættes til Faktureret, registreres faktureringsdatoen. Tilstanden kan genåbnes af faktureringsansvarlige.')
-        : $this->t('Kun faktureringsansvarlige kan ændre status.'),
+        ? $this->t('Fakturering kan afsluttes og genåbnes her. Faktureringsdato sættes ved afslutning.')
+        : $this->t('Du kan gøre sagen klar. Kun faktureringsansvarlige kan afslutte eller genåbne.'),
     ];
     if ($closed && $record->invoiced_at) {
       $form['invoiced_at'] = ['#type' => 'item',
@@ -133,7 +138,14 @@ final class BillingForm extends FormBase {
   }
 
   public function validateForm(array &$form, FormStateInterface $state): void {
+    $billable = (string) $state->getValue('billable');
     foreach (['estimate', 'billing_hours'] as $name) {
+      if ($name === 'billing_hours' && $billable !== '1') {
+        // Hidden browser fields can retain stale values when switching to
+        // non-billable. Ignore and clear the value on persistence.
+        $state->set($name . '_minutes', NULL);
+        continue;
+      }
       try {
         $state->set($name . '_minutes', self::parseHours($state->getValue($name)));
       }
@@ -141,7 +153,6 @@ final class BillingForm extends FormBase {
         $state->setErrorByName($name, $e->getMessage());
       }
     }
-    $billable = (string) $state->getValue('billable');
     if (!in_array($billable, ['0', '1', '2'], TRUE)) {
       $state->setErrorByName('billable', $this->t('Vælg en gyldig faktureringstype.'));
     }
@@ -152,14 +163,13 @@ final class BillingForm extends FormBase {
       && !$this->currentUser()->hasPermission('close bc support billing')) {
       $state->setErrorByName('billing_status', $this->t('Afsluttet fakturering er låst.'));
     }
-    $status = $this->currentUser()->hasPermission('close bc support billing')
-      ? (string) $state->getValue('billing_status')
-      : (string) ($current->status ?? 'open');
+    $can_close = $this->currentUser()->hasPermission('close bc support billing');
+    $status = (string) $state->getValue('billing_status', 'open');
+    if (!$can_close && $status === 'invoiced') {
+      $state->setErrorByName('billing_status', $this->t('Du kan ikke afslutte fakturering.'));
+    }
     if (!in_array($status, ['open', 'ready', 'invoiced'], TRUE)) {
       $state->setErrorByName('billing_status', $this->t('Ugyldig faktureringsstatus.'));
-    }
-    if ($billable !== '1' && $state->get('billing_hours_minutes') !== NULL) {
-      $state->setErrorByName('billing_hours', $this->t('Fakturerbare timer må kun angives, når fakturering er valgt.'));
     }
     if ($billable === '1' && $status !== 'open'
       && (!$state->get('billing_hours_minutes') || $state->get('billing_hours_minutes') < 1)) {
@@ -188,7 +198,11 @@ final class BillingForm extends FormBase {
         $this->messenger()->addError($this->t('Faktureringen er allerede afsluttet.'));
         return;
       }
-      $status = $can_close ? (string) $state->get('validated_status') : (string) ($current->status ?? 'open');
+      $status = (string) $state->get('validated_status');
+      if (!$can_close && $status === 'invoiced') {
+        $this->messenger()->addError($this->t('Du kan ikke afslutte fakturering.'));
+        return;
+      }
       $billable = (int) $state->getValue('billable');
       $minutes = $billable === 1 ? $state->get('billing_hours_minutes') : NULL;
       if ($status !== 'open' && ($billable !== 1 || !$minutes)) {

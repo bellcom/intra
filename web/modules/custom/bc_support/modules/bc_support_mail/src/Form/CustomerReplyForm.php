@@ -74,7 +74,9 @@ final class CustomerReplyForm extends FormBase {
       'to' => ['#type' => 'item', '#title' => $this->t('Til'),
         '#markup' => \Drupal\Component\Utility\Html::escape($support)],
       'cc' => ['#type' => 'item', '#title' => $this->t('CC'),
-        '#plain_text' => $cc ? implode(', ', $cc) : (string) $this->t('Ingen')],
+        '#markup' => \Drupal\Component\Utility\Html::escape(
+          $cc ? implode(', ', $cc) : (string) $this->t('Ingen')
+        )],
     ];
     $form['attachments'] = ReplyAttachments::uploadElement();
     $ready = MailSettings::get('outbound_reply_enabled') === TRUE

@@ -245,7 +245,31 @@ final class TodoController extends ControllerBase {
       'tags' => implode(',', $tags),
       'prio' => $this->priority($b['prio'] ?? 0),
       'duedate' => $due === '' ? NULL : $due,
+      'duration_minutes' => $this->durationMinutes($b['duration'] ?? ''),
     ];
+  }
+
+  /**
+   * Interpret H.MM as hours and minutes, NOT decimal hours.
+   * Accepted values: 0.15, 0.45, 1.00 ... 6.00.
+   */
+  private function durationMinutes(mixed $value): int {
+    if (!is_string($value) && !is_int($value)) {
+      throw new BadRequestHttpException('Ugyldig tidsangivelse.');
+    }
+    $value = trim((string) $value);
+    if ($value === '') {
+      return 0;
+    }
+    if (!preg_match('/^([0-6])(?:[.,]([0-5][0-9]))?$/', $value, $match)) {
+      throw new BadRequestHttpException('Brug timer.minutter (fx 0.15 eller 1.30), maks. 6.00.');
+    }
+    $hours = (int) $match[1];
+    $minutes = isset($match[2]) ? (int) $match[2] : 0;
+    if ($hours === 6 && $minutes !== 0) {
+      throw new BadRequestHttpException('Maksimalt 6.00 timer pr. opgave.');
+    }
+    return $hours * 60 + $minutes;
   }
 
   private function priority(mixed $value): int {

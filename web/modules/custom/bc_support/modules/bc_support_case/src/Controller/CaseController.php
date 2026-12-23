@@ -425,6 +425,41 @@ final class CaseController extends ControllerBase {
         '#url' => Url::fromRoute('bc_support_billing.edit', ['case_id' => $case_id]),
         '#attributes' => ['class' => ['button']],
       ];
+      $billing = $db->select('bc_support_billing', 'b')
+        ->fields('b')->condition('case_id', $case_id)->execute()->fetchObject();
+      $billing_status = [
+        'open' => $this->t('Ikke klar'),
+        'ready' => $this->t('Klar til fakturering'),
+        'invoiced' => $this->t('Faktureret'),
+      ];
+      $billable_label = match ((int) ($billing->billable ?? 0)) {
+        1 => $this->t('Ja'), 2 => $this->t('Nej'),
+        default => $this->t('Ikke afklaret'),
+      };
+      $estimate = isset($billing->estimate_minutes)
+        ? number_format((int) $billing->estimate_minutes / 60, 2, ',', '') . ' t'
+        : '–';
+      $hours = isset($billing->billing_minutes)
+        ? number_format((int) $billing->billing_minutes / 60, 2, ',', '') . ' t'
+        : '–';
+      $build['billing_summary'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support__panel', 'bc-support-billing-summary']],
+        'heading' => ['#type' => 'html_tag', '#tag' => 'h2',
+          '#plain_text' => (string) $this->t('Fakturering')],
+        'summary' => ['#type' => 'html_tag', '#tag' => 'p',
+          '#plain_text' => (string) $this->t('Faktureres: @yes · Estimat: @estimate · Fakturerbare timer: @hours · Status: @status', [
+            '@yes' => $billable_label,
+            '@estimate' => $estimate,
+            '@hours' => $hours,
+            '@status' => $billing_status[$billing->status ?? 'open'] ?? $this->t('Ikke klar'),
+          ])],
+        'edit' => [
+          '#type' => 'link', '#title' => $this->t('Rediger fakturering'),
+          '#url' => Url::fromRoute('bc_support_billing.edit', ['case_id' => $case_id]),
+          '#attributes' => ['class' => ['button']],
+        ],
+      ];
     }
 
     if ($this->currentUser()->hasPermission('delete bc support cases')) {
@@ -573,7 +608,10 @@ final class CaseController extends ControllerBase {
     }
     // Move the existing ticket content into the main column while keeping
     // all historical render arrays and access controls unchanged.
-    foreach (['header', 'actions', 'faciendo_tasks', 'notes', 'quick', 'tabs', 'pane'] as $name) {
+    foreach (['header', 'actions', 'billing_summary', 'faciendo_tasks', 'notes', 'quick', 'tabs', 'pane'] as $name) {
+      if (!isset($build[$name])) {
+        continue;
+      }
       $build['content'][$name] = $build[$name];
       unset($build[$name]);
     }

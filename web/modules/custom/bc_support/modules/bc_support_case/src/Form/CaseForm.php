@@ -150,6 +150,9 @@ final class CaseForm extends FormBase {
       'changed' => $now,
     ];
     $id = $can_manage ? $form_state->get('case_id') : NULL;
+    $previous_assignee = $id !== NULL
+      ? (int) (\Drupal\bc_support_case\CaseWorkspace::case((int) $id)->assigned_uid ?? 0)
+      : 0;
     if ($id !== NULL) {
       \Drupal::database()->update('bc_support_case')
         ->fields($values)
@@ -170,6 +173,10 @@ final class CaseForm extends FormBase {
       $this->messenger()->addStatus($this->t('Supportsagen er oprettet.'));
     }
     \Drupal::service('cache_tags.invalidator')->invalidateTags(['bc_support_case_list', 'bc_support_case:' . $id]);
+    if ($can_manage && $values['assigned_uid'] > 0
+      && $values['assigned_uid'] !== $previous_assignee) {
+      \Drupal\bc_support_case\StaffNotifications::assigned((int) $id, $values['assigned_uid']);
+    }
     // A customer should see the newly created ticket instead of landing
     // on an empty "Create case" form with no way to verify the result.
     $route = $can_manage ? 'bc_support_case.view' : 'bc_support_mail.mine_view';

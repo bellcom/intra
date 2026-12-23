@@ -53,6 +53,8 @@ final class CaseNoteEditForm extends FormBase {
     $form['#suffix'] = '</div>';
     $form['#attributes']['class'][] = 'bc-support-note-edit-form';
     $form['#attached']['library'][] = 'bc_support/note_modal';
+    $form['#attached']['library'][] = 'bc_support/note_mentions';
+    $form['#attributes']['class'][] = 'bc-support-note-mentions';
     $form['help'] = [
       '#type' => 'item',
       '#markup' => $this->t('Ændringer i interne noter logges og sendes ikke som e-mail.'),
@@ -155,6 +157,7 @@ final class CaseNoteEditForm extends FormBase {
       throw new NotFoundHttpException();
     }
     if ($existing->title !== $title || $existing->body !== $body || $existing->body_format !== $format) {
+      $old_mentions = \Drupal\bc_support_case\StaffNotifications::mentions((string) $existing->body);
       $updated = $db->update('bc_support_case_message')
         ->fields(['title' => $title, 'body' => $body, 'body_format' => $format])
         ->condition('id', $note_id)
@@ -172,6 +175,7 @@ final class CaseNoteEditForm extends FormBase {
           'new_body_hash' => hash('sha256', $body),
         ]);
         CaseActivity::invalidate($case_id);
+        \Drupal\bc_support_case\StaffNotifications::mentionsSaved($case_id, $note_id, $body, $old_mentions);
       }
     }
     $this->messenger()->addStatus($this->t('Den interne note er opdateret.'));

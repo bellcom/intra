@@ -51,6 +51,8 @@ class CaseMessageForm extends FormBase {
         : $this->t('Intern note – vises aldrig på kundesiden og sendes ikke som e-mail.'),
     ];
     if ($kind === 'note') {
+      $form['#attributes']['class'][] = 'bc-support-note-mentions';
+      $form['#attached']['library'][] = 'bc_support/note_mentions';
       $form['note_title'] = [
         '#type' => 'textfield',
         '#title' => $this->t('Notetitel'),
@@ -276,6 +278,9 @@ class CaseMessageForm extends FormBase {
         ? $this->t('Mailen er overdraget til afsendelse, men kunne ikke gemmes fuldt i historikken. Send IKKE igen, før support har kontrolleret sagen.')
         : $this->t('Noten kunne ikke gemmes. Kontrollér sagen før nyt forsøg.'));
       return;
+    }
+    if ($kind === 'note') {
+      \Drupal\bc_support_case\StaffNotifications::mentionsSaved($id, $message_id, $body);
     }
     if ($kind === 'reply') {
       // Persist only after the send and ticket history both succeeded.

@@ -1,50 +1,74 @@
 <div class="bc-todo" data-bc-todo>
-  <div class="bc-todo-tabs" data-todo="tabs" role="group" aria-label="Opgavelister"></div>
-  <form class="bc-todo-new-list" data-todo="new-list">
-    <label for="bc-todo-list-name">Ny liste</label>
+  <div class="bc-todo-tabs-bar">
+    <div class="bc-todo-tabs" data-todo="tabs" role="group" aria-label="Opgavelister"></div>
+    <button class="bc-todo-new-tab" type="button" data-todo="list-toggle" aria-expanded="false" aria-controls="bc-todo-new-list">Ny liste +</button>
+  </div>
+  <form class="bc-todo-new-list" id="bc-todo-new-list" data-todo="new-list" hidden>
+    <label class="bc-todo-visually-hidden" for="bc-todo-list-name">Listens navn</label>
     <input id="bc-todo-list-name" name="name" maxlength="80" placeholder="Listens navn" required>
     <label class="bc-todo-check"><input name="shared" type="checkbox"> Fælles liste</label>
-    <button type="submit">Opret liste</button>
+    <button type="submit" class="bc-todo-primary">Opret liste</button>
+    <button type="button" data-todo="list-cancel">Annuller</button>
   </form>
-  <p data-todo="status" role="status" aria-live="polite">Indlæser opgaver …</p>
-  <section data-todo="workspace" hidden>
-    <form class="bc-todo-quick" data-todo="new-task">
-      <label class="visually-hidden" for="bc-todo-quick">Ny opgave</label>
-      <input id="bc-todo-quick" name="title" maxlength="250" required placeholder="+2 Ny opgave #drift @5d">
-      <button type="submit">Tilføj</button>
-      <button type="button" class="bc-todo-secondary" data-todo="full-add">Flere felter</button>
-    </form>
-    <div class="bc-todo-filters">
-      <label> Søg <input type="search" data-todo="search" maxlength="250" placeholder="Søg i opgaver"></label>
-      <label> Tag <select data-todo="tag"><option value="">Alle tags</option></select></label>
-      <label> Sortér
-        <select data-todo="sort">
-          <option value="2">Deadline</option>
-          <option value="1">Prioritet</option>
-          <option value="3">Senest oprettet</option>
-          <option value="5">Titel</option>
-        </select>
-      </label>
-      <label class="bc-todo-check"><input type="checkbox" data-todo="completed"> Vis afsluttede</label>
-      <label class="bc-todo-check"><input type="checkbox" data-todo="notes"> Vis noter</label>
+  <p class="bc-todo-status" data-todo="status" role="status" aria-live="polite">Indlæser opgaver …</p>
+  <section class="bc-todo-workspace" data-todo="workspace" hidden>
+    <div class="bc-todo-quick-panel">
+      <div class="bc-todo-quick-line">
+        <form class="bc-todo-quick" data-todo="new-task">
+          <label class="bc-todo-visually-hidden" for="bc-todo-quick">Ny opgave</label>
+          <input id="bc-todo-quick" name="title" maxlength="250" required placeholder="Ny opgave">
+          <button type="submit" class="bc-todo-quick-add" title="Tilføj opgave">Tilføj</button>
+          <button type="button" class="bc-todo-icon-btn" data-todo="full-add" title="Opret med flere felter" aria-label="Opret med flere felter">✎</button>
+        </form>
+        <label class="bc-todo-search">
+          <span class="bc-todo-visually-hidden">Søg i opgaver</span>
+          <input type="search" data-todo="search" maxlength="250" placeholder="Søg i opgaver">
+        </label>
+      </div>
+      <p class="bc-todo-example"><strong>Hurtigoprettelse:</strong> <code>+2 Ny opgave #drift @5d</code> <span>Prioritet, tags og deadline</span></p>
+    </div>
+    <div class="bc-todo-toolbar">
+      <div class="bc-todo-heading">
+        <h2>Opgaver (<span data-todo="count" aria-live="polite">0</span>)</h2>
+        <span class="bc-todo-note-controls">Bemærkninger:
+          <button type="button" class="bc-todo-text-btn" data-todo="notes-show" aria-pressed="false">Vis</button>
+          /
+          <button type="button" class="bc-todo-text-btn" data-todo="notes-hide" aria-pressed="true">Skjul</button>
+        </span>
+      </div>
+      <div class="bc-todo-filters">
+        <label class="bc-todo-check"><input type="checkbox" data-todo="completed"> Vis afsluttede</label>
+        <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Sortér</span>
+          <select data-todo="sort">
+            <option value="2">Deadline</option>
+            <option value="1">Prioritet</option>
+            <option value="3">Senest oprettet</option>
+            <option value="5">Titel</option>
+          </select>
+        </label>
+        <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Tags</span>
+          <select data-todo="tag"><option value="">Tags</option></select>
+        </label>
+      </div>
     </div>
     <div class="bc-todo-table" data-todo="tasks"></div>
   </section>
   <dialog class="bc-todo-dialog" data-todo="dialog" aria-labelledby="bc-todo-dialog-title">
     <form data-todo="edit">
-      <h2 id="bc-todo-dialog-title">Opgave</h2>
-      <label>Titel <input name="title" maxlength="250" required></label>
+      <h2 id="bc-todo-dialog-title" data-todo="dialog-title">Opgave</h2>
+      <label data-edit-full>Titel <input name="title" maxlength="250" required></label>
       <label>Bemærkning <textarea name="note" maxlength="20000" rows="5"></textarea></label>
-      <label>Tags (kommasepareret) <input name="tags" maxlength="600"></label>
-      <div class="bc-todo-dialog-row">
+      <label data-edit-full>Tags (kommasepareret) <input name="tags" maxlength="600"></label>
+      <div class="bc-todo-dialog-row" data-edit-full>
         <label>Prioritet
           <select name="prio"><option value="-1">-1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select>
         </label>
         <label>Deadline <input name="duedate" type="date"></label>
       </div>
+      <p class="bc-todo-dialog-status" role="alert" data-todo="dialog-status"></p>
       <div class="bc-todo-dialog-row">
-        <button type="submit">Gem</button>
-        <button type="button" class="bc-todo-secondary" data-todo="cancel">Annuller</button>
+        <button type="submit" class="bc-todo-primary">Gem</button>
+        <button type="button" data-todo="cancel">Annuller</button>
       </div>
     </form>
   </dialog>

@@ -1,4 +1,4 @@
-# BC Todo – 0.1.1
+# BC Todo – 0.2.0
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -18,7 +18,7 @@ both **use bc todo** and **manage bc todo**).
 
 The first version supports private/shared lists, quick entry, priority,
 tags, due dates, notes, search, sorting, completion, reopening and deletion.
-The UI is a Drupal-themed, compact workspace. Use `+2 Kontrol #drift @5d`
+The UI is a compact workspace inspired by the Bellcom intranet with tabs, quick create, inline tags, note toggles, relative deadlines, and task menus (edit, edit note, priority, move, delete). Use `+2 Kontrol #drift @5d`
 for quick entry. Existing content is not changed.
 
 ## Upstream reuse
@@ -44,7 +44,7 @@ Task text is rendered as DOM text, not raw HTML.
 ## Not yet implemented
 
 Employee-specific list assignment/ACLs beyond private/shared, list
-rename/deletion, moving/reordering tasks in the UI, subtasks, recurring
+rename/deletion, manual task reordering, subtasks, recurring
 tasks, alerts, support case links, and migration from the old intranet.
 The older Drupal smart syntax with slash delimiters is not yet ported.
 Tags are CSV for the prototype; a normalized tag model and UUID mapping
@@ -62,3 +62,9 @@ vendor/bin/phpunit -c web/core/phpunit.xml.dist --group bc_todo
 
 PHPUnit requires a configured Drupal test environment (SIMPLETEST_DB;
 SIMPLETEST_BASE_URL for the functional test). Run on development only.
+
+Optional browser smoke test with synthetic data (requires Playwright and its Chromium browser):
+
+```bash
+node web/modules/custom/bc_todo/tests/js/board-smoke.cjs
+```

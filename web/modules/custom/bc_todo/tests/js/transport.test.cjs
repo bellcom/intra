@@ -34,10 +34,16 @@ test('upstream driver loads and posts with Drupal noConflict (no global $)', () 
   assert.equal(answer.id, 42);
   api.request('newTask', {title: '+2 Backup', list: 42, tag: ''}, data => { answer = data; });
   assert.equal(answer.id, 42);
+  api.request('editNote', {id: 42, note: 'Ny note'}, data => { answer = data; });
+  api.request('setTaskPriority', {id: 42, priority: 2}, data => { answer = data; });
+  api.request('moveTask', {id: 42, from: 1, to: 2}, data => { answer = data; });
   assert.deepEqual(calls, [
     {url: '/todo/api/lists', method: 'GET'},
     {url: '/todo/api/lists', method: 'POST', body: {action: 'new', name: 'Skifter', shared: true}},
     {url: '/todo/api/tasks', method: 'POST', body: {action: 'newSimple', list: 42, title: '+2 Backup', tag: ''}},
+    {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'note', note: 'Ny note'}},
+    {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'priority', prio: 2}},
+    {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'move', from: 1, to: 2}},
   ]);
   assert.equal(vm.runInContext('typeof $', ctx), 'undefined', 'Do not pollute the Drupal global scope.');
 });

@@ -15,7 +15,8 @@
     const dialog = get('dialog');
     const edit = get('edit');
     let lists = [], tasks = [], selected = null, editing = null, busy = true;
-    let token = '', driver, timer;
+    let token = '', driver, noteOnly = false, notesVisible = false;
+    const noteOverrides = new Map();
     const apiBase = new URL(config.apiUrl, window.location.href);
     const el = (tag, cls, value) => {
       const node = document.createElement(tag);
@@ -26,6 +27,7 @@
     function message(value, error = false) {
       status.textContent = value;
       status.classList.toggle('is-error', error);
+      get('dialog-status').textContent = error && dialog.open ? value : '';
     }
     function setBusy(value) {
       busy = value;
@@ -36,13 +38,14 @@
     }
     function fail(xhr) {
       setBusy(false);
+      // Restore existing task state if a mutation failed.
+      if (selected !== null) renderTasks();
       const code = xhr && Number.isInteger(xhr.status) && xhr.status > 0
         ? ' (HTTP ' + xhr.status + ')' : '';
       message('Handlingen mislykkedes' + code + '. Forsøg igen, eller genindlæs siden.', true);
       if (code) console.error('BC Todo: anmodningen mislykkedes' + code);
     }
-    // The pinned myTinyTodo transport uses jQuery. Scope the header and error
-    // handler to its own same-origin URLs; never change global AJAX defaults.
+    // Scope CSRF and failure handling to the module's own API requests.
     $.ajaxPrefilter((options, originalOptions, jqXHR) => {
       const destination = new URL(options.url, window.location.href);
       if (destination.origin !== apiBase.origin ||
@@ -54,6 +57,7 @@
     });
     function request(action, params, done) {
       if (busy) return;
+      closeMenus();
       setBusy(true);
       message('Arbejder …');
       try {
@@ -71,25 +75,34 @@
         console.error(error);
       }
     }
-    function button(label, fn, cls = 'bc-todo-secondary') {
+    function button(label, fn, cls = '') {
       const b = el('button', cls, label);
       b.type = 'button';
       b.addEventListener('click', fn);
       return b;
+    }
+    function showNewList(show, focus = false) {
+      get('new-list').hidden = !show;
+      get('list-toggle').setAttribute('aria-expanded', String(show));
+      if (show && focus) get('new-list').elements.name.focus();
     }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
       lists.forEach(list => {
         const id = Number(list.id);
-        const b = button(list.name + (Number(list.shared) ? ' · Fælles' : ''), () => {
+        const b = button(list.name, () => {
           if (busy) return;
           selected = id;
           get('tag').value = '';
+          noteOverrides.clear();
+          tasks = [];
+          renderTasks();
           renderTabs();
           loadTasks();
         }, 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
+        b.title = Number(list.shared) ? 'Fælles liste' : 'Privat liste';
         tabs.append(b);
       });
       page.hidden = selected === null;
@@ -98,9 +111,16 @@
       request('loadLists', {}, data => {
         lists = data.list || [];
         const wanted = prefer === undefined ? selected : Number(prefer);
+        const previous = selected;
         selected = lists.some(l => Number(l.id) === wanted) ? wanted :
           (lists.length ? Number(lists[0].id) : null);
+        if (previous !== selected) {
+          noteOverrides.clear();
+          tasks = [];
+          get('tag').value = '';
+        }
         renderTabs();
+        showNewList(selected === null);
         if (selected !== null) loadTasks();
         else message('Opret din første opgaveliste.');
       });
@@ -111,20 +131,26 @@
         list: selected,
         compl: get('completed').checked ? 1 : 0,
         sort: Number(get('sort').value),
-        search: get('search').value,
+        search: '',
       }, data => {
         tasks = data.list || [];
         const tag = get('tag');
         const prev = tag.value;
         const values = [...new Set(tasks.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b, 'da'));
-        tag.replaceChildren(new Option('Alle tags', ''));
+        tag.replaceChildren(new Option('Tags', ''));
         values.forEach(value => tag.add(new Option(value, value)));
         if (values.includes(prev)) tag.value = prev;
         renderTasks();
+        message('');
       });
     }
     function tagsOf(task) {
       return (task.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+    }
+    function matchesSearch(task, term) {
+      if (!term) return true;
+      return [task.title, task.note, task.tags].some(value =>
+        String(value || '').toLocaleLowerCase('da-DK').includes(term));
     }
     // Only http(s) links, represented as DOM text and anchors, never raw HTML.
     function linkedText(parent, value) {
@@ -139,16 +165,100 @@
         else parent.append(document.createTextNode(part));
       });
     }
-    function localDate() {
-      const d = new Date();
+    function localDate(offset = 0) {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
       return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    }
+    function deadline(task, complete) {
+      if (!task.duedate) return el('span', '');
+      const [y, m, d] = task.duedate.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const today = localDate();
+      let cls = '', label = new Intl.DateTimeFormat('da-DK', {
+        day: 'numeric', month: 'short',
+        ...(y !== Number(today.slice(0, 4)) ? {year: 'numeric'} : {}),
+      }).format(date);
+      if (!complete) {
+        if (task.duedate < today) { label = 'Forfalden'; cls = 'overdue'; }
+        else if (task.duedate === today) { label = 'I dag'; cls = 'today'; }
+        else if (task.duedate === localDate(1)) { label = 'I morgen'; cls = 'tomorrow'; }
+      }
+      const node = el('span', 'bc-todo-due ' + cls, label);
+      node.title = task.duedate.split('-').reverse().join('.');
+      node.setAttribute('aria-label', label + ' · Deadline ' + node.title);
+      return node;
+    }
+    function closeMenus() {
+      root.querySelectorAll('.bc-todo-actions').forEach(actions => {
+        actions.querySelector('.bc-todo-action-panel').hidden = true;
+        actions.querySelector('.bc-todo-menu-toggle').setAttribute('aria-expanded', 'false');
+        actions.querySelectorAll('details').forEach(group => { group.open = false; });
+      });
+    }
+    function actionMenu(task) {
+      const actions = el('div', 'bc-todo-actions');
+      const panel = el('div', 'bc-todo-action-panel');
+      panel.hidden = true;
+      panel.id = 'bc-todo-actions-' + task.id;
+      const toggle = button('▾', () => {
+        if (busy) return;
+        const wasOpen = !panel.hidden;
+        closeMenus();
+        if (!wasOpen) {
+          panel.hidden = false;
+          toggle.setAttribute('aria-expanded', 'true');
+        }
+      }, 'bc-todo-menu-toggle');
+      toggle.title = 'Handlinger';
+      toggle.setAttribute('aria-label', 'Handlinger for ' + task.title);
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', panel.id);
+      panel.append(button('Redigér', () => { closeMenus(); openEditor(task); }));
+      panel.append(button('Redigér bemærkning', () => { closeMenus(); openEditor(task, true); }));
+      const priorities = el('details', 'bc-todo-action-group');
+      priorities.append(el('summary', '', 'Prioritet'));
+      [-1, 0, 1, 2].forEach(value => {
+        const label = value > 0 ? '+' + value : String(value);
+        const item = button(label, () => request('setTaskPriority', {id: task.id, priority: value}, loadTasks));
+        item.setAttribute('aria-current', Number(task.prio) === value ? 'true' : 'false');
+        priorities.append(item);
+      });
+      panel.append(priorities);
+      const targets = lists.filter(list => Number(list.id) !== selected);
+      if (targets.length) {
+        const move = el('details', 'bc-todo-action-group');
+        move.append(el('summary', '', 'Flyt til'));
+        targets.forEach(list => {
+          move.append(button(list.name, () =>
+            request('moveTask', {id: task.id, from: selected, to: Number(list.id)}, loadTasks)));
+        });
+        panel.append(move);
+      }
+      panel.append(button('Slet', () => {
+        closeMenus();
+        if (window.confirm('Vil du slette opgaven?')) {
+          request('deleteTask', {id: task.id}, loadTasks);
+        }
+      }, 'bc-todo-delete'));
+      actions.append(toggle, panel);
+      return actions;
+    }
+    function setAllNotes(value) {
+      notesVisible = value;
+      noteOverrides.clear();
+      get('notes-show').setAttribute('aria-pressed', String(value));
+      get('notes-hide').setAttribute('aria-pressed', String(!value));
+      renderTasks();
     }
     function renderTasks() {
       const container = get('tasks');
       const filter = get('tag').value;
-      const visible = tasks.filter(task => !filter || tagsOf(task).includes(filter));
+      const term = get('search').value.trim().toLocaleLowerCase('da-DK');
+      const visible = tasks.filter(task =>
+        (!filter || tagsOf(task).includes(filter)) && matchesSearch(task, term));
       container.replaceChildren();
-      message(visible.length + ' opgaver');
+      get('count').textContent = visible.length;
       if (!visible.length) {
         container.append(el('p', 'bc-todo-empty', 'Ingen opgaver i denne visning.'));
         return;
@@ -157,6 +267,33 @@
         const row = el('div', 'bc-todo-task');
         const complete = Number(task.compl) === 1;
         if (complete) row.classList.add('is-complete');
+        const body = el('div', 'bc-todo-task-body');
+        const title = el('div', 'bc-todo-task-title');
+        const id = Number(task.id);
+        let noteToggle = el('span', 'bc-todo-note-space');
+        if (task.note) {
+          const note = el('div', 'bc-todo-note');
+          note.id = 'bc-todo-note-' + id;
+          linkedText(note, task.note);
+          let open = noteOverrides.has(id) ? noteOverrides.get(id) : notesVisible;
+          noteToggle = button('', () => {
+            open = !open;
+            noteOverrides.set(id, open);
+            updateNote();
+          }, 'bc-todo-note-toggle');
+          noteToggle.setAttribute('aria-controls', note.id);
+          function updateNote() {
+            note.hidden = !open;
+            noteToggle.textContent = open ? '▾' : '▸';
+            noteToggle.setAttribute('aria-expanded', String(open));
+            noteToggle.setAttribute('aria-label', (open ? 'Skjul' : 'Vis') + ' bemærkning: ' + task.title);
+            noteToggle.title = open ? 'Skjul bemærkning' : 'Vis bemærkning';
+          }
+          updateNote();
+          body.append(title, note);
+        }
+        else body.append(title);
+        row.append(noteToggle);
         const tick = document.createElement('input');
         tick.type = 'checkbox';
         tick.checked = complete;
@@ -166,9 +303,7 @@
         });
         row.append(tick);
         const prio = Number(task.prio);
-        row.append(el('span', 'bc-todo-prio p' + prio, prio > 0 ? '+' + prio : prio < 0 ? '-1' : ''));
-        const body = el('div', 'bc-todo-task-body');
-        const title = el('div', 'bc-todo-task-title');
+        if (prio !== 0) title.append(el('span', 'bc-todo-prio p' + prio, prio > 0 ? '+' + prio : '-1'));
         tagsOf(task).forEach(tag => {
           const chip = button(tag, () => {
             get('tag').value = tag;
@@ -176,49 +311,46 @@
           }, 'bc-todo-tag');
           title.append(chip);
         });
-        const text = el('span', '');
+        const text = el('span', 'bc-todo-title-text');
         linkedText(text, task.title);
         title.append(text);
-        body.append(title);
-        if (task.note) {
-          const details = el('details', 'bc-todo-note');
-          details.open = get('notes').checked;
-          details.append(el('summary', '', 'Bemærkning'));
-          const note = el('div', '');
-          linkedText(note, task.note);
-          details.append(note);
-          body.append(details);
-        }
-        row.append(body);
-        if (task.duedate) {
-          const shown = task.duedate.split('-').reverse().join('.');
-          const cls = !complete && task.duedate < localDate() ? 'overdue' :
-            !complete && task.duedate === localDate() ? 'today' : '';
-          row.append(el('span', 'bc-todo-due ' + cls, shown));
-        }
-        else row.append(el('span', ''));
-        const actions = el('div', 'bc-todo-actions');
-        actions.append(button('Redigér', () => openEditor(task)));
-        actions.append(button('Slet', () => {
-          if (window.confirm('Vil du slette opgaven?')) {
-            request('deleteTask', {id: task.id}, loadTasks);
-          }
-        }));
-        row.append(actions);
+        row.append(body, deadline(task, complete), actionMenu(task));
         container.append(row);
       });
     }
-    function openEditor(task = null) {
+    function openEditor(task = null, onlyNote = false) {
       if (busy) return;
       editing = task;
+      noteOnly = Boolean(task && onlyNote);
+      get('dialog-title').textContent = noteOnly ? 'Redigér bemærkning' : task ? 'Redigér opgave' : 'Ny opgave';
+      edit.querySelectorAll('[data-edit-full]').forEach(field => { field.hidden = noteOnly; });
       edit.elements.title.value = task ? task.title : '';
       edit.elements.note.value = task ? task.note || '' : '';
       edit.elements.tags.value = task ? task.tags || '' : '';
       edit.elements.prio.value = task ? String(task.prio) : '0';
       edit.elements.duedate.value = task ? task.duedate || '' : '';
+      get('dialog-status').textContent = '';
       dialog.showModal();
-      edit.elements.title.focus();
+      (noteOnly ? edit.elements.note : edit.elements.title).focus();
     }
+    root.addEventListener('click', event => {
+      if (!event.target.closest('.bc-todo-actions')) closeMenus();
+    });
+    document.addEventListener('click', event => {
+      if (!root.contains(event.target) && root.isConnected) closeMenus();
+    });
+    root.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        const menu = root.querySelector('.bc-todo-menu-toggle[aria-expanded="true"]');
+        if (menu) {
+          closeMenus();
+          menu.focus();
+          event.preventDefault();
+        }
+      }
+    });
+    get('list-toggle').addEventListener('click', () => showNewList(get('new-list').hidden, true));
+    get('list-cancel').addEventListener('click', () => showNewList(false));
     get('new-list').addEventListener('submit', event => {
       event.preventDefault();
       const f = event.currentTarget;
@@ -244,20 +376,21 @@
     edit.addEventListener('submit', event => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(edit));
+      const done = () => { dialog.close(); loadTasks(); };
+      if (noteOnly && editing) {
+        request('editNote', {id: editing.id, note: values.note}, done);
+        return;
+      }
       values.prio = Number(values.prio);
       values.list = selected;
       if (editing) values.id = editing.id;
-      request(editing ? 'editTask' : 'fullNewTask', values, () => {
-        dialog.close();
-        loadTasks();
-      });
+      request(editing ? 'editTask' : 'fullNewTask', values, done);
     });
     ['sort', 'completed'].forEach(name => get(name).addEventListener('change', loadTasks));
-    get('search').addEventListener('input', () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(loadTasks, 250);
-    });
-    ['tag', 'notes'].forEach(name => get(name).addEventListener('change', renderTasks));
+    get('search').addEventListener('input', renderTasks);
+    get('tag').addEventListener('change', renderTasks);
+    get('notes-show').addEventListener('click', () => setAllNotes(true));
+    get('notes-hide').addEventListener('click', () => setAllNotes(false));
 
     setBusy(true);
     fetch(config.tokenUrl, {credentials: 'same-origin', cache: 'no-store'})

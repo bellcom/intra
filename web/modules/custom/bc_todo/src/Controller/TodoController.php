@@ -90,6 +90,9 @@ final class TodoController extends ControllerBase {
         }
         $this->repository->changeTask($id, ['compl' => (int) $b['compl']]);
         break;
+      case 'note':
+        $this->repository->changeTask($id, ['note' => $this->string($b, 'note', 20000)]);
+        break;
       case 'priority':
         $this->repository->changeTask($id, ['prio' => $this->priority($b['prio'] ?? 0)]);
         break;

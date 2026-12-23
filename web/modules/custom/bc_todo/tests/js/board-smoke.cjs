@@ -1,0 +1,146 @@
+/*
+ * Optional browser smoke test. Run with Node and Playwright installed.
+ * Uses synthetic in-memory API data only; never connects to Drupal.
+ */
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const moduleDir = path.resolve(__dirname, '../..');
+
+(async () => {
+  const browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: ['--no-sandbox'],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 720 } });
+    const errors = [];
+    page.on('pageerror', err => errors.push(String(err)));
+    const markup = fs.readFileSync(path.join(moduleDir, 'templates/bc-todo-board.html.twig'), 'utf8');
+    await page.route('https://todo.test/**', route =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="da"><meta charset="utf-8"><body style="margin:18px">' + markup + '</body></html>' }));
+    await page.goto('https://todo.test/todo');
+    await page.addStyleTag({ path: path.join(moduleDir, 'css/board.css') });
+    await page.evaluate(() => {
+      const key = offset => {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+      };
+      let lists = [
+        { id: 1, name: 'Medarbejder A', shared: 1 },
+        { id: 2, name: 'Medarbejder B', shared: 1 },
+        { id: 3, name: 'Medarbejder C', shared: 1 },
+        { id: 4, name: 'Medarbejder D', shared: 1 },
+        { id: 5, name: 'Medarbejder E', shared: 1 },
+        { id: 6, name: 'Medarbejder F', shared: 1 },
+        { id: 7, name: 'Min huskeliste', shared: 0 },
+      ];
+      let tasks = [
+        { id: 11, list_id: 1, title: 'Single Sign-On: https://example.com/project/123 – gennemgå brugermapping (1t)', tags: 'Projekt', prio: 0, duedate: key(-1), note: '', compl: 0 },
+        { id: 12, list_id: 1, title: 'Gør den nye server færdig – kontrollér konfiguration og backup', tags: 'Hosting,IDP', prio: 1, duedate: key(0), note: 'Kontrollér konfigurationen på udvikling inden produktion.', compl: 0 },
+        { id: 13, list_id: 1, title: 'Videreudvikling af intranet (1t)', tags: '', prio: 2, duedate: key(1), note: 'Gennemgå næste udviklingsopgave.', compl: 0 },
+        { id: 14, list_id: 1, title: 'Supportvagt fra 8-12', tags: '', prio: 2, duedate: key(1), note: '', compl: 0 },
+        { id: 15, list_id: 1, title: 'Ugentlig kontrol af supportsager og registrering af tidsforbrug', tags: '', prio: 0, duedate: key(1), note: 'Se intern arbejdsgang.', compl: 0 },
+        { id: 16, list_id: 1, title: 'Fredag – tilkaldevagt', tags: '', prio: 2, duedate: key(3), note: '', compl: 0 },
+      ];
+      let counter = 20;
+      window.Drupal = { behaviors: {} };
+      window.once = (id, selector, context) => Array.from(context.querySelectorAll(selector));
+      window.drupalSettings = { bcTodo: { apiUrl: '/todo/api/', tokenUrl: '/session/token' } };
+      window.fetch = async () => ({ ok: true, text: async () => 'test-token' });
+      window.testCalls = [];
+      let prefilter;
+      function respond(method, url, data, callback) {
+        const u = new URL(url, location.href);
+        const headers = {};
+        const xhr = { setRequestHeader(k, v) { headers[k] = v; }, fail() {} };
+        prefilter({ url, type: method }, {}, xhr);
+        window.testCalls.push({ method, path: u.pathname, data, headers });
+        const list = Number(u.searchParams.get('list'));
+        let result;
+        if (method === 'GET') {
+          result = u.pathname.endsWith('lists') ? { list: lists } : {
+            list: tasks.filter(t => t.list_id === list && (u.searchParams.get('compl') === '1' || !t.compl)),
+          };
+        } else if (u.pathname.endsWith('lists')) {
+          const id = counter++;
+          lists.push({ id, name: data.name, shared: Number(data.shared) });
+          result = { id };
+        } else if (u.pathname.endsWith('tasks')) {
+          const id = counter++;
+          tasks.push({ id, list_id: data.list, title: data.title, note: data.note || '', tags: data.tags || '', prio: data.prio || 0, duedate: data.duedate || null, compl: 0 });
+          result = { id };
+        } else {
+          const id = Number(u.pathname.split('/').pop());
+          const task = tasks.find(t => t.id === id);
+          if (data.action === 'note') task.note = data.note;
+          if (data.action === 'priority') task.prio = data.prio;
+          if (data.action === 'complete') task.compl = Number(data.compl);
+          if (data.action === 'move') task.list_id = Number(data.to);
+          if (data.action === 'delete') tasks = tasks.filter(t => t.id !== id);
+          result = { id };
+        }
+        queueMicrotask(() => callback(result));
+      }
+      window.jQuery = {
+        ajaxPrefilter(fn) { prefilter = fn; },
+        getJSON(url, callback) { respond('GET', url, null, callback); },
+        ajax(opts) { respond(opts.method, opts.url, JSON.parse(opts.data), opts.success); },
+      };
+    });
+    await page.addScriptTag({ path: path.join(moduleDir, 'upstream/mytinytodo_api.js') });
+    await page.addScriptTag({ path: path.join(moduleDir, 'js/board.js') });
+    await page.evaluate(() => Drupal.behaviors.bcTodo.attach(document));
+    await page.locator('.bc-todo-tab').first().waitFor();
+    await page.getByText('Forfalden', {exact: true}).waitFor();
+    assert.equal(await page.locator('[data-todo=count]').innerText(), '6');
+    assert.equal(await page.locator('[data-todo=new-list]').isVisible(), false);
+    if (process.env.BC_TODO_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_SCREENSHOT});
+    await page.locator('[data-todo=search]').fill('Hosting');
+    assert.equal(await page.locator('[data-todo=count]').innerText(), '1');
+    await page.locator('[data-todo=search]').fill('');
+    await page.getByRole('button', { name: 'Vis', exact: true }).click();
+    assert.equal(await page.locator('.bc-todo-note:visible').count(), 3);
+    await page.getByRole('button', { name: 'Skjul', exact: true }).click();
+    assert.equal(await page.locator('.bc-todo-note:visible').count(), 0);
+    const row = page.locator('.bc-todo-task').nth(1);
+    await row.locator('.bc-todo-menu-toggle').click();
+    await row.getByRole('button', {name:'Redigér bemærkning'}).click();
+    await page.locator('[name=note]').fill('Ændret bemærkning');
+    await page.getByRole('button', { name: 'Gem', exact: true }).click();
+    await page.locator('[data-todo=dialog]').waitFor({state:'hidden'});
+    await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-menu-toggle').click();
+    await page.locator('.bc-todo-task').nth(1).locator('summary').filter({hasText:'Prioritet'}).click();
+    await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-action-panel').getByRole('button', {name:'+2',exact:true}).click();
+    await page.waitForFunction(() => document.querySelectorAll('.bc-todo-task')[1].querySelector('.bc-todo-prio').textContent === '+2');
+    await page.locator('.bc-todo-task').nth(1).locator('.bc-todo-menu-toggle').click();
+    if (process.env.BC_TODO_MENU_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_MENU_SCREENSHOT});
+    await page.locator('.bc-todo-task').nth(1).locator('summary').filter({hasText:'Flyt til'}).click();
+    await page.locator('.bc-todo-task').nth(1).getByRole('button', {name:'Medarbejder B', exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '5');
+    await page.getByRole('button', {name:'Medarbejder B',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '1');
+    await page.getByRole('button', {name:'Ny liste +',exact:true}).click();
+    await page.locator('[data-todo=new-list] [name=name]').fill('Testliste');
+    await page.getByRole('button', {name:'Opret liste',exact:true}).click();
+    await page.getByRole('button', {name:'Testliste',exact:true}).waitFor();
+    await page.locator('#bc-todo-quick').fill('Testopgave');
+    await page.getByRole('button', {name:'Tilføj',exact:true}).click();
+    await page.locator('.bc-todo-title-text').filter({hasText:'Testopgave'}).waitFor();
+    const calls = await page.evaluate(() => window.testCalls);
+    assert.ok(calls.filter(c => c.method === 'POST').every(c => c.headers['X-CSRF-Token'] === 'test-token'));
+    assert.ok(calls.some(c => c.data?.action === 'note'));
+    assert.ok(calls.some(c => c.data?.action === 'priority'));
+    assert.ok(calls.some(c => c.data?.action === 'move'));
+    // Verify the narrow layout without horizontal document overflow.
+    await page.setViewportSize({width: 390, height: 720});
+    await page.getByRole('button', {name:'Medarbejder A',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '5');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.BC_TODO_MOBILE_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_MOBILE_SCREENSHOT});
+    assert.deepEqual(errors, []);
+    console.log('OK: tabs, create, search, note, priority, move, CSRF header and mobile layout');
+  } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode = 1; });

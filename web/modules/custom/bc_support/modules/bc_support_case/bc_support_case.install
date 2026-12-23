@@ -313,6 +313,7 @@ function bc_support_case_todo_schema(): array {
       'task_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
       'created_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
       'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'request_id' => ['type' => 'varchar', 'length' => 64, 'not null' => FALSE],
     ],
     'primary key' => ['case_id', 'task_id'],
     'unique keys' => ['task' => ['task_id'], 'request_id' => ['request_id']],

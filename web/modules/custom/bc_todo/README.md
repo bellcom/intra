@@ -1,4 +1,4 @@
-# BC Todo – 0.4.3
+# BC Todo – 0.4.4
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -47,6 +47,17 @@ list or task data is removed.
 - Export all tasks in accessible lists as CSV or iCalendar (VTODO).
   RSS is only available for shared lists and requires an authenticated Drupal
   session with BC Todo permission. No anonymous publication.
+
+## List tab order (0.4.4)
+
+Each Drupal user can reorder visible list tabs by drag-and-drop or using
+“Flyt fane til venstre/højre” in the active tab menu. The order is stored
+per user in the database, including for shared lists, so one user's order
+does not change another user's layout. Task ordering and list assignments
+are unaffected.
+
+After deployment run `drush updb` followed by `drush cr` to install the
+new `bc_todo_tab_order` table. Reordering cannot work before this update.
 
 ## Upstream reuse
 

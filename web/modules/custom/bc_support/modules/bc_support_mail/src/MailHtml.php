@@ -114,6 +114,25 @@ final class MailHtml {
           $attr = ' href="' . Html::escape($href) . '" rel="noopener noreferrer"';
         }
       }
+      // Preserve a small, validated subset of email formatting. Arbitrary
+      // style declarations, CSS functions, URLs and event handlers are never
+      // emitted from imported HTML.
+      if (in_array($tag, ['span', 'p', 'div', 'td', 'strong', 'b', 'em', 'i'], TRUE)) {
+        $styles = [];
+        $raw_style = (string) $child->getAttribute('style');
+        if (preg_match('/(?:^|;)\\s*color\\s*:\\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?|rgb\\(\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*\\)|(?:red|blue|green|black|white|gray|grey|orange|purple|navy|maroon|teal))\\s*(?:;|$)/i', $raw_style, $match)) {
+          $styles[] = 'color:' . strtolower($match[1]);
+        }
+        if (preg_match('/(?:^|;)\\s*font-weight\\s*:\\s*(bold|[6-9]00)\\s*(?:;|$)/i', $raw_style)) {
+          $styles[] = 'font-weight:bold';
+        }
+        if (preg_match('/(?:^|;)\\s*font-style\\s*:\\s*italic\\s*(?:;|$)/i', $raw_style)) {
+          $styles[] = 'font-style:italic';
+        }
+        if ($styles) {
+          $attr .= ' style="' . Html::escape(implode(';', $styles)) . '"';
+        }
+      }
       $output .= '<' . $tag . $attr . '>' . $children . '</' . $tag . '>';
     }
     return $output;

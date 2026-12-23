@@ -157,10 +157,26 @@
         loadLists(selected, 'Fanernes rækkefølge er gemt.');
       });
     }
+    function primaryLists() {
+      return lists.filter(list => Number(list.shared) || Number(list.owner) === currentUid);
+    }
+    function selectList(id) {
+      if (busy || selected === id) return;
+      closeMenus();
+      selected = id;
+      get('tag').value = '';
+      noteOverrides.clear();
+      tasks = [];
+      applyPreferences(id);
+      showNewList(false);
+      renderTasks();
+      renderTabs();
+      loadTasks();
+    }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
-      lists.forEach(list => {
+      primaryLists().forEach(list => {
         const id = Number(list.id);
         const group = el('div', 'bc-todo-tab-group');
         group.dataset.listId = String(id);
@@ -199,19 +215,7 @@
           tabs.querySelectorAll('.drop-before,.drop-after').forEach(node => node.classList.remove('drop-before', 'drop-after'));
           reorderTab(source, id, event.clientX > rect.left + rect.width / 2);
         });
-        const b = button(list.name, () => {
-          if (busy) return;
-          closeMenus();
-          selected = id;
-          get('tag').value = '';
-          noteOverrides.clear();
-          tasks = [];
-          applyPreferences(id);
-          showNewList(false);
-          renderTasks();
-          renderTabs();
-          loadTasks();
-        }, 'bc-todo-tab');
+        const b = button(list.name, () => selectList(id), 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
         b.title = (Number(list.shared) ? 'Fælles liste' : 'Privat liste') + ' · Træk for at ændre rækkefølge';
         group.append(b);

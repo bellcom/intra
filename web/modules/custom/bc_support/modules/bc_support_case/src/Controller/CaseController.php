@@ -319,17 +319,37 @@ final class CaseController extends ControllerBase {
 
     if ($this->currentUser()->hasPermission('use bc todo') &&
         \Drupal\bc_support_case\CaseFaciendo::enabled()) {
-      $build['actions']['faciendo'] = [
-        '#type' => 'link',
-        '#title' => $this->t('Faciendo'),
-        '#url' => Url::fromRoute('bc_support_case.faciendo_add', ['case_id' => $case_id]),
-        '#attributes' => [
-          'class' => ['button', 'use-ajax', 'bc-support-faciendo-add'],
-          'data-dialog-type' => 'modal',
-          'data-dialog-options' => '{"width":860,"dialogClass":"bc-support-faciendo-dialog"}',
-        ],
-      ];
-      $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
+      // Do not open a required-list form when the case assignee has no
+      // eligible Faciendo list. Render an inert control instead of a link.
+      $available_lists = \Drupal\bc_support_case\CaseFaciendo::listOptions(
+        (int) $record->assigned_uid,
+        (int) $this->currentUser()->id()
+      );
+      if ($available_lists) {
+        $build['actions']['faciendo'] = [
+          '#type' => 'link',
+          '#title' => $this->t('Faciendo'),
+          '#url' => Url::fromRoute('bc_support_case.faciendo_add', ['case_id' => $case_id]),
+          '#attributes' => [
+            'class' => ['button', 'use-ajax', 'bc-support-faciendo-add'],
+            'data-dialog-type' => 'modal',
+            'data-dialog-options' => '{"width":860,"dialogClass":"bc-support-faciendo-dialog"}',
+          ],
+        ];
+        $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
+      }
+      else {
+        $build['actions']['faciendo'] = [
+          '#type' => 'html_tag',
+          '#tag' => 'span',
+          '#value' => $this->t('Faciendo'),
+          '#attributes' => [
+            'class' => ['button', 'bc-support-faciendo-disabled'],
+            'aria-disabled' => 'true',
+            'title' => $this->t('Den ansvarlige har ingen tilgængelig Faciendo-liste.'),
+          ],
+        ];
+      }
     }
 
     if ($this->currentUser()->hasPermission('delete bc support cases')) {

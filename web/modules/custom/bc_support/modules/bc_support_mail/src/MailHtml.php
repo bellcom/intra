@@ -30,8 +30,37 @@ final class MailHtml {
       return ['#plain_text' => strip_tags($html)];
     }
     $body = $dom->getElementsByTagName('body')->item(0);
+    if ($body) {
+      // Generated support history can return inside a customer's reply.
+      // Show only the fresh message; older entries are rendered separately
+      // by CaseCorrespondence::build().
+      self::removeQuotedSupportHistory($body);
+    }
     $output = $body ? self::children($body, $cid_images, 0) : '';
     return ['#markup' => Markup::create($output)];
+  }
+
+  /**
+   * Remove the known generated history block from a returned support email.
+   * Keep the original stored HTML unchanged for audit and retrieval.
+   */
+  private static function removeQuotedSupportHistory(\DOMNode $body): void {
+    $xpath = new \DOMXPath($body->ownerDocument);
+    // Only the explicit heading produced by our own mail template qualifies.
+    foreach ($xpath->query('//p[normalize-space(.)="Tidligere korrespondance"]') ?: [] as $heading) {
+      $parent = $heading->parentNode;
+      if (!$parent || $parent === $body->ownerDocument) {
+        continue;
+      }
+      while ($heading->nextSibling) {
+        $parent->removeChild($heading->nextSibling);
+      }
+      if ($heading->previousSibling instanceof \DOMElement
+        && strtolower($heading->previousSibling->tagName) === 'hr') {
+        $parent->removeChild($heading->previousSibling);
+      }
+      $parent->removeChild($heading);
+    }
   }
 
   private static function children(\DOMNode $parent, array $images, int $depth): string {

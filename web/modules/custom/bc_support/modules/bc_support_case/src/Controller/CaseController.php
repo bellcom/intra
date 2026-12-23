@@ -303,6 +303,8 @@ final class CaseController extends ControllerBase {
         ],
         'follow' => \Drupal::formBuilder()->getForm(\Drupal\bc_support_case\Form\CaseFollowForm::class, $case_id),
       ],
+      'faciendo_tasks' => \Drupal\bc_support_case\CaseFaciendo::enabled() && $this->currentUser()->hasPermission('use bc todo')
+        ? $this->buildFaciendoTasks($case_id) : [],
       'notes' => $this->buildNotes($case_id),
       'quick' => \Drupal::formBuilder()->getForm(\Drupal\bc_support_case\Form\CaseQuickForm::class, $case_id),
       'tabs' => [
@@ -314,6 +316,21 @@ final class CaseController extends ControllerBase {
         '#attributes' => ['class' => ['bc-support-ticket-pane']],
       ],
     ];
+
+    if ($this->currentUser()->hasPermission('use bc todo') &&
+        \Drupal\bc_support_case\CaseFaciendo::enabled()) {
+      $build['actions']['faciendo'] = [
+        '#type' => 'link',
+        '#title' => $this->t('Faciendo'),
+        '#url' => Url::fromRoute('bc_support_case.faciendo_add', ['case_id' => $case_id]),
+        '#attributes' => [
+          'class' => ['button', 'use-ajax', 'bc-support-faciendo-add'],
+          'data-dialog-type' => 'modal',
+          'data-dialog-options' => '{"width":860,"dialogClass":"bc-support-faciendo-dialog"}',
+        ],
+      ];
+      $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
+    }
 
     if ($this->currentUser()->hasPermission('delete bc support cases')) {
       $build['actions']['delete'] = [
@@ -407,11 +424,53 @@ final class CaseController extends ControllerBase {
     }
     // Move the existing ticket content into the main column while keeping
     // all historical render arrays and access controls unchanged.
-    foreach (['header', 'actions', 'notes', 'quick', 'tabs', 'pane'] as $name) {
+    foreach (['header', 'actions', 'faciendo_tasks', 'notes', 'quick', 'tabs', 'pane'] as $name) {
       $build['content'][$name] = $build[$name];
       unset($build[$name]);
     }
     return $build;
+  }
+
+  /**
+   * Small linked Faciendo tasks section, placed before internal notes.
+   */
+  private function buildFaciendoTasks(int $case_id): array {
+    $items = \Drupal\bc_support_case\CaseFaciendo::linkedTasks($case_id, $this->currentUser());
+    if (!$items) {
+      return [];
+    }
+    $section = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['bc-support-faciendo-overview'],
+        'id' => 'bc-support-faciendo-tasks',
+      ],
+      '#cache' => ['max-age' => 0],
+      'heading' => [
+        '#type' => 'html_tag',
+        '#tag' => 'div',
+        '#attributes' => ['class' => ['bc-support-faciendo-overview__heading']],
+        '#plain_text' => (string) $this->t('Faciendo-opgaver (@count)', ['@count' => count($items)]),
+      ],
+      'tasks' => ['#type' => 'container', '#attributes' => ['class' => ['bc-support-faciendo-overview__items']]],
+    ];
+    foreach ($items as $task) {
+      $id = (int) $task['id'];
+      $label = ($task['compl'] ? '✓ ' : '') . $task['title'];
+      $section['tasks']['task_' . $id] = [
+        '#type' => 'link',
+        '#title' => $label,
+        '#url' => Url::fromRoute('bc_todo.board', [], [
+          'query' => ['list' => (int) $task['list_id']],
+        ]),
+        '#attributes' => [
+          'class' => ['bc-support-faciendo-overview__task',
+            $task['compl'] ? 'is-completed' : 'is-open'],
+          'title' => $task['list_name'] . (!empty($task['duedate']) ? ' · ' . $task['duedate'] : ''),
+        ],
+      ];
+    }
+    return $section;
   }
 
   /**

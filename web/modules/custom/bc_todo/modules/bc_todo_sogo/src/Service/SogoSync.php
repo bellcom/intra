@@ -40,7 +40,7 @@ final class SogoSync {
     $parts = parse_url($url);
     if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
       || strtolower((string) ($parts['host'] ?? '')) !== 'sogo.bellcom.dk'
-      || isset($parts['user'], $parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+      || (isset($parts['user']) || isset($parts['pass'])) || isset($parts['query']) || isset($parts['fragment'])
       || (isset($parts['port']) && (int) $parts['port'] !== 443)) {
       return FALSE;
     }
@@ -87,8 +87,8 @@ final class SogoSync {
     if (!is_array($data)) {
       return [];
     }
+    $data['has_password'] = !empty($data['secret']);
     unset($data['secret']);
-    $data['has_password'] = (bool) $this->store()->get((string) $uid, [])['secret'];
     $data['last_sync'] = (int) $this->state->get("bc_todo_sogo.last.$uid", 0);
     $data['last_error'] = (string) $this->state->get("bc_todo_sogo.error.$uid", '');
     return $data;
@@ -298,11 +298,9 @@ final class SogoSync {
           ->fields('t', ['id', 'list_id'])
           ->condition('id', (int) $prior['task_id'])->execute()->fetchAssoc() : NULL;
         if ($task && (int) $task['list_id'] !== $list) {
-          // A user moved the task: do not modify any other list.
-          $this->database->delete('bc_todo_sogo_map')
-            ->condition('uid', $uid)->condition('event_key', $key)->execute();
-          $task = NULL;
-          $prior = NULL;
+          // A user deliberately moved this task away. Keep its mapping
+          // so future runs don't recreate duplicates in the original list.
+          continue;
         }
         $fields = [
           'title' => $event['title'],
@@ -336,10 +334,13 @@ final class SogoSync {
             'fingerprint' => $event['fingerprint'],
           ])->execute();
       }
-      // Only remove previously synced meetings when the CalDAV response was
-      // complete and returned at least one meeting. A suspiciously empty
-      // calendar cannot accidentally wipe all imported tasks.
-      if ($events) {
+      // An unexpectedly empty response might reflect an interrupted or
+      // broken server-side calendar query. Require two complete empty scans
+      // before removing tracked meetings from the queried window.
+      $emptyKey = "bc_todo_sogo.empty.$uid";
+      $emptyCount = $events ? 0 : (int) $this->state->get($emptyKey, 0) + 1;
+      $this->state->set($emptyKey, $emptyCount);
+      if ($events || $emptyCount >= 2) {
         foreach ($mapped as $key => $old) {
           if (isset($events[$key]) || (int) $old['list_id'] !== $list ||
               (int) $old['starts_at'] < $from || (int) $old['starts_at'] >= $until) {

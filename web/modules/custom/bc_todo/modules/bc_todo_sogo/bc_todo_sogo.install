@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function bc_todo_sogo_schema(): array {
+  return [
+    'bc_todo_sogo_map' => [
+      'description' => 'Stable CalDAV UID/recurrence -> Faciendo task mapping.',
+      'fields' => [
+        'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'event_key' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+        'task_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'list_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'starts_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'fingerprint' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+      ],
+      'primary key' => ['uid', 'event_key'],
+      'indexes' => [
+        'list' => ['list_id'],
+        'task' => ['task_id'],
+        'window' => ['uid', 'starts_at'],
+      ],
+    ],
+  ];
+}
+
+/**
+ * Remove the module's own settings and secrets when uninstalled.
+ *
+ * Imported meetings remain as normal Faciendo tasks.
+ */
+function bc_todo_sogo_uninstall(): void {
+  \Drupal::keyValue('bc_todo_sogo')->deleteAll();
+}

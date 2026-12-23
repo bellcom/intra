@@ -11,3 +11,5 @@ outbound_signature: ''
 receipt_enabled: false
 receipt_opening_hours: ''
 receipt_after_hours_notice: ''
+after_hours_auto_reply_enabled: false
+staffing_schedule: ''

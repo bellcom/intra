@@ -1,9 +1,12 @@
 /**
- * Lightweight @mention picker for internal BC Support notes.
- * Uses the existing Drupal editor, including CKEditor 5 contenteditable.
+ * @mention picker for internal BC Support notes.
+ *
+ * CKEditor 5 must be edited through its model: direct DOM modifications
+ * disappear when CKEditor re-renders or submits the form.
  */
 (function (Drupal, once) {
   'use strict';
+
   Drupal.behaviors.bcSupportNoteMentions = {
     attach(context) {
       once('bc-support-mention-form',
@@ -11,78 +14,95 @@
         context).forEach((form) => {
         const input = form.querySelector('textarea[name="body[value]"]');
         if (!input) return;
+
         const picker = document.createElement('div');
         picker.className = 'bc-support-mention-picker';
         picker.setAttribute('role', 'listbox');
         picker.hidden = true;
-        input.closest('.form-item')?.append(picker) || input.after(picker);
-        let target = input, current = 0, items = [];
-        const close = () => { picker.hidden = true; picker.replaceChildren(); items = []; };
-        const selectionText = () => {
-          if (target.isContentEditable) {
-            const selection = window.getSelection();
-            if (!selection || !selection.rangeCount) return '';
-            const range = selection.getRangeAt(0).cloneRange();
-            if (!target.contains(range.startContainer)) return '';
-            range.selectNodeContents(target);
-            range.setEnd(selection.anchorNode, selection.anchorOffset);
-            return range.toString().slice(-100);
-          }
-          return target.value.substring(0, target.selectionStart).slice(-100);
+        (input.closest('.form-item') || input.parentElement).append(picker);
+
+        let target = input;
+        let requestSerial = 0;
+        let lastToken = '';
+
+        const getEditor = () => {
+          const id = input.getAttribute('data-ckeditor5-id');
+          return id && Drupal.CKEditor5Instances?.get(id) || null;
         };
-        function insert(value) {
-          target.focus();
+        const close = () => {
+          requestSerial++;
+          picker.hidden = true;
+          picker.replaceChildren();
+        };
+        const prefix = () => {
           if (target.isContentEditable) {
-            const selection = window.getSelection();
-            if (!selection || !selection.rangeCount) return;
-            const range = selection.getRangeAt(0);
-            const before = selectionText();
+            const editor = getEditor();
+            if (!editor) return '';
+            const position = editor.model.document.selection.getFirstPosition();
+            const text = position?.textNode;
+            if (!text) return '';
+            const index = position.offset - text.startOffset;
+            return text.data.slice(0, index).slice(-100);
+          }
+          return input.value.slice(0, input.selectionStart).slice(-100);
+        };
+
+        const insert = (name) => {
+          const mention = '@' + name + ' ';
+          if (target.isContentEditable) {
+            const editor = getEditor();
+            if (!editor) return;
+            let applied = false;
+            editor.model.change((writer) => {
+              const selection = editor.model.document.selection;
+              const position = selection.getFirstPosition();
+              const text = position?.textNode;
+              if (!text || !selection.isCollapsed) return;
+              const index = position.offset - text.startOffset;
+              const before = text.data.slice(0, index);
+              const match = before.match(/@([\p{L}\p{N}_.-]*)$/u);
+              if (!match) return;
+              const start = writer.createPositionAt(text, index - match[0].length);
+              const end = writer.createPositionAt(text, index);
+              editor.model.insertContent(writer.createText(mention), writer.createRange(start, end));
+              applied = true;
+            });
+            if (applied) editor.editing.view.focus();
+          }
+          else {
+            const before = input.value.slice(0, input.selectionStart);
             const match = before.match(/@([\p{L}\p{N}_.-]*)$/u);
             if (!match) return;
-            try {
-              range.setStart(range.startContainer, Math.max(0, range.startOffset - match[0].length));
-              range.deleteContents();
-              const content = document.createTextNode('@' + value + ' ');
-              range.insertNode(content);
-              range.setStartAfter(content);
-              range.collapse(true);
-              selection.removeAllRanges();
-              selection.addRange(range);
-              target.dispatchEvent(new Event('input', {bubbles: true}));
-            } catch (_error) {
-              document.execCommand('insertText', false, '@' + value + ' ');
-            }
-          } else {
-            const before = target.value.substring(0, target.selectionStart);
-            const match = before.match(/@([\p{L}\p{N}_.-]*)$/u);
-            if (!match) return;
-            const start = target.selectionStart - match[0].length;
-            target.setRangeText('@' + value + ' ', start, target.selectionStart, 'end');
-            target.dispatchEvent(new Event('input', {bubbles: true}));
+            const start = input.selectionStart - match[0].length;
+            input.setRangeText(mention, start, input.selectionStart, 'end');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
           }
           close();
-        }
-        async function refresh() {
-          const value = selectionText();
-          const match = value.match(/(?:^|[\s(])@([\p{L}\p{N}_.-]*)$/u);
+        };
+
+        const refresh = async () => {
+          const match = prefix().match(/(?:^|[\s(])@([\p{L}\p{N}_.-]*)$/u);
           if (!match) { close(); return; }
-          const token = match[1];
-          const request = ++current;
+          lastToken = match[1];
+          const serial = ++requestSerial;
           try {
-            const response = await fetch(Drupal.url('support/medarbejdere/omtale') + '?q=' + encodeURIComponent(token), {
-              credentials: 'same-origin', headers: {'Accept': 'application/json'}
-            });
+            const response = await fetch(
+              Drupal.url('support/medarbejdere/omtale') + '?q=' + encodeURIComponent(lastToken),
+              { credentials: 'same-origin', headers: { Accept: 'application/json' } }
+            );
             if (!response.ok) { close(); return; }
             const result = await response.json();
-            if (request !== current) return;
+            if (serial !== requestSerial) return;
             picker.replaceChildren();
-            items = result;
-            items.forEach((user) => {
+            result.forEach((user) => {
               const option = document.createElement('button');
               option.type = 'button';
               option.className = 'bc-support-mention-option';
               option.setAttribute('role', 'option');
               option.textContent = user.label + (user.name !== user.label ? ' (@' + user.name + ')' : '');
+              // Keep CKEditor's model selection intact when clicking the list.
+              option.addEventListener('pointerdown', (event) => event.preventDefault());
               option.addEventListener('mousedown', (event) => event.preventDefault());
               option.addEventListener('click', (event) => {
                 event.preventDefault();
@@ -90,17 +110,23 @@
               });
               picker.append(option);
             });
-            picker.hidden = !items.length;
-          } catch (_) { close(); }
-        }
+            picker.hidden = !result.length;
+          }
+          catch (_error) { close(); }
+        };
+
         form.addEventListener('input', (event) => {
-          if (event.target === input || event.target.isContentEditable && event.target.closest('.ck-editor')) {
-            target = event.target.isContentEditable ? event.target : input;
+          const editTarget = event.target.closest?.('.ck-editor__editable[contenteditable="true"]');
+          if (event.target === input || editTarget) {
+            target = editTarget || input;
             refresh();
           }
         });
         form.addEventListener('keydown', (event) => {
-          if (!picker.hidden && event.key === 'Escape') { close(); event.preventDefault(); }
+          if (!picker.hidden && event.key === 'Escape') {
+            close();
+            event.preventDefault();
+          }
         });
         form.addEventListener('click', (event) => {
           if (!picker.contains(event.target)) close();

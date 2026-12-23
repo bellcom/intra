@@ -1,4 +1,4 @@
-# BC Todo – 0.4.1
+# BC Todo – 0.4.2
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -34,11 +34,15 @@ list or task data is removed.
   One active eligible Drupal user can be assigned to at most one shared list;
   an assignment selects that list by default at /todo without changing ownership.
   Making a list private or deleting it releases the assignment.
-- Sort by manual order (drag/drop or Flyt op/Flyt ned in the task menu),
-  creation/modification date, priority, deadline and title. Manual ordering
-  is shared and persisted, within open/completed groups. Reordering is disabled
-  while searching or filtering by tag. View sort and completion settings are
-  saved per list and user in the current browser.
+- Combine independent priority and title sorting with one date criterion
+  (no date, deadline, creation date, or modification date). Priority ranks
+  first, then the chosen date, then title if enabled. Deadlines sort earliest
+  first (missing dates last within each priority group); creation and
+  modification sort newest first. Manual order resets all three criteria.
+  Drag/drop or Flyt op/Flyt ned in the task menu persists manual order within
+  open/completed groups and is disabled with active sorting, search or tag
+  filtering. View sort and completion settings are saved per list and user
+  in the current browser; older preferences remain supported.
 - Export all tasks in accessible lists as CSV or iCalendar (VTODO).
   RSS is only available for shared lists and requires an authenticated Drupal
   session with BC Todo permission. No anonymous publication.

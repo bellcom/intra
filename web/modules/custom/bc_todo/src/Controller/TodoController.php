@@ -127,7 +127,14 @@ final class TodoController extends ControllerBase {
   public function tasks(Request $request): JsonResponse {
     $list = $request->query->getInt('list');
     $search = mb_substr($request->query->getString('s'), 0, 250);
-    $rows = $this->repository->tasks($list, $request->query->getBoolean('compl'), $search, $request->query->getInt('sort', 2));
+    $rows = $this->repository->tasks(
+      $list,
+      $request->query->getBoolean('compl'),
+      $search,
+      $request->query->getInt('sort', 2),
+      $request->query->has('priority') ? $request->query->getBoolean('priority') : NULL,
+      $request->query->has('title') ? $request->query->getBoolean('title') : NULL,
+    );
     return $this->json(['list' => $rows, 'total' => count($rows)]);
   }
 

@@ -55,6 +55,8 @@ MytinytodoAjaxApi.prototype = {
         if (params.tag && params.tag != '') q += '&t=' + encodeURIComponent(params.tag);
         if (params.setCompl && params.setCompl != 0) q += '&setCompl=1';
         if (params.saveSort && params.saveSort != 0) q += '&saveSort=1';
+        if (typeof params.priority !== 'undefined') q += '&priority=' + (params.priority ? 1 : 0);
+        if (typeof params.title !== 'undefined') q += '&title=' + (params.title ? 1 : 0);
 
         $.getJSON(mytinytodo.apiUrl + 'tasks' + (mytinytodo.apiUrl.indexOf('?') > -1 ? '&' : '?') +
             'list='+params.list+'&compl='+params.compl+'&sort='+params.sort+q,

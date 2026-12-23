@@ -62,7 +62,7 @@ const moduleDir = path.resolve(__dirname, '../..');
         const headers = {};
         const xhr = { setRequestHeader(k, v) { headers[k] = v; }, fail() {} };
         prefilter({ url, type: method }, {}, xhr);
-        window.testCalls.push({ method, path: u.pathname, data, headers });
+        window.testCalls.push({ method, path: u.pathname, data, headers, query: Object.fromEntries(u.searchParams) });
         const list = Number(u.searchParams.get('list'));
         let result;
         if (method === 'GET') {
@@ -165,6 +165,27 @@ const moduleDir = path.resolve(__dirname, '../..');
     assert.ok(filterSizes.sortWidth <= 150 && filterSizes.tagWidth <= 150);
     assert.ok(filterSizes.height <= 27, 'Keep the desktop filter toolbar on one compact line');
     await themeStyle.evaluate(el => el.remove());
+
+    const listMenu = page.getByRole('button', {name:'Listehandlinger for Medarbejder A', exact:true});
+    const dateGroup = page.getByRole('group', {name:'Datosortering – vælg én'});
+    await listMenu.click();
+    await page.getByRole('button', {name:'Sortér efter prioritet', exact:true}).click();
+    assert.equal(await page.locator('[data-todo=sort-priority]').isChecked(), true);
+    assert.equal(await page.locator('[data-todo=sort]').inputValue(), '2');
+    await listMenu.click();
+    assert.equal(await dateGroup.locator('[aria-current=true]').count(), 1);
+    await dateGroup.getByRole('button', {name:'Sortér efter oprettelsesdato', exact:true}).click();
+    assert.equal(await page.locator('[data-todo=sort-priority]').isChecked(), true);
+    assert.equal(await page.locator('[data-todo=sort]').inputValue(), '3');
+    const sortQuery = await page.evaluate(() => window.testCalls.filter(c => c.method === 'GET' && c.path.endsWith('/tasks')).at(-1).query);
+    assert.equal(sortQuery.sort, '3');
+    assert.equal(sortQuery.priority, '1');
+    await listMenu.click();
+    assert.equal(await dateGroup.locator('[aria-current=true]').innerText(), 'Sortér efter oprettelsesdato');
+    await listMenu.click();
+    await page.locator('[data-todo=sort-priority]').uncheck();
+    await page.locator('[data-todo=sort]').selectOption('2');
+
 
     assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('href'), 'https://example.com/project/123');
     assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('target'), '_blank');

@@ -201,7 +201,7 @@ final class TodoRepository {
     });
   }
 
-  public function tasks(int $list, bool $completed, string $search, int $sort): array {
+  public function tasks(int $list, bool $completed, string $search, int $sort, ?bool $priority = NULL, ?bool $title = NULL): array {
     $this->list($list);
     $query = $this->database->select('bc_todo_task', 't')->fields('t')
       ->condition('t.list_id', $list);
@@ -215,32 +215,43 @@ final class TodoRepository {
         ->condition('t.note', $like, 'LIKE')
         ->condition('t.tags', $like, 'LIKE'));
     }
+    // The old API uses a single sort code; optional flags enable combinations.
+    $legacy = $priority === NULL && $title === NULL;
+    $priority ??= $sort === 1;
+    $title ??= $sort === 5;
+    $date = match ($sort) {
+      0, 5 => 0,
+      1, 2 => 2,
+      4 => 4,
+      default => 3,
+    };
     $query->orderBy('t.compl');
-    if ($sort === 0) {
-      $query->addExpression('CASE WHEN t.manual_order = 0 THEN 1 ELSE 0 END', 'unpositioned');
-      $query->orderBy('unpositioned')->orderBy('t.manual_order')->orderBy('t.id');
-      return $this->rows($query->execute());
-    }
-    if ($sort === 1) {
+    if ($priority) {
       $query->orderBy('t.prio', 'DESC');
     }
-    if ($sort === 1 || $sort === 2) {
+    if ($date === 2) {
       $query->addExpression('CASE WHEN t.duedate IS NULL THEN 1 ELSE 0 END', 'missing_due');
       $query->orderBy('missing_due')->orderBy('t.duedate');
-      if ($sort === 2) {
+      if ($legacy && $sort === 2) {
         $query->orderBy('t.prio', 'DESC');
       }
     }
-    elseif ($sort === 4) {
+    elseif ($date === 4) {
       $query->orderBy('t.changed', 'DESC');
     }
-    elseif ($sort === 5) {
-      $query->orderBy('t.title');
-    }
-    else {
+    elseif ($date === 3) {
       $query->orderBy('t.created', 'DESC');
     }
-    $query->orderBy('t.id', 'DESC');
+    if ($title) {
+      $query->orderBy('t.title');
+    }
+    if ($date === 0 && !$title) {
+      $query->addExpression('CASE WHEN t.manual_order = 0 THEN 1 ELSE 0 END', 'unpositioned');
+      $query->orderBy('unpositioned')->orderBy('t.manual_order')->orderBy('t.id');
+    }
+    else {
+      $query->orderBy('t.id', 'DESC');
+    }
     return $this->rows($query->execute());
   }
 

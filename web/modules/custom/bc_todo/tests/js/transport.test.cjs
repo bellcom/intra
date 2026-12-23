@@ -30,6 +30,7 @@ test('upstream driver loads and posts with Drupal noConflict (no global $)', () 
   let answer;
   api.request('loadLists', {}, data => { answer = data; });
   assert.equal(answer.list.length, 0);
+  api.request('loadTasks', {list:42, compl:0, sort:2, priority:true, title:false}, data => { answer = data; });
   api.request('addList', {name: 'Skifter', shared: true, assigned_uid: 8}, data => { answer = data; });
   assert.equal(answer.id, 42);
   api.request('newTask', {title: '+2 Backup', list: 42, tag: ''}, data => { answer = data; });
@@ -44,6 +45,7 @@ test('upstream driver loads and posts with Drupal noConflict (no global $)', () 
   api.request('deleteList', {list: 42}, data => { answer = data; });
   assert.deepEqual(calls, [
     {url: '/todo/api/lists', method: 'GET'},
+    {url: '/todo/api/tasks?list=42&compl=0&sort=2&priority=1&title=0', method: 'GET'},
     {url: '/todo/api/lists', method: 'POST', body: {action: 'new', name: 'Skifter', shared: true, assigned_uid: 8}},
     {url: '/todo/api/tasks', method: 'POST', body: {action: 'newSimple', list: 42, title: '+2 Backup', tag: ''}},
     {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'note', note: 'Ny note'}},

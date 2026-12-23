@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-async function board(tasks = [], listData = {list:[{id:1,name:'Testliste'}]}) {
+async function board(tasks = [], listData = {list:[{id:1,name:'Testliste'}]}, savedPreferences = {}) {
   const node = tag => ({
     tagName: typeof tag === 'string' ? tag.toUpperCase() : '', children: [], attributes: {},
     events: {}, elements: {}, value: '', hidden: false, textContent: '',
@@ -38,6 +38,7 @@ async function board(tasks = [], listData = {list:[{id:1,name:'Testliste'}]}) {
     URL, Option: function(text, value) { this.text = text; this.value = value; },
     FormData: function(form) { return Object.entries(form.elements).map(([k,v]) => [k,v.value]); },
     console, confirm: () => true, location: {href:'https://test.invalid/todo'},
+    localStorage: {getItem: key => savedPreferences[key] ?? null, setItem: (key, value) => { savedPreferences[key] = value; }},
     MytinytodoAjaxApi: class {
       request(action, params, done) {
         calls.push({action, params});
@@ -221,4 +222,62 @@ test('manual order exposes task move controls only without an active filter', as
   get('tag').events.change();
   assert.notEqual(get('tasks').children[0].draggable, true);
   assert.equal(find(get('tasks').children[0], 'Flyt ned'), undefined);
+});
+
+
+test('priority and title combine with one date criterion, persist and reset manually', async () => {
+  const saved = {'bc-todo:/todo/api/:7:1': JSON.stringify({sort: 1, completed: true})};
+  const {get, calls} = await board([{id:1,title:'Opgave',prio:2,compl:0}], {
+    list:[{id:1,name:'Første'},{id:2,name:'Anden'}], current_uid:7, default_list:1,
+  }, saved);
+  const allNodes = node => [node, ...(node.children || []).flatMap(allNodes)];
+  const menu = label => allNodes(get('tabs')).find(n => n.tagName === 'BUTTON' && n.textContent === label);
+  const last = () => calls.filter(c => c.action === 'loadTasks').at(-1).params;
+  const assertDate = label => {
+    const group = allNodes(get('tabs')).find(n => n.className === 'bc-todo-list-date-group');
+    assert.deepEqual(group.children.filter(n => n.attributes['aria-current'] === 'true').map(n => n.textContent), [label]);
+  };
+  assert.equal(last().priority, true, 'Legacy priority sort migrates to priority plus deadline');
+  assert.equal(last().sort, 2);
+  assert.equal(last().compl, 1);
+  assertDate('Sortér efter deadline');
+  menu('Sortér efter oprettelsesdato').events.click();
+  assert.equal(last().sort, 3);
+  assert.equal(last().priority, true);
+  assertDate('Sortér efter oprettelsesdato');
+  menu('Sortér efter titel').events.click();
+  assert.equal(last().title, true);
+  assert.equal(last().priority, true);
+  assert.equal(last().sort, 3);
+  assert.equal(menu('Sortér efter prioritet').attributes['aria-pressed'], 'true');
+  assert.equal(menu('Sortér efter titel').attributes['aria-pressed'], 'true');
+  menu('Sortér efter ændringsdato').events.click();
+  assertDate('Sortér efter ændringsdato');
+  assert.equal(last().priority, true);
+  assert.equal(last().title, true);
+  assert.equal(last().sort, 4);
+  menu('Anden').events.click();
+  assert.equal(last().sort, 2);
+  assert.equal(last().priority, false);
+  assert.equal(last().title, false);
+  menu('Første').events.click();
+  assert.equal(last().sort, 4);
+  assert.equal(last().priority, true);
+  assert.equal(last().title, true);
+  assert.equal(JSON.parse(saved['bc-todo:/todo/api/:7:1']).priority, true);
+  menu('Ingen datosortering').events.click();
+  assertDate('Ingen datosortering');
+  assert.equal(last().priority, true);
+  assert.equal(last().title, true);
+  assert.notEqual(get('tasks').children[0].draggable, true);
+  menu('Manuel rækkefølge').events.click();
+  assert.equal(last().sort, 0);
+  assert.equal(last().priority, false);
+  assert.equal(last().title, false);
+  assert.equal(get('tasks').children[0].draggable, true);
+  get('sort-priority').checked = true;
+  get('sort-priority').events.change();
+  assert.equal(last().priority, true);
+  assert.equal(menu('Sortér efter prioritet').attributes['aria-pressed'], 'true');
+  assert.notEqual(get('tasks').children[0].draggable, true);
 });

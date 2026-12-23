@@ -17,10 +17,9 @@
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
     let editingList = null, currentUid = 0, loadedLists = false, dragTask = null;
     const preferences = new Map();
-    const sorts = [
-      [0, 'Manuel rækkefølge'], [3, 'Sortér efter oprettelsesdato'],
-      [1, 'Sortér efter prioritet'], [2, 'Sortér efter deadline'],
-      [4, 'Sortér efter ændringsdato'], [5, 'Sortér efter titel'],
+    const dateSorts = [
+      [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
+      [3, 'Sortér efter oprettelsesdato'], [4, 'Sortér efter ændringsdato'],
     ];
     let token = '', driver, noteOnly = false, notesVisible = false;
     const noteOverrides = new Map();
@@ -97,12 +96,22 @@
         try { value = JSON.parse(window.localStorage.getItem(listPreferenceKey(id))); }
         catch { /* Browser storage is optional. */ }
       }
-      get('sort').value = sorts.some(([sort]) => sort === Number(value?.sort)) && value?.sort !== undefined ? String(value.sort) : '2';
+      // Preserve the meaning of older, mutually exclusive sort preferences.
+      const legacySort = value?.sort === undefined ? 2 : Number(value.sort);
+      const date = legacySort === 1 ? 2 : legacySort === 5 ? 0 : legacySort;
+      get('sort').value = dateSorts.some(([sort]) => sort === date) ? String(date) : '2';
+      get('sort-priority').checked = value?.priority === true || (value?.priority === undefined && legacySort === 1);
+      get('sort-title').checked = value?.title === true || (value?.title === undefined && legacySort === 5);
       get('completed').checked = value?.completed === true;
     }
     function savePreferences() {
       if (selected === null) return;
-      const value = {sort: Number(get('sort').value), completed: get('completed').checked};
+      const value = {
+        sort: Number(get('sort').value),
+        priority: get('sort-priority').checked,
+        title: get('sort-title').checked,
+        completed: get('completed').checked,
+      };
       preferences.set(selected, value);
       try { window.localStorage.setItem(listPreferenceKey(selected), JSON.stringify(value)); }
       catch { /* Keep in-memory preference if storage is unavailable. */ }
@@ -201,6 +210,8 @@
         list: selected,
         compl: get('completed').checked ? 1 : 0,
         sort: Number(get('sort').value),
+        priority: get('sort-priority').checked,
+        title: get('sort-title').checked,
         search: '',
       }, data => {
         tasks = data.list || [];
@@ -417,15 +428,37 @@
         panel.append(el('p', 'bc-todo-menu-empty', 'RSS-feed (kun fælles lister)'));
       }
       panel.append(el('div', 'bc-todo-menu-separator'));
-      sorts.forEach(([sort, label]) => {
+      const manual = button('Manuel rækkefølge', () => {
+        get('sort').value = '0';
+        get('sort-priority').checked = false;
+        get('sort-title').checked = false;
+        changeView();
+      }, 'bc-todo-list-option');
+      manual.setAttribute('aria-current', String(noSort()));
+      panel.append(manual);
+      [['sort-priority', 'Sortér efter prioritet'], ['sort-title', 'Sortér efter titel']].forEach(([name, label]) => {
         const item = button(label, () => {
-          closeMenus();
+          get(name).checked = !get(name).checked;
+          changeView();
+        }, 'bc-todo-list-option');
+        item.setAttribute('aria-pressed', String(get(name).checked));
+        panel.append(item);
+      });
+      panel.append(el('div', 'bc-todo-menu-separator'));
+      const dates = el('div', 'bc-todo-list-date-group');
+      dates.setAttribute('role', 'group');
+      dates.setAttribute('aria-label', 'Datosortering – vælg én');
+      dates.append(el('div', 'bc-todo-menu-label', 'Datosortering'));
+      dateSorts.forEach(([sort, label]) => {
+        const item = button(label, () => {
           get('sort').value = String(sort);
           changeView();
         }, 'bc-todo-list-option');
         item.setAttribute('aria-current', String(Number(get('sort').value) === sort));
-        panel.append(item);
+        dates.append(item);
       });
+      dates.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') closeSubmenus(panel); });
+      panel.append(dates);
       panel.append(el('div', 'bc-todo-menu-separator'));
       const completed = button('Vis afsluttede opgaver', () => {
         closeMenus();
@@ -439,8 +472,11 @@
       });
       return actions;
     }
+    function noSort() {
+      return Number(get('sort').value) === 0 && !get('sort-priority').checked && !get('sort-title').checked;
+    }
     function manualMode() {
-      return Number(get('sort').value) === 0 && !get('tag').value && !get('search').value.trim();
+      return noSort() && !get('tag').value && !get('search').value.trim();
     }
     function reorder(task, target, after) {
       if (!manualMode() || Number(task.id) === Number(target.id) || Number(task.compl) !== Number(target.compl)) return;
@@ -707,7 +743,7 @@
       if (editing) values.id = editing.id;
       request(editing ? 'editTask' : 'fullNewTask', values, done);
     });
-    ['sort', 'completed'].forEach(name => get(name).addEventListener('change', changeView));
+    ['sort', 'sort-priority', 'sort-title', 'completed'].forEach(name => get(name).addEventListener('change', changeView));
     get('search').addEventListener('input', renderTasks);
     get('tag').addEventListener('change', renderTasks);
     get('tag-clear').addEventListener('click', () => {

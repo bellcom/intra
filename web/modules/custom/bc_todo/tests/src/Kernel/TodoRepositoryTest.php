@@ -198,4 +198,28 @@ final class TodoRepositoryTest extends KernelTestBase {
   }
 
 
+  public function testCombinedSorting(): void {
+    $repository = $this->repository(10);
+    $list = $repository->createList('Sortering', FALSE);
+    $fields = ['note' => '', 'tags' => '', 'compl' => 0];
+    $a = $repository->createTask($list, $fields + ['title' => 'Zebra', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => 100, 'changed' => 500]);
+    $b = $repository->createTask($list, $fields + ['title' => 'Beta', 'prio' => 1, 'duedate' => '2027-01-01', 'created' => 400, 'changed' => 500]);
+    $c = $repository->createTask($list, $fields + ['title' => 'Alfa', 'prio' => 2, 'duedate' => NULL, 'created' => 300, 'changed' => 300]);
+    $d = $repository->createTask($list, $fields + ['title' => 'Delta', 'prio' => 2, 'duedate' => '2027-01-02', 'created' => 200, 'changed' => 400]);
+    $e = $repository->createTask($list, $fields + ['title' => 'Zulu', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => 100, 'changed' => 200]);
+    $order = static fn(int $date, bool $priority, bool $title) => array_map('intval', array_column($repository->tasks($list, FALSE, '', $date, $priority, $title), 'id'));
+
+    $this->assertSame([$d, $e, $a, $c, $b], $order(2, TRUE, FALSE));
+    $this->assertSame([$b, $d, $e, $a, $c], $order(2, FALSE, FALSE));
+    $this->assertSame([$c, $d, $e, $a, $b], $order(3, TRUE, FALSE));
+    $this->assertSame([$a, $d, $c, $e, $b], $order(4, TRUE, FALSE));
+    $this->assertSame([$c, $d, $a, $e, $b], $order(0, TRUE, TRUE));
+    $this->assertSame([$d, $a, $e, $c, $b], $order(2, TRUE, TRUE));
+    $this->assertSame([$a, $c, $d, $e, $b], $order(0, TRUE, FALSE));
+    $this->assertSame([$a, $b, $c, $d, $e], $order(0, FALSE, FALSE));
+    $this->assertSame([$c, $b, $d, $a, $e], $order(0, FALSE, TRUE));
+    $this->assertSame($order(2, TRUE, FALSE), array_map('intval', array_column($repository->tasks($list, FALSE, '', 1), 'id')));
+  }
+
+
 }

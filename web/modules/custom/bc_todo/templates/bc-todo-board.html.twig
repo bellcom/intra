@@ -41,16 +41,16 @@
       </div>
       <div class="bc-todo-filters">
         <label class="bc-todo-check"><input type="checkbox" data-todo="completed"> Vis afsluttede</label>
-        <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Sortér</span>
+        <label class="bc-todo-check"><input type="checkbox" data-todo="sort-priority"> Prioritet</label>
+        <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Datosortering</span>
           <select data-todo="sort">
-            <option value="0">Manuel rækkefølge</option>
+            <option value="0">Ingen dato</option>
             <option value="2" selected>Deadline</option>
-            <option value="1">Prioritet</option>
             <option value="3">Senest oprettet</option>
             <option value="4">Senest ændret</option>
-            <option value="5">Titel</option>
           </select>
         </label>
+        <label class="bc-todo-check"><input type="checkbox" data-todo="sort-title"> Titel</label>
         <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Tags</span>
           <select data-todo="tag"><option value="">Alle tags</option></select>
         </label>

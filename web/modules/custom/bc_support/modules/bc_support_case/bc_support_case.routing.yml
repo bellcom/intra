@@ -73,3 +73,11 @@ bc_support_case.delete:
   requirements:
     _permission: 'delete bc support cases'
     case_id: '[0-9]+'
+
+bc_support_case.mention_search:
+  path: '/support/medarbejdere/omtale'
+  defaults:
+    _controller: '\Drupal\bc_support_case\Controller\MentionController::search'
+  requirements:
+    _permission: 'manage bc support cases'
+  methods: [GET]

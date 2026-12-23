@@ -73,3 +73,13 @@ correspondence_images:
   dependencies:
     - core/drupal
     - core/once
+
+note_mentions:
+  js:
+    js/note-mentions.js: {}
+  css:
+    theme:
+      css/note-mentions.css: {}
+  dependencies:
+    - core/drupal
+    - core/once

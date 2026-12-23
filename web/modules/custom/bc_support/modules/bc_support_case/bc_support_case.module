@@ -9,6 +9,20 @@
  * Implements hook_mail().
  */
 function bc_support_case_mail($key, &$message, $params): void {
+  if ($key === 'staff_notification') {
+    // Internal-only notification; never re-use the customer reply template.
+    $from = (string) ($params['from_address'] ?? '');
+    if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
+      throw new \RuntimeException('Support notification requires configured sender.');
+    }
+    $message['from'] = $from;
+    $message['headers']['From'] = $from;
+    $message['headers']['Auto-Submitted'] = 'auto-generated';
+    $message['headers']['X-Auto-Response-Suppress'] = 'All';
+    $message['subject'] = (string) ($params['subject'] ?? 'BC Support – intern besked');
+    $message['body'][] = (string) ($params['body'] ?? '');
+    return;
+  }
   if ($key !== 'staff_reply') {
     return;
   }

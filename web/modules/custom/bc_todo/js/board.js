@@ -386,7 +386,25 @@
       });
     }
     function placeMenu(panel) {
-      panel.classList.remove('opens-up', 'opens-left');
+      panel.classList.remove('opens-up', 'opens-left', 'is-fixed');
+      panel.style.removeProperty('left');
+      panel.style.removeProperty('top');
+      panel.style.removeProperty('right');
+      panel.style.removeProperty('bottom');
+      if (panel.closest('.bc-todo-tabs')) {
+        // Fixed placement keeps the menu outside the horizontal scroll clip.
+        const toggle = panel.parentElement.querySelector('.bc-todo-menu-toggle');
+        const anchor = toggle.getBoundingClientRect();
+        const width = panel.offsetWidth;
+        const height = panel.offsetHeight;
+        const left = Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8));
+        const top = anchor.bottom + height + 8 <= window.innerHeight
+          ? anchor.bottom + 3 : Math.max(8, anchor.top - height - 3);
+        panel.classList.add('is-fixed');
+        panel.style.left = left + 'px';
+        panel.style.top = top + 'px';
+        return;
+      }
       const rect = panel.getBoundingClientRect();
       if (rect.right > window.innerWidth - 8) panel.classList.add('opens-left');
       if (rect.bottom > window.innerHeight - 8 && rect.top > panel.offsetHeight) {

@@ -435,6 +435,18 @@
     function listMenu(list) {
       const id = Number(list.id);
       const {actions, panel} = menuShell('bc-todo-list-actions-' + id, 'Listehandlinger for ' + list.name, 'bc-todo-list-actions');
+      const position = lists.findIndex(item => Number(item.id) === id);
+      const moveLeft = button('Flyt fane til venstre', () => {
+        closeMenus();
+        if (position > 0) reorderTab(id, Number(lists[position - 1].id), false);
+      });
+      moveLeft.disabled = position <= 0;
+      const moveRight = button('Flyt fane til højre', () => {
+        closeMenus();
+        if (position >= 0 && position < lists.length - 1) reorderTab(id, Number(lists[position + 1].id), true);
+      });
+      moveRight.disabled = position >= lists.length - 1;
+      panel.append(moveLeft, moveRight, el('div', 'bc-todo-menu-separator'));
       if (list.can_manage === true) {
         panel.append(button('Redigér liste', () => {
           closeMenus();

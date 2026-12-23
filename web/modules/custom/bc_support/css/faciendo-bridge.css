@@ -144,3 +144,59 @@
   padding: .6rem 1rem;
   text-decoration: none;
 }
+
+/* Exact Faciendo deadline palette (bc_todo/css/board.css).
+   Status is based on the task's due date, not just completed/open state. */
+.bc-support-faciendo-overview__entry {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 320px;
+  border-radius: 12px;
+  background: #ecefea;
+  color: #39453b;
+}
+.bc-support-faciendo-overview__entry .bc-support-faciendo-overview__task {
+  min-width: 0;
+  max-width: 285px;
+  background: transparent;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  color: inherit;
+  text-overflow: ellipsis;
+  padding: .15rem .4rem;
+}
+.bc-support-faciendo-overview__entry:has(.is-overdue) { background: #f9d6c6; color: #a23018; }
+.bc-support-faciendo-overview__entry:has(.is-today) { background: #cfdf9a; color: #324915; }
+.bc-support-faciendo-overview__entry:has(.is-tomorrow) { background: #d8e2d9; color: #354d3a; }
+.bc-support-faciendo-overview__entry:has(.is-completed) { background: #ecefea; color: #66716a; }
+.bc-support-faciendo-overview__entry .bc-support-faciendo-overview__task.is-completed {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-decoration: line-through;
+}
+.bc-support-faciendo-overview__entry .bc-support-faciendo-overview__task:hover {
+  background: rgba(255,255,255,.25);
+}
+.bc-support-faciendo-overview__delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 21px;
+  width: 21px;
+  min-height: 23px;
+  padding: 0 4px;
+  border-left: 1px solid rgba(30,40,30,.12);
+  border-radius: 0 12px 12px 0;
+  color: inherit;
+  opacity: .7;
+  font: 600 16px/1 system-ui,sans-serif;
+  text-decoration: none !important;
+}
+.bc-support-faciendo-overview__delete:hover,
+.bc-support-faciendo-overview__delete:focus-visible {
+  opacity: 1;
+  background: rgba(255,255,255,.4);
+  color: #9e332b;
+}

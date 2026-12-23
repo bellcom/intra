@@ -160,6 +160,69 @@ final class CaseFaciendo {
   }
 
   /**
+   * Check access to a task linked to this specific support case.
+   *
+   * Editing or deleting another user's private task requires BC Todo manager
+   * access. For shared lists, the actor must be the assigned Drupal user or
+   * a BC Todo manager; generic support access does not permit deletion.
+   */
+  public static function deletableTask(int $caseId, int $taskId, \Drupal\Core\Session\AccountInterface $account): ?array {
+    if (!self::enabled() || !$account->hasPermission('manage bc support cases')
+      || !$account->hasPermission('use bc todo') || $caseId < 1 || $taskId < 1) {
+      return NULL;
+    }
+    $db = \Drupal::database();
+    $query = $db->select('bc_support_case_todo', 'm');
+    $query->innerJoin('bc_todo_task', 't', 't.id = m.task_id');
+    $query->innerJoin('bc_todo_list', 'l', 'l.id = t.list_id');
+    $assignment = $query->leftJoin('bc_todo_list_assignment', 'a', 'a.list_id = l.id');
+    $query->fields('t', ['id', 'list_id', 'title']);
+    $query->addField('l', 'shared');
+    $query->addField('l', 'owner');
+    $query->addField($assignment, 'uid', 'assigned_uid');
+    $row = $query->condition('m.case_id', $caseId)
+      ->condition('m.task_id', $taskId)->execute()->fetchAssoc();
+    if (!$row) {
+      return NULL;
+    }
+    $uid = (int) $account->id();
+    if (!$account->hasPermission('manage bc todo') &&
+        ((int) $row['shared'] === 1
+          ? (int) ($row['assigned_uid'] ?? 0) !== $uid
+          : (int) $row['owner'] !== $uid)) {
+      return NULL;
+    }
+    return $row;
+  }
+
+  /**
+   * Delete one linked task, not its support case or other tasks.
+   */
+  public static function deleteLinkedTask(int $caseId, int $taskId, \Drupal\Core\Session\AccountInterface $account): void {
+    if (!self::deletableTask($caseId, $taskId, $account)) {
+      throw new AccessDeniedHttpException();
+    }
+    $db = \Drupal::database();
+    $transaction = $db->startTransaction();
+    try {
+      // Recheck the link under transaction before deleting the task.
+      if (!self::deletableTask($caseId, $taskId, $account)) {
+        throw new AccessDeniedHttpException();
+      }
+      $db->delete('bc_support_case_todo')
+        ->condition('case_id', $caseId)->condition('task_id', $taskId)->execute();
+      $db->delete('bc_todo_task')->condition('id', $taskId)->execute();
+      // Only a task created via the support bridge is deleted here.
+      // Other module-owned relations are not modified by this action.
+      unset($transaction);
+    }
+    catch (\Throwable $e) {
+      $transaction->rollBack();
+      throw $e;
+    }
+  }
+
+  /**
    * Tasks linked to the ticket and readable by the current staff user.
    */
   public static function linkedTasks(int $caseId, AccountInterface $account): array {

@@ -17,6 +17,9 @@
     let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
     let editingList = null, currentUid = 0, loadedLists = false, dragTask = null, dragList = null;
     let tabsLayoutScheduled = false;
+    // A linked support task can be opened directly, even when completed.
+    const deepTaskId = Number(new URL(window.location.href).searchParams.get('task')) || 0;
+    let deepTaskPending = deepTaskId > 0;
     const preferences = new Map();
     const dateSorts = [
       [0, 'Ingen datosortering'], [2, 'Sortér efter deadline'],
@@ -344,6 +347,10 @@
         }
         renderTabs();
         showNewList(selected === null);
+        if (deepTaskPending && selected !== null) {
+          // A completed linked task must also be loaded for direct editing.
+          get('completed').checked = true;
+        }
         if (selected !== null) loadTasks(notice);
         else message(notice || 'Opret din første opgaveliste.');
       });
@@ -367,6 +374,16 @@
         if (values.includes(prev)) tag.value = prev;
         renderTasks();
         message(typeof successMessage === 'string' ? successMessage : '');
+        if (deepTaskPending) {
+          deepTaskPending = false;
+          const linked = tasks.find(task => Number(task.id) === deepTaskId);
+          if (linked) {
+            openEditor(linked);
+          }
+          else {
+            message('Den valgte opgave findes ikke på denne liste eller er blevet slettet.', true);
+          }
+        }
       });
     }
     function tagsOf(task) {

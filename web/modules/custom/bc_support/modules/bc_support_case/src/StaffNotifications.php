@@ -57,7 +57,12 @@ final class StaffNotifications {
     if ($uid < 1) {
       return;
     }
-    self::send($case_id, $uid, 'assignment', 0);
+    try {
+      self::send($case_id, $uid, 'assignment', 0);
+    }
+    catch (\Throwable $e) {
+      \Drupal::logger('bc_support_case')->error('Assignment notification failed: @error', ['@error' => get_class($e)]);
+    }
   }
 
   /**
@@ -71,7 +76,12 @@ final class StaffNotifications {
     foreach (self::mentions($body) as $uid) {
       if (!in_array($uid, $previous, TRUE)
         && $uid !== (int) \Drupal::currentUser()->id()) {
-        self::send($case_id, $uid, 'mention', $note_id);
+        try {
+          self::send($case_id, $uid, 'mention', $note_id);
+        }
+        catch (\Throwable $e) {
+          \Drupal::logger('bc_support_case')->error('Mention notification failed: @error', ['@error' => get_class($e)]);
+        }
       }
     }
   }

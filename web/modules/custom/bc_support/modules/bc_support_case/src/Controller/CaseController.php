@@ -415,6 +415,18 @@ final class CaseController extends ControllerBase {
       }
     }
 
+    // Billing is an optional submodule. Keep the case workspace functional
+    // when it is not installed or the user lacks billing permissions.
+    if (\Drupal::moduleHandler()->moduleExists('bc_support_billing')
+      && $this->currentUser()->hasPermission('edit bc support billing')) {
+      $build['actions']['billing'] = [
+        '#type' => 'link',
+        '#title' => $this->t('Fakturering'),
+        '#url' => Url::fromRoute('bc_support_billing.edit', ['case_id' => $case_id]),
+        '#attributes' => ['class' => ['button']],
+      ];
+    }
+
     if ($this->currentUser()->hasPermission('delete bc support cases')) {
       $build['actions']['delete'] = [
         '#type' => 'link',

@@ -79,6 +79,20 @@ final class CaseFaciendoForm extends FormBase {
     if (!isset($lists[$chosenList])) {
       $chosenList = $preferred ?: (int) array_key_first($lists);
     }
+    // Drupal's AJAX rebuild reads raw submitted input before #default_value.
+    // Replace dependent raw values too, otherwise the previous ticket's
+    // assignee/list/title may remain visually selected after a change.
+    if ($ticketChanged || $assigneeChanged) {
+      $input = $form_state->getUserInput();
+      $input['list_id'] = (string) $chosenList;
+      $form_state->setValue('list_id', $chosenList);
+      if ($ticketChanged) {
+        $input['assigned_uid'] = (string) $chosenAssignee;
+        $input['title'] = (string) $chosenCase->title;
+        $form_state->setValue('title', (string) $chosenCase->title);
+      }
+      $form_state->setUserInput($input);
+    }
 
     $form['#prefix'] = '<div id="bc-support-faciendo-form-wrapper" class="bc-support bc-support-faciendo-modal">';
     $form['#suffix'] = '</div>';

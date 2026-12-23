@@ -244,16 +244,32 @@ final class ImapImporter {
 
         // Never send inside the database transaction. Only newly created
         // identities are invited; existing accounts are never modified.
-        // Send at most one optional receipt for a newly created case.
-        // Never send receipts to auto-responders or our own mailbox.
+        // Never auto-reply to other automatic responses, lists or ourselves.
         $automated = strtolower(trim((string) ($header->auto_submitted ?? '')));
         $precedence = strtolower(trim((string) ($header->precedence ?? '')));
         $own = strtolower((string) MailSettings::get('username'));
-        if ($new_case && MailSettings::get('receipt_enabled') === TRUE
-          && filter_var((string) MailSettings::get('outbound_from_address'), FILTER_VALIDATE_EMAIL)
+        $valid_sender = filter_var((string) MailSettings::get('outbound_from_address'), FILTER_VALIDATE_EMAIL)
           && $sender !== $own
+          && $sender !== strtolower((string) MailSettings::get('outbound_from_address'))
           && ($automated === '' || $automated === 'no')
-          && !in_array($precedence, ['bulk', 'junk', 'list'], TRUE)) {
+          && !in_array($precedence, ['bulk', 'junk', 'list'], TRUE);
+        $after_hours = NULL;
+        if ($valid_sender && MailSettings::get('after_hours_auto_reply_enabled') === TRUE) {
+          try {
+            // Evaluate when the message was received, not when cron runs.
+            $after_hours = SupportHours::status($received,
+              (string) MailSettings::get('staffing_schedule'));
+          }
+          catch (\InvalidArgumentException | \LogicException $e) {
+            \Drupal::logger('bc_support_mail')->error(
+              'After-hours autoresponse disabled by invalid staffing schedule (@type).',
+              ['@type' => get_class($e)]);
+          }
+        }
+        // Do not send a second standard receipt alongside the after-hours
+        // reply. Staffed-hours receipts still apply to newly created cases.
+        if ($new_case && MailSettings::get('receipt_enabled') === TRUE
+          && $valid_sender && ($after_hours === NULL || $after_hours['staffed'])) {
           try {
             $result = \Drupal::service('plugin.manager.mail')->mail(
               'bc_support_mail', 'case_received', $sender,
@@ -263,7 +279,7 @@ final class ImapImporter {
                 'subject' => $subject,
                 'from_address' => (string) MailSettings::get('outbound_from_address'),
                 'opening_hours' => (string) (MailSettings::get('receipt_opening_hours') ?? ''),
-                'after_hours_notice' => (string) (MailSettings::get('receipt_after_hours_notice') ?? ''),
+                'after_hours_notice' => '',
               ], NULL, TRUE
             );
             if (empty($result['result'])) {
@@ -277,6 +293,43 @@ final class ImapImporter {
               ['@id' => $case_id, '@type' => get_class($e)]
             );
             \Drupal\bc_support_case\CaseActivity::log($case_id, 'receipt_failed', [], 'system');
+          }
+        }
+        // One out-of-hours acknowledgement per case, sender and next
+        // staffed period. Prevent repeated notices when the customer sends
+        // additional messages during the same evening/weekend.
+        if ($valid_sender && is_array($after_hours) && !$after_hours['staffed']) {
+          $next = (string) $after_hours['next'];
+          $dedupe_key = 'bc_support_mail.after_hours.' . hash('sha256',
+            $case_id . '|' . strtolower($sender) . '|' . $next);
+          if (!\Drupal::state()->get($dedupe_key, FALSE)) {
+            // Claim before dispatch to avoid duplicate replies if a transport
+            // sends successfully but returns an error. On transport failure,
+            // retain the claim; a staff member can inspect the log.
+            \Drupal::state()->set($dedupe_key, TRUE);
+            try {
+              $result = \Drupal::service('plugin.manager.mail')->mail(
+                'bc_support_mail', 'case_after_hours', $sender,
+                \Drupal::languageManager()->getDefaultLanguage()->getId(),
+                [
+                  'case_id' => $case_id,
+                  'from_address' => (string) MailSettings::get('outbound_from_address'),
+                  'next_staffed' => $next,
+                  'after_hours_notice' => (string) (MailSettings::get('receipt_after_hours_notice') ?? ''),
+                ], NULL, TRUE
+              );
+              if (empty($result['result'])) {
+                throw new \RuntimeException('After-hours mail transport returned failure.');
+              }
+              \Drupal\bc_support_case\CaseActivity::log($case_id, 'after_hours_reply_sent', [], 'system');
+            }
+            catch (\Throwable $e) {
+              \Drupal::logger('bc_support_mail')->error(
+                'After-hours reply for case @id failed (@type); retry suppressed to avoid duplicates.',
+                ['@id' => $case_id, '@type' => get_class($e)]
+              );
+              \Drupal\bc_support_case\CaseActivity::log($case_id, 'after_hours_reply_failed', [], 'system');
+            }
           }
         }
         if ($new_customer_uid && MailSettings::get('customer_invites_enabled') === TRUE) {

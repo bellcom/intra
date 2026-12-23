@@ -4,3 +4,10 @@ bc_support.dashboard:
   route_name: bc_support.dashboard
   parent: system.admin
   weight: 10
+
+bc_support.main_navigation:
+  title: 'Support'
+  description: 'Åbn supportoversigten.'
+  route_name: bc_support.dashboard
+  menu_name: main
+  weight: 15

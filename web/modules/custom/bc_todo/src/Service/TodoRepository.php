@@ -226,24 +226,37 @@ final class TodoRepository {
       default => 3,
     };
     $query->orderBy('t.compl');
-    if ($priority) {
+    // Keep the original single-code priority sort compatible with older clients.
+    $legacyPriorityFirst = $legacy && $sort === 1;
+    if ($legacyPriorityFirst) {
       $query->orderBy('t.prio', 'DESC');
     }
+
+    $dateField = match ($date) {
+      3 => 'created',
+      4 => 'changed',
+      default => NULL,
+    };
+    // Creation/modification timestamps need calendar-day groups, not exact
+    // timestamp groups, when combined with priority. Use PHP to keep this
+    // portable across databases and respect Drupal's active time zone.
+    $groupByDay = $dateField !== NULL && $priority;
     if ($date === 2) {
       $query->addExpression('CASE WHEN t.duedate IS NULL THEN 1 ELSE 0 END', 'missing_due');
       $query->orderBy('missing_due')->orderBy('t.duedate');
-      if ($legacy && $sort === 2) {
-        $query->orderBy('t.prio', 'DESC');
-      }
     }
-    elseif ($date === 4) {
-      $query->orderBy('t.changed', 'DESC');
+    elseif ($dateField !== NULL && !$groupByDay) {
+      $query->orderBy('t.' . $dateField, 'DESC');
     }
-    elseif ($date === 3) {
-      $query->orderBy('t.created', 'DESC');
+
+    if (!$legacyPriorityFirst && ($priority || ($legacy && $sort === 2))) {
+      $query->orderBy('t.prio', 'DESC');
     }
     if ($title) {
       $query->orderBy('t.title');
+    }
+    if ($groupByDay) {
+      $query->orderBy('t.' . $dateField, 'DESC');
     }
     if ($date === 0 && !$title) {
       $query->addExpression('CASE WHEN t.manual_order = 0 THEN 1 ELSE 0 END', 'unpositioned');
@@ -252,7 +265,17 @@ final class TodoRepository {
     else {
       $query->orderBy('t.id', 'DESC');
     }
-    return $this->rows($query->execute());
+    $rows = $this->rows($query->execute());
+    if ($groupByDay) {
+      $days = [];
+      foreach ($rows as $row) {
+        $days[$row['id']] = date('Y-m-d', (int) $row[$dateField]);
+      }
+      // Stable sort preserves SQL priority/title/time ordering within a day.
+      usort($rows, static fn(array $a, array $b): int =>
+        ((int) $a['compl'] <=> (int) $b['compl']) ?: strcmp($days[$b['id']], $days[$a['id']]));
+    }
+    return $rows;
   }
 
   public function task(int $id): array {

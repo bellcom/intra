@@ -1,4 +1,4 @@
-# BC Todo – 0.4.2
+# BC Todo – 0.4.3
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -35,10 +35,11 @@ list or task data is removed.
   an assignment selects that list by default at /todo without changing ownership.
   Making a list private or deleting it releases the assignment.
 - Combine independent priority and title sorting with one date criterion
-  (no date, deadline, creation date, or modification date). Priority ranks
-  first, then the chosen date, then title if enabled. Deadlines sort earliest
-  first (missing dates last within each priority group); creation and
-  modification sort newest first. Manual order resets all three criteria.
+  (no date, deadline, creation date, or modification date). The selected date
+  ranks first, then priority (if enabled) within that date, then title if
+  enabled. Deadlines sort earliest first (missing dates last); creation and
+  modification sort newest first and group by calendar day in the active
+  time zone when combined with priority. Manual order resets all three criteria.
   Drag/drop or Flyt op/Flyt ned in the task menu persists manual order within
   open/completed groups and is disabled with active sorting, search or tag
   filtering. View sort and completion settings are saved per list and user

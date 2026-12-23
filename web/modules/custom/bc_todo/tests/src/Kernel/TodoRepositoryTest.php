@@ -202,23 +202,31 @@ final class TodoRepositoryTest extends KernelTestBase {
     $repository = $this->repository(10);
     $list = $repository->createList('Sortering', FALSE);
     $fields = ['note' => '', 'tags' => '', 'compl' => 0];
-    $a = $repository->createTask($list, $fields + ['title' => 'Zebra', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => 100, 'changed' => 500]);
-    $b = $repository->createTask($list, $fields + ['title' => 'Beta', 'prio' => 1, 'duedate' => '2027-01-01', 'created' => 400, 'changed' => 500]);
-    $c = $repository->createTask($list, $fields + ['title' => 'Alfa', 'prio' => 2, 'duedate' => NULL, 'created' => 300, 'changed' => 300]);
-    $d = $repository->createTask($list, $fields + ['title' => 'Delta', 'prio' => 2, 'duedate' => '2027-01-02', 'created' => 200, 'changed' => 400]);
-    $e = $repository->createTask($list, $fields + ['title' => 'Zulu', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => 100, 'changed' => 200]);
+    $a = $repository->createTask($list, $fields + ['title' => 'Zebra', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => strtotime('2027-01-01 09:00'), 'changed' => strtotime('2027-01-03 10:00')]);
+    $b = $repository->createTask($list, $fields + ['title' => 'Beta', 'prio' => 1, 'duedate' => '2027-01-01', 'created' => strtotime('2027-01-03 13:00'), 'changed' => strtotime('2027-01-03 14:00')]);
+    $c = $repository->createTask($list, $fields + ['title' => 'Alfa', 'prio' => 2, 'duedate' => NULL, 'created' => strtotime('2027-01-02 10:00'), 'changed' => strtotime('2027-01-02 10:00')]);
+    $d = $repository->createTask($list, $fields + ['title' => 'Delta', 'prio' => 2, 'duedate' => '2027-01-02', 'created' => strtotime('2027-01-03 09:00'), 'changed' => strtotime('2027-01-02 08:00')]);
+    $e = $repository->createTask($list, $fields + ['title' => 'Zulu', 'prio' => 2, 'duedate' => '2027-01-03', 'created' => strtotime('2027-01-01 09:00'), 'changed' => strtotime('2027-01-01 10:00')]);
+    $f = $repository->createTask($list, $fields + ['title' => 'Abc', 'prio' => 1, 'duedate' => '2027-01-03', 'created' => strtotime('2027-01-03 20:00'), 'changed' => strtotime('2027-01-03 20:00')]);
     $order = static fn(int $date, bool $priority, bool $title) => array_map('intval', array_column($repository->tasks($list, FALSE, '', $date, $priority, $title), 'id'));
 
-    $this->assertSame([$d, $e, $a, $c, $b], $order(2, TRUE, FALSE));
-    $this->assertSame([$b, $d, $e, $a, $c], $order(2, FALSE, FALSE));
-    $this->assertSame([$c, $d, $e, $a, $b], $order(3, TRUE, FALSE));
-    $this->assertSame([$a, $d, $c, $e, $b], $order(4, TRUE, FALSE));
-    $this->assertSame([$c, $d, $a, $e, $b], $order(0, TRUE, TRUE));
-    $this->assertSame([$d, $a, $e, $c, $b], $order(2, TRUE, TRUE));
-    $this->assertSame([$a, $c, $d, $e, $b], $order(0, TRUE, FALSE));
-    $this->assertSame([$a, $b, $c, $d, $e], $order(0, FALSE, FALSE));
-    $this->assertSame([$c, $b, $d, $a, $e], $order(0, FALSE, TRUE));
-    $this->assertSame($order(2, TRUE, FALSE), array_map('intval', array_column($repository->tasks($list, FALSE, '', 1), 'id')));
+    // Date wins across days; priority wins within the same calendar day.
+    $this->assertSame([$b, $d, $e, $a, $f, $c], $order(2, TRUE, FALSE));
+    $this->assertSame([$b, $d, $f, $e, $a, $c], $order(2, FALSE, FALSE));
+    $this->assertSame([$d, $f, $b, $c, $e, $a], $order(3, TRUE, FALSE));
+    $this->assertSame([$a, $f, $b, $c, $d, $e], $order(4, TRUE, FALSE));
+    $this->assertSame([$f, $b, $d, $c, $e, $a], $order(3, FALSE, FALSE));
+    $this->assertSame([$d, $f, $b, $c, $a, $e], $order(3, TRUE, TRUE));
+    $this->assertSame([$c, $d, $a, $e, $f, $b], $order(0, TRUE, TRUE));
+    $this->assertSame([$b, $d, $a, $e, $f, $c], $order(2, TRUE, TRUE));
+    $this->assertSame([$a, $c, $d, $e, $b, $f], $order(0, TRUE, FALSE));
+    $this->assertSame([$a, $b, $c, $d, $e, $f], $order(0, FALSE, FALSE));
+    $this->assertSame([$f, $c, $b, $d, $a, $e], $order(0, FALSE, TRUE));
+    // Preserve the old API when the independent flags are not passed.
+    $this->assertSame([$d, $e, $a, $c, $b, $f], array_map('intval', array_column($repository->tasks($list, FALSE, '', 1), 'id')));
+    $this->assertSame($order(2, TRUE, FALSE), array_map('intval', array_column($repository->tasks($list, FALSE, '', 2), 'id')));
+    $repository->changeTask($b, ['compl' => 1]);
+    $this->assertSame([$d, $e, $a, $f, $c, $b], array_map('intval', array_column($repository->tasks($list, TRUE, '', 2, TRUE, FALSE), 'id')));
   }
 
 

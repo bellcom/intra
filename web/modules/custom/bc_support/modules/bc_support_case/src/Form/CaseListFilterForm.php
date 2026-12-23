@@ -72,6 +72,8 @@ final class CaseListFilterForm extends FormBase {
     $query = [
       'queue' => CaseSidebar::validQueue((string) $original->get('queue', 'inbox')),
       'group' => (string) $original->get('group', ''),
+      'sort' => (string) $original->get('sort', 'activity'),
+      'dir' => (string) $original->get('dir', 'desc'),
     ];
     foreach (['q', 'status', 'priority', 'assignee'] as $name) {
       $value = trim((string) $form_state->getValue($name, ''));

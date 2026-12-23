@@ -99,3 +99,13 @@ bc_support_case.faciendo_add:
   requirements:
     _permission: 'manage bc support cases'
     case_id: '[0-9]+'
+
+bc_support_case.faciendo_delete:
+  path: '/support/sager/{case_id}/faciendo/{task_id}/slet'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseFaciendoDeleteForm'
+    _title: 'Slet Faciendo-opgave'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'
+    task_id: '[0-9]+'

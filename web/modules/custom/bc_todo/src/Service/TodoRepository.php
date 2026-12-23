@@ -339,6 +339,7 @@ final class TodoRepository {
           'note' => $task['note'],
           'tags' => $task['tags'],
           'prio' => $task['prio'],
+          'duration_minutes' => $task['duration_minutes'] ?? 0,
           'duedate' => $task['duedate'],
           'compl' => $task['compl'],
           'created' => $created,

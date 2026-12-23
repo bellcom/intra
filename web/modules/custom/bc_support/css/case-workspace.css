@@ -2479,3 +2479,30 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
   outline: 2px solid #267e5c;
   outline-offset: 2px;
 }
+
+/* Clickable sortable ticket column headers. */
+.bc-support-queue-table th .bc-support-sort-link {
+  display: inline-block;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  white-space: normal;
+}
+.bc-support-queue-table th .bc-support-sort-link:hover,
+.bc-support-queue-table th .bc-support-sort-link:focus-visible {
+  color: #176f4e;
+  text-decoration: underline;
+}
+
+/* Keep the customer's latest question visible above the reply editor. */
+.bc-support-reply-context {
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.2rem;
+  border: 1px solid #dfe6e2;
+  background: #f7faf8;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.bc-support-reply-context h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.bc-support-reply-context small { display: block; margin-bottom: .85rem; color: #59645f; }
+.bc-support-reply-context img { max-width: 100%; height: auto; }

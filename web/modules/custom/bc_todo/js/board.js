@@ -197,11 +197,13 @@
       more.append(dropdown);
 
       const gap = 3;
+      // Reserve space for the active tab's action toggle if it overflows.
+      const availableWidth = Math.max(0, tabs.clientWidth - 24);
       let used = 0;
       const overflow = [];
       groups.forEach(group => {
         const width = Math.ceil(group.getBoundingClientRect().width);
-        if (used + width + (used ? gap : 0) <= tabs.clientWidth - 1) {
+        if (used + width + (used ? gap : 0) <= availableWidth) {
           used += width + (used ? gap : 0);
         }
         else {

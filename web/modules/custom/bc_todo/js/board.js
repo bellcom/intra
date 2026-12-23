@@ -138,7 +138,7 @@
         const tag = get('tag');
         const prev = tag.value;
         const values = [...new Set(tasks.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b, 'da'));
-        tag.replaceChildren(new Option('Tags', ''));
+        tag.replaceChildren(new Option('Alle tags', ''));
         values.forEach(value => tag.add(new Option(value, value)));
         if (values.includes(prev)) tag.value = prev;
         renderTasks();
@@ -327,6 +327,9 @@
     function renderTasks() {
       const container = get('tasks');
       const filter = get('tag').value;
+      const resetTag = get('tag-clear');
+      resetTag.hidden = !filter;
+      resetTag.setAttribute('aria-label', filter ? 'Fjern tagfilter: ' + filter : 'Fjern tagfilter');
       const term = get('search').value.trim().toLocaleLowerCase('da-DK');
       const visible = tasks.filter(task =>
         (!filter || tagsOf(task).includes(filter)) && matchesSearch(task, term));
@@ -378,10 +381,14 @@
         const prio = Number(task.prio);
         if (prio !== 0) title.append(el('span', 'bc-todo-prio p' + prio, prio > 0 ? '+' + prio : '-1'));
         tagsOf(task).forEach(tag => {
+          const active = filter === tag;
           const chip = button(tag, () => {
-            get('tag').value = tag;
+            get('tag').value = active ? '' : tag;
             renderTasks();
+            get('tag').focus();
           }, 'bc-todo-tag');
+          chip.setAttribute('aria-pressed', String(active));
+          chip.title = active ? 'Fjern filter: ' + tag : 'Filtrér efter: ' + tag;
           title.append(chip);
         });
         const text = el('span', 'bc-todo-title-text');
@@ -468,6 +475,11 @@
     ['sort', 'completed'].forEach(name => get(name).addEventListener('change', loadTasks));
     get('search').addEventListener('input', renderTasks);
     get('tag').addEventListener('change', renderTasks);
+    get('tag-clear').addEventListener('click', () => {
+      get('tag').value = '';
+      renderTasks();
+      get('tag').focus();
+    });
     get('notes-show').addEventListener('click', () => setAllNotes(true));
     get('notes-hide').addEventListener('click', () => setAllNotes(false));
 

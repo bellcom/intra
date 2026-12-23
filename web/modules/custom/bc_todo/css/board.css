@@ -195,6 +195,15 @@
   font-size: 13px;
   background: #fff;
 }
+.bc-todo button.bc-todo-clear-tag {
+  min-height: 26px;
+  padding: .2rem .45rem;
+  font-size: 13px;
+  color: #315a2b;
+  background: #edf4e9;
+  border-color: #b7c8b1;
+}
+.bc-todo button.bc-todo-clear-tag:hover { background: #dcead4; }
 .bc-todo-status, .bc-todo-dialog-status { margin: .45rem .65rem; font-size: 13px; color: #536554; }
 .bc-todo-status:empty, .bc-todo-dialog-status:empty { display: none; }
 .bc-todo-status.is-error, .bc-todo-dialog-status { color: #a72c2c; font-weight: 600; }
@@ -250,6 +259,12 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   font-weight: 400;
+}
+.bc-todo button.bc-todo-tag[aria-pressed=true] {
+  background: #d9e8d1;
+  color: #254c20;
+  box-shadow: inset 0 0 0 1px #7f9d76;
+  font-weight: 600;
 }
 .bc-todo button.bc-todo-note-toggle {
   border: 0;

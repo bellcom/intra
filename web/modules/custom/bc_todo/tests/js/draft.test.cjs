@@ -4,12 +4,16 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-test('pencil carries quick draft, cancel preserves it, successful save clears it', async () => {
-  const node = () => ({
+async function board(tasks = []) {
+  const node = tag => ({
+    tagName: typeof tag === 'string' ? tag.toUpperCase() : '', children: [], attributes: {},
     events: {}, elements: {}, value: '', hidden: false, textContent: '',
-    classList: { toggle() {} },
-    setAttribute() {}, querySelectorAll() { return []; }, replaceChildren() {},
-    append() {}, add() {}, focus() {},
+    classList: { toggle() {}, add() {} },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    querySelectorAll() { return []; },
+    replaceChildren(...children) { this.children = children; this.value = ''; },
+    append(...children) { this.children.push(...children); },
+    add(child) { this.children.push(child); }, focus() {},
     addEventListener(name, fn) { this.events[name] = fn; },
     reset() { Object.values(this.elements).forEach(field => { field.value = ''; }); },
     showModal() { this.open = true; }, close() { this.open = false; },
@@ -27,7 +31,7 @@ test('pencil carries quick draft, cancel preserves it, successful save clears it
   const ctx = {
     Drupal: { behaviors: {} }, once: () => [root],
     drupalSettings: {bcTodo: {apiUrl:'/todo/api/', tokenUrl:'/session/token'}},
-    jQuery: {ajaxPrefilter() {}}, document: {...node(), createElement: node},
+    jQuery: {ajaxPrefilter() {}}, document: {...node(), createElement: node, createTextNode: text => ({textContent: text, children: []})},
     fetch: async () => ({ok:true, text:async () => 'token'}),
     URL, Option: function(text, value) { this.text = text; this.value = value; },
     FormData: function(form) { return Object.entries(form.elements).map(([k,v]) => [k,v.value]); },
@@ -35,7 +39,7 @@ test('pencil carries quick draft, cancel preserves it, successful save clears it
     MytinytodoAjaxApi: class {
       request(action, params, done) {
         calls.push({action, params});
-        done(action === 'loadLists' ? {list:[{id:1,name:'Testliste'}]} : {list:[]});
+        done(action === 'loadLists' ? {list:[{id:1,name:'Testliste'}]} : {list:tasks});
       }
     },
   };
@@ -44,6 +48,10 @@ test('pencil carries quick draft, cancel preserves it, successful save clears it
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../js/board.js'),'utf8'), ctx);
   ctx.Drupal.behaviors.bcTodo.attach(ctx.document);
   await new Promise(resolve => setImmediate(resolve));
+  return {get, calls};
+}
+test('pencil carries quick draft, cancel preserves it, successful save clears it', async () => {
+  const {get, calls} = await board();
   get('new-task').elements.title.value = 'Todo';
   get('full-add').events.click();
   assert.equal(get('edit').elements.title.value, 'Todo');
@@ -55,4 +63,46 @@ test('pencil carries quick draft, cancel preserves it, successful save clears it
   const save = calls.find(call => call.action === 'fullNewTask');
   assert.equal(save.params.title, 'Ny titel');
   assert.equal(get('new-task').elements.title.value, '');
+});
+
+test('tag filter toggles, resets even with zero visible tasks, and preserves search', async () => {
+  const tasks = [
+    {id: 1, title: 'Server', tags: 'drift,hosting', compl: 0, prio: 0},
+    {id: 2, title: 'Projekt', tags: 'projekt', compl: 0, prio: 0},
+  ];
+  const {get} = await board(tasks);
+  const allNodes = node => [node, ...(node.children || []).flatMap(allNodes)];
+  const chip = name => allNodes(get('tasks')).find(n => n.className === 'bc-todo-tag' && n.textContent === name);
+  const count = () => get('count').textContent;
+  const reset = get('tag-clear');
+  assert.equal(count(), 2);
+  assert.equal(reset.hidden, true);
+  chip('drift').events.click();
+  assert.equal(count(), 1);
+  assert.equal(get('tag').value, 'drift');
+  assert.equal(chip('drift').attributes['aria-pressed'], 'true');
+  assert.equal(reset.hidden, false);
+  chip('drift').events.click();
+  assert.equal(count(), 2);
+  assert.equal(get('tag').value, '');
+  assert.equal(reset.hidden, true);
+  get('tag').value = 'hosting';
+  get('tag').events.change();
+  assert.equal(count(), 1);
+  get('search').value = 'Projekt';
+  get('search').events.input();
+  assert.equal(count(), 0);
+  assert.equal(reset.hidden, false);
+  reset.events.click();
+  assert.equal(count(), 1);
+  assert.equal(get('search').value, 'Projekt');
+  assert.equal(get('tag').value, '');
+  assert.equal(reset.hidden, true);
+  get('search').value = '';
+  get('search').events.input();
+  get('tag').value = 'drift';
+  get('tag').events.change();
+  get('tag').value = '';
+  get('tag').events.change();
+  assert.equal(count(), 2);
 });

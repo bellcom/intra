@@ -437,6 +437,23 @@
       node.setAttribute('aria-label', label + ' · Deadline ' + node.title);
       return node;
     }
+    function taskMeta(task, complete) {
+      const meta = el('div', 'bc-todo-task-meta');
+      const due = deadline(task, complete);
+      const minutes = Number(task.duration_minutes || 0);
+      if (Number.isInteger(minutes) && minutes > 0 && minutes <= 360) {
+        const value = String(Math.floor(minutes / 60)) + '.' + String(minutes % 60).padStart(2, '0');
+        const status = due.classList.contains('overdue') ? ' overdue' :
+          due.classList.contains('today') ? ' today' :
+          due.classList.contains('tomorrow') ? ' tomorrow' : '';
+        const chip = el('span', 'bc-todo-duration' + status, value);
+        chip.title = 'Anslået tidsforbrug: ' + Math.floor(minutes / 60) + ' t ' + (minutes % 60) + ' min';
+        chip.setAttribute('aria-label', chip.title);
+        meta.append(chip);
+      }
+      if (task.duedate) meta.append(due);
+      return meta;
+    }
     function closeSubmenus(panel) {
       panel.querySelectorAll('.bc-todo-submenu').forEach(menu => { menu.hidden = true; });
       panel.querySelectorAll('.bc-todo-submenu-toggle').forEach(toggle => {
@@ -870,7 +887,7 @@
         const text = el('span', 'bc-todo-title-text');
         linkedText(text, task.title);
         title.append(text);
-        row.append(body, deadline(task, complete), actionMenu(task));
+        row.append(body, taskMeta(task, complete), actionMenu(task));
         container.append(row);
       });
     }
@@ -886,6 +903,8 @@
       edit.elements.tags.value = task ? task.tags || '' : '';
       edit.elements.prio.value = task ? String(task.prio) : '0';
       edit.elements.duedate.value = task ? task.duedate || '' : '';
+      const minutes = Number(task?.duration_minutes || 0);
+      edit.elements.duration.value = minutes > 0 ? String(Math.floor(minutes / 60)) + '.' + String(minutes % 60).padStart(2, '0') : '';
       get('dialog-status').textContent = '';
       dialog.showModal();
       (noteOnly ? edit.elements.note : edit.elements.title).focus();

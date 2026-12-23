@@ -124,7 +124,19 @@ const moduleDir = path.resolve(__dirname, '../..');
     assert.equal(await page.locator('[data-todo=count]').innerText(), '6');
     assert.equal(await page.locator('[data-todo=new-list]').isVisible(), false);
     assert.equal(await page.getByRole('button', {name:'Medarbejder A',exact:true}).getAttribute('aria-pressed'), 'true');
+    // The real intranet theme uses oversized buttons; mimic it in the test.
+    const largeButtons = await page.addStyleTag({content:'button { min-height:54px !important; height:54px !important; min-width:100px !important; font-size:16px !important; padding:18px !important; }'});
+    const tabHeight = await page.getByRole('button', {name:'Medarbejder A',exact:true}).evaluate(el => el.getBoundingClientRect().height);
+    assert.equal(tabHeight, 28);
     await page.getByRole('button', {name:'Listehandlinger for Medarbejder A',exact:true}).click();
+    const menuSizes = await page.locator('.bc-todo-list-actions > .bc-todo-action-panel').evaluate(panel => {
+      const buttons = [...panel.querySelectorAll('button')].map(b => b.getBoundingClientRect().height).filter(h => h > 0);
+      return {height:panel.getBoundingClientRect().height, largest:Math.max(...buttons)};
+    });
+    assert.ok(menuSizes.largest <= 32, 'Compact list menu entries under oversized theme buttons');
+    assert.ok(menuSizes.height < 400, 'Compact list menu');
+    await largeButtons.evaluate(el => el.remove());
+
     await page.getByRole('button', {name:'Redigér liste',exact:true}).click();
     assert.equal(await page.locator('[data-todo=list-assignee]').inputValue(), '7');
     assert.equal(await page.locator('[data-todo=list-assignee] option[value="8"]').isDisabled(), true);

@@ -99,31 +99,44 @@
   gap: 3px;
 }
 .bc-todo-tabs-bar { border-bottom: 1px solid var(--bc-todo-border); }
-.bc-todo button.bc-todo-tab, .bc-todo button.bc-todo-new-tab {
+.bc-todo .bc-todo-tabs-bar button.bc-todo-tab,
+.bc-todo .bc-todo-tabs-bar button.bc-todo-new-tab {
   border: 1px solid #dfe3dd;
   border-bottom: 0;
   border-radius: 5px 5px 0 0;
-  padding: .34rem .65rem;
+  padding: 3px 7px !important;
+  margin: 0 !important;
   background: #fafbf9;
   color: #252b25;
   white-space: nowrap;
-  min-height: 30px;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
   font-weight: 600;
 }
-.bc-todo button.bc-todo-tab[aria-pressed=true] {
+.bc-todo .bc-todo-tabs-bar button.bc-todo-tab[aria-pressed=true] {
   background: #e9eee6;
   color: #26471d;
   box-shadow: inset 0 2px 0 var(--bc-todo-accent);
   border-color: #c9d4c6;
 }
-.bc-todo button.bc-todo-new-tab { color: #5e6b5b; font-weight: 500; }
+.bc-todo .bc-todo-tabs-bar button.bc-todo-new-tab { color: #5e6b5b; font-weight: 500; }
 .bc-todo-tab-group { display: inline-flex; align-items: stretch; position: relative; }
-.bc-todo-tab-group:has(.bc-todo-list-actions) > .bc-todo-tab { border-radius: 5px 0 0 0; border-right: 0; }
+.bc-todo .bc-todo-tabs-bar .bc-todo-tab-group:has(.bc-todo-list-actions) > .bc-todo-tab { border-radius: 5px 0 0 0; border-right: 0; }
 .bc-todo .bc-todo-list-actions { align-self: stretch; display: flex; position: relative; }
 .bc-todo .bc-todo-list-actions > .bc-todo-menu-toggle {
-  width: 22px !important;
-  min-width: 22px !important;
-  min-height: 30px;
+  width: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 1px solid #c9d4c6;
@@ -134,11 +147,11 @@
   color: #536554;
   box-shadow: inset 0 2px 0 var(--bc-todo-accent);
 }
-.bc-todo .bc-todo-list-actions > .bc-todo-action-panel { width: 235px; z-index: 31; }
+.bc-todo .bc-todo-list-actions > .bc-todo-action-panel { width: 215px; max-width: calc(100vw - 24px); z-index: 31; }
 .bc-todo-list-assignee { display: inline-flex; align-items: center; gap: .35rem; margin: 0; flex-wrap: wrap; }
 .bc-todo-list-assignee select { max-width: 240px; min-height: 28px; font-size: 13px; }
-.bc-todo-menu-separator { border-top: 1px solid #e8e9e6; margin: 3px 1px; }
-.bc-todo .bc-todo-list-actions button.bc-todo-list-option { padding-left: 1.4rem; position: relative; }
+.bc-todo-menu-separator { border-top: 1px solid #e8e9e6; margin: 2px 1px; }
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option { padding-left: 20px !important; position: relative; }
 .bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-current=true],
 .bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-pressed=true] { color: var(--bc-todo-accent); font-weight: 600; }
 .bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-current=true]::before,
@@ -437,32 +450,38 @@
 }
 .bc-todo-submenu.opens-left { left: auto; right: 100%; }
 .bc-todo-submenu.opens-up { top: auto; bottom: -4px; }
-.bc-todo-action-panel button {
+/* Compact menu controls must win over the intranet theme's large buttons.
+   Allow wrapping for long labels rather than clipping the text. */
+.bc-todo .bc-todo-action-panel button {
   display: block;
-  width: 100%;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 25px !important;
+  max-height: none !important;
+  margin: 0 !important;
   text-align: left;
   border: 0;
   border-radius: 3px;
-  padding: .32rem .55rem;
+  padding: 3px 8px !important;
   background: #fff;
-  font-size: 13px;
+  font-size: 13px !important;
   font-weight: 400;
-  line-height: 1.35;
+  line-height: 17px !important;
   cursor: pointer;
-  min-height: 26px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.bc-todo-action-panel > button:first-child { font-weight: 600; }
-.bc-todo-action-panel button:hover,
-.bc-todo-action-panel button:focus-visible,
-.bc-todo-action-panel button[aria-expanded=true] {
+.bc-todo .bc-todo-action-panel > button:first-child { font-weight: 600; }
+.bc-todo .bc-todo-action-panel button:hover,
+.bc-todo .bc-todo-action-panel button:focus-visible,
+.bc-todo .bc-todo-action-panel button[aria-expanded=true] {
   background: #e2edda;
   color: #284f1c;
 }
-.bc-todo-action-panel .bc-todo-submenu-toggle {
+.bc-todo .bc-todo-action-panel .bc-todo-submenu-toggle {
   position: relative;
-  padding-right: 1.3rem;
+  padding-right: 20px !important;
 }
 .bc-todo-submenu-toggle::after {
   content: '▸';
@@ -472,7 +491,7 @@
   transform: translateY(-50%);
   color: #586656;
 }
-.bc-todo-submenu button { position: relative; padding-left: 1.4rem; }
+.bc-todo .bc-todo-action-panel .bc-todo-submenu button { position: relative; padding-left: 20px !important; }
 .bc-todo-submenu button[aria-current=true] { font-weight: 600; color: var(--bc-todo-accent); }
 .bc-todo-submenu button[aria-current=true]::before {
   content: '✓';
@@ -481,7 +500,7 @@
   color: var(--bc-todo-accent);
 }
 .bc-todo-menu-empty { margin: 0; padding: .35rem .5rem; color: #697568; font: 12px/1.4 system-ui, sans-serif; min-width: 145px; }
-.bc-todo-action-panel button.bc-todo-delete { color: #a72c2c; border-top: 1px solid #e8e9e6; }
+.bc-todo .bc-todo-action-panel button.bc-todo-delete { color: #a72c2c; border-top: 1px solid #e8e9e6; }
 .bc-todo-empty { padding: .8rem .65rem; margin: 0; color: #697568; font-size: 13px; }
 .bc-todo-dialog { border: 1px solid var(--bc-todo-border); border-radius: 10px; width: min(94vw, 600px); padding: 1.25rem; background: #fff; color: var(--bc-todo-text); }
 .bc-todo-dialog::backdrop { background: #18251e66; }
@@ -500,7 +519,7 @@
   .bc-todo-due { min-width: 0; max-width: 72px; font-size: 10px; padding: .15rem .3rem; }
   .bc-todo-example span { display: none; }
   .bc-todo-action-panel { left: auto; right: 0; }
-  .bc-todo .bc-todo-list-actions > .bc-todo-action-panel { max-width: calc(100vw - 24px); left: 0; right: auto; }
+  .bc-todo .bc-todo-list-actions > .bc-todo-action-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 48px); overflow-y: auto; left: 0; right: auto; }
   .bc-todo .bc-todo-list-actions > .bc-todo-action-panel.opens-left { left: auto; right: 0; }
   .bc-todo-submenu {
     position: static;

@@ -141,10 +141,10 @@ final class CaseCorrespondence {
           'label' => (string) t('Modtaget fra @email', ['@email' => $mail->sender]),
           'body' => self::freshMailBody((string) $mail->body),
           'format' => 'plain_text',
-          // Prefer the clean extracted text when the mail also quotes an
-          // earlier reply. Otherwise HTML would display the quoted content.
-          'html_body' => self::freshMailBody((string) $mail->body) !== trim((string) $mail->body)
-            ? '' : (string) ($mail->html_body ?? ''),
+          // The HTML renderer removes quoted history without throwing away
+          // the new message's bold, italic, lists or text colours.
+          // The plain-text body remains a fallback for messages without HTML.
+          'html_body' => (string) ($mail->html_body ?? ''),
           'id' => NULL,
           'mail_id' => (int) $mail->id,
         ];

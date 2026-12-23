@@ -17,3 +17,20 @@
 .bc-support .ck.ck-editor__editable {
   min-height: 170px;
 }
+
+/* Ticket typography must not override rich-text semantics.
+ * Explicit weights also correct older theme rules resetting <strong>.
+ */
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane .ck-content strong,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-pane .ck-content b,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-entry__body strong,
+.bc-support.bc-support-internal-ticket .bc-support-ticket-entry__body b,
+.bc-support .ck.ck-editor__editable strong,
+.bc-support .ck.ck-editor__editable b,
+.bc-support .bc-support-reply-context strong,
+.bc-support .bc-support-reply-context b,
+.bc-support-customer-portal .bc-support-ticket-entry__body strong,
+.bc-support-customer-portal .bc-support-ticket-entry__body b {
+  font-weight: 700 !important;
+  display: inline !important;
+}

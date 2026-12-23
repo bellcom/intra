@@ -17,6 +17,7 @@ final class CaseDeletionTest extends TestCase {
     $tables = CaseDeletion::relatedTables();
     self::assertSame([
       'bc_support_case_reply_file',
+      'bc_support_case_follower',
       'bc_support_mail_image',
       'bc_support_mail_file',
       'bc_support_mail_message',

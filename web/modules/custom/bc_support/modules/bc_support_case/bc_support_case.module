@@ -37,7 +37,8 @@ function bc_support_case_mail($key, &$message, $params): void {
   }
   $body = (string) ($params['body'] ?? '');
   $format = (string) ($params['body_format'] ?? 'plain_text');
-  $signature = trim((string) ($params['signature'] ?? ''));
+  // Signature is supplied by the actual staff sender, never from global SMTP settings.
+  $signature = $customer === '' ? \Drupal\bc_support_case\UserSignature::normalize((string) ($params['signature'] ?? '')) : '';
 
   // The text format is applied before the HTML is marked as safe. Never
   // put unfiltered CKEditor HTML directly into an outgoing message.
@@ -46,6 +47,11 @@ function bc_support_case_mail($key, &$message, $params): void {
   if ($customer !== '') {
     $plain = "Kundesvar fra: " . $customer . "\n\n" . $plain;
     $html = '<p><strong>Kundesvar fra: ' . \Drupal\Component\Utility\Html::escape($customer) . '</strong></p>' . $html;
+  }
+  // Signatures belong to freshly composed staff mail only, not portal replies.
+  if ($signature !== '') {
+    $plain .= "\n\n--\n" . $signature;
+    $html .= '<hr><p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';
   }
   // A staff reply includes the recipient's earlier public correspondence;
   // the workspace itself continues to show newest messages first.
@@ -57,10 +63,6 @@ function bc_support_case_mail($key, &$message, $params): void {
         . nl2br(\Drupal\Component\Utility\Html::escape($history)) . '</blockquote>';
     }
   }
-  if ($signature !== '') {
-    $plain .= "\n\n--\n" . $signature;
-    $html .= '<hr><p>' . nl2br(\Drupal\Component\Utility\Html::escape($signature)) . '</p>';
-  }
   $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
   // Keep the filtered HTML as a string. Drupal core's SymfonyMailer
   // converts MarkupInterface objects back to plain text, so marking this
@@ -70,3 +72,51 @@ function bc_support_case_mail($key, &$message, $params): void {
   $message['plain'] = $plain;
 }
 
+
+/**
+ * Implements hook_form_FORM_ID_alter() for the standard Drupal user profile.
+ */
+function bc_support_case_form_user_form_alter(array &$form, \Drupal\Core\Form\FormStateInterface $form_state): void {
+  $form_object = $form_state->getFormObject();
+  if (!method_exists($form_object, 'getEntity')) {
+    return;
+  }
+  $account = $form_object->getEntity();
+  if (!$account instanceof \Drupal\user\UserInterface || $account->isNew()) {
+    return;
+  }
+  // The field applies only to actual BC Support employees and administrators.
+  if (!$account->hasPermission('manage bc support cases') && (int) $account->id() !== 1) {
+    return;
+  }
+  $form['bc_support_signature'] = [
+    '#type' => 'textarea',
+    '#title' => t('BC Support – mailsignatur'),
+    '#description' => t('Tilføjes kun til svar, som du sender til kunder fra BC Support. Ren tekst med linjeskift; højst 2.000 tegn. Tomt felt giver ingen signatur.'),
+    '#default_value' => \Drupal\bc_support_case\UserSignature::get((int) $account->id()),
+    '#maxlength' => 2000,
+    '#rows' => 5,
+    '#weight' => 30,
+  ];
+  // Runs after Drupal's ordinary profile save handler; no custom user fields
+  // are required, and no other user profile values are modified.
+  $form['actions']['submit']['#submit'][] = 'bc_support_case_user_signature_submit';
+}
+
+/**
+ * Store the edited account's signature, not the current editor's signature.
+ */
+function bc_support_case_user_signature_submit(array &$form, \Drupal\Core\Form\FormStateInterface $form_state): void {
+  $form_object = $form_state->getFormObject();
+  if (!method_exists($form_object, 'getEntity')) {
+    return;
+  }
+  $account = $form_object->getEntity();
+  if ($account instanceof \Drupal\user\UserInterface && !$account->isNew()
+    && $form_state->hasValue('bc_support_signature')) {
+    \Drupal\bc_support_case\UserSignature::save(
+      (int) $account->id(),
+      (string) $form_state->getValue('bc_support_signature')
+    );
+  }
+}

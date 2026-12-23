@@ -216,7 +216,7 @@ class CaseMessageForm extends FormBase {
           ['case_id' => $id, 'subject' => (string) $case->title,
             'body' => $body, 'body_format' => $body_format, 'attachments' => $attachments,
             'outbound_from_address' => (string) MailSettings::get('outbound_from_address'),
-            'cc' => $cc, 'signature' => (string) (MailSettings::get('outbound_signature') ?? '')],
+            'cc' => $cc, 'signature' => \Drupal\bc_support_case\UserSignature::get((int) $this->currentUser()->id())],
           $reply_to,
           TRUE
         );

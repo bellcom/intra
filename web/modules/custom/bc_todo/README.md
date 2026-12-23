@@ -1,4 +1,4 @@
-# BC Todo – 0.1.0
+# BC Todo – 0.1.1
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -31,7 +31,7 @@ Pinned release: [myTinyTodo v1.8.7](https://github.com/maxpozdeev/mytinytodo/rel
   relative periods have a bound, dates use calendar arithmetic and
   month rollover is corrected. The original filter wrapper is omitted.
 - `upstream/mytinytodo_api.js`: from `src/content/mytinytodo_api.js`.
-  Only the `addList` payload is extended with the shared flag.
+  The `addList` payload is extended with the shared flag. The driver is also wrapped in a local jQuery scope for Drupal noConflict compatibility.
   The Drupal behavior uses supported methods through the existing driver.
 - Original copyright and GPL-2.0-or-later license are retained.
 
@@ -56,6 +56,7 @@ can be added before migration. No migration of old users or tasks has run.
 find web/modules/custom/bc_todo -type f \( -name '*.php' -o -name '*.install' -o -name '*.module' \) -print0 | xargs -0 -n1 php -l
 node --check web/modules/custom/bc_todo/js/board.js
 node --check web/modules/custom/bc_todo/upstream/mytinytodo_api.js
+node --test web/modules/custom/bc_todo/tests/js/transport.test.cjs
 vendor/bin/phpunit -c web/core/phpunit.xml.dist --group bc_todo
 ```
 

@@ -4,6 +4,8 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
+// Bellcom: Drupal uses jQuery.noConflict(); keep the upstream $ local.
+;(function ($) {
 "use strict";
 
 /**
@@ -422,3 +424,6 @@ MytinytodoAjaxApi.prototype = {
     }
 
 };
+
+window.MytinytodoAjaxApi = MytinytodoAjaxApi;
+})(window.jQuery);

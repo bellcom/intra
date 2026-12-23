@@ -19,6 +19,20 @@
   color: var(--bc-todo-text);
   font: inherit;
 }
+.bc-todo input[type="checkbox"] {
+  appearance: auto;
+  width: 1.15rem;
+  min-width: 1.15rem;
+  max-width: 1.15rem;
+  height: 1.15rem;
+  min-height: 1.15rem;
+  max-height: 1.15rem;
+  flex: 0 0 1.15rem;
+  padding: 0;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--bc-todo-accent);
+}
 .bc-todo button {
   border: 1px solid var(--bc-todo-accent);
   border-radius: 6px;

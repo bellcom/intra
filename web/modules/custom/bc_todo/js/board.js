@@ -34,9 +34,12 @@
         item.disabled = value;
       });
     }
-    function fail() {
+    function fail(xhr) {
       setBusy(false);
-      message('Handlingen mislykkedes. Forsøg igen, eller genindlæs siden.', true);
+      const code = xhr && Number.isInteger(xhr.status) && xhr.status > 0
+        ? ' (HTTP ' + xhr.status + ')' : '';
+      message('Handlingen mislykkedes' + code + '. Forsøg igen, eller genindlæs siden.', true);
+      if (code) console.error('BC Todo: anmodningen mislykkedes' + code);
     }
     // The pinned myTinyTodo transport uses jQuery. Scope the header and error
     // handler to its own same-origin URLs; never change global AJAX defaults.

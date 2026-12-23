@@ -71,7 +71,15 @@ final class CaseCorrespondence {
     $lines = [];
     foreach ($items as $item) {
       $date = \Drupal::service('date.formatter')->format($item['at'], 'custom', 'd-m-Y H:i');
-      $lines[] = $date . ' - ' . $item['label'] . ":\n" . mb_substr(trim($item['body']), 0, 1800);
+      // Inbound email bodies may already quote an earlier support email,
+      // including a complete generated history. Include only the fresh part
+      // so each message appears once in the outgoing chronological history.
+      $fresh = preg_split('/(?:\\r?\\n){1,2}--- Tidligere korrespondance ---|(?:\\r?\\n)On .{8,200}wrote:|(?:\\r?\\n)Fra: .{4,200}(?:\\r?\\n)Sendt: /iu', (string) $item['body'], 2)[0] ?? '';
+      $fresh = preg_split('/(?:\\r?\\n)>/', $fresh, 2)[0] ?? $fresh;
+      $fresh = trim($fresh);
+      if ($fresh !== '') {
+        $lines[] = $date . ' - ' . $item['label'] . ":\n" . mb_substr($fresh, 0, 1800);
+      }
     }
     return implode("\n\n-----\n\n", $lines);
   }

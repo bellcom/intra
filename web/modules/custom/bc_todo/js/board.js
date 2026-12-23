@@ -364,6 +364,15 @@
       }
       visible.forEach(task => {
         const row = el('div', 'bc-todo-task');
+        // Double-click anywhere in the row except existing interactive controls.
+        // Leave single clicks, text selection and the action menu unchanged.
+        row.addEventListener('dblclick', event => {
+          if (busy || dialog.open || event.button !== 0 ||
+              event.target.closest('a,button,input,select,textarea,label,.bc-todo-actions')) return;
+          event.preventDefault();
+          closeMenus();
+          openEditor(task);
+        });
         const complete = Number(task.compl) === 1;
         if (complete) row.classList.add('is-complete');
         const body = el('div', 'bc-todo-task-body');

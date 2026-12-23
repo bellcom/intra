@@ -221,8 +221,15 @@
   font-size: 14px;
   line-height: 19px;
 }
-.bc-todo-task:nth-child(even) { background: #f8f9f7; }
-.bc-todo-task:hover, .bc-todo-task:focus-within { background: #f0f3ee; }
+/* Like the old task list: a quiet white surface, highlight just the active row. */
+.bc-todo .bc-todo-task { background: #fff; }
+@media (hover: hover) {
+  .bc-todo .bc-todo-task:hover { background: #f3f4f2; }
+}
+.bc-todo .bc-todo-task:has(:focus-visible),
+.bc-todo .bc-todo-task:has(.bc-todo-menu-toggle[aria-expanded=true]) {
+  background: #f3f4f2;
+}
 /* Keep the intranet theme's large form-control sizing out of task rows. */
 .bc-todo .bc-todo-task > .bc-todo-complete[type=checkbox] {
   grid-column: 2;

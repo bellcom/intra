@@ -134,3 +134,35 @@ test('task row keeps controls in order and safely linkifies titles and notes', a
   row.children[0].events.click();
   assert.equal(noteText.hidden, false);
 });
+
+test('double-click on a task opens full edit, but interactive controls are excluded', async () => {
+  const task = {id: 42, title: 'Server', note: 'Kontrol', tags: 'drift', prio: 2, duedate: '2027-01-03', compl: 0};
+  const {get, calls} = await board([task]);
+  const row = get('tasks').children[0];
+  const edit = get('edit');
+  const dialog = get('dialog');
+  const count = calls.length;
+  let prevented = false;
+  const event = interactive => ({
+    button: 0,
+    target: {closest: () => interactive ? {} : null},
+    preventDefault: () => { prevented = true; },
+  });
+  row.events.dblclick(event(true));
+  assert.equal(Boolean(dialog.open), false);
+  assert.equal(prevented, false);
+  row.events.dblclick({...event(false), button: 1});
+  assert.equal(Boolean(dialog.open), false);
+  row.events.dblclick(event(false));
+  assert.equal(dialog.open, true);
+  assert.equal(get('dialog-title').textContent, 'Redigér opgave');
+  assert.equal(prevented, true);
+  for (const field of ['title','note','tags','duedate']) assert.equal(edit.elements[field].value, task[field]);
+  assert.equal(edit.elements.prio.value, '2');
+  edit.elements.title.value = 'Ugemt ændring';
+  row.events.dblclick(event(false));
+  assert.equal(edit.elements.title.value, 'Ugemt ændring', 'Do not reset an already-open editor');
+  get('cancel').events.click();
+  assert.equal(dialog.open, false);
+  assert.equal(calls.length, count, 'Double-click does not write to the API');
+});

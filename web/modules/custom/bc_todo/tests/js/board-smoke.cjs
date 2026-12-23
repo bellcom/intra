@@ -111,6 +111,20 @@ const moduleDir = path.resolve(__dirname, '../..');
     assert.ok(sizes.row <= 34, 'Compact one-line task row');
     assert.equal(sizes.check, 14);
     assert.ok(sizes.order, 'Checkbox, body, due date, menu are laid out in order');
+    const bg = () => shortRow.evaluate(row => getComputedStyle(row).backgroundColor);
+    await page.locator('.bc-todo-heading').hover();
+    const resting = await bg();
+    await shortRow.hover();
+    assert.notEqual(await bg(), resting, 'Task row highlights on hover');
+    await page.locator('.bc-todo-heading').hover();
+    assert.equal(await bg(), resting, 'Highlight disappears after mouse leaves');
+    await shortRow.locator('.bc-todo-due').dblclick();
+    assert.equal(await page.locator('[data-todo=dialog-title]').innerText(), 'Redigér opgave');
+    assert.equal(await page.locator('[data-todo=edit] input[name=title]').inputValue(), 'Supportvagt fra 8-12');
+    await page.locator('[data-todo=dialog]').getByRole('button', {name:'Annuller',exact:true}).click();
+    await page.locator('.bc-todo-title-text a').first().dispatchEvent('dblclick', {button:0, bubbles:true});
+    assert.equal(await page.locator('[data-todo=dialog]').isVisible(), false, 'Double-click on link does not edit');
+
 
     if (process.env.BC_TODO_SCREENSHOT) await page.screenshot({path: process.env.BC_TODO_SCREENSHOT});
     const tag = page.getByRole('button', {name:'Hosting', exact:true});

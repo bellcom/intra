@@ -143,8 +143,8 @@ final class CaseSidebar {
         [(string) t('Type'), CaseWorkspace::types()[$case->case_type] ?? $case->case_type],
         [(string) t('Status'), CaseWorkspace::statuses()[$case->status] ?? $case->status],
         [(string) t('Prioritet'), CaseWorkspace::priorities()[$case->priority] ?? $case->priority],
-        [(string) t('Oprettet'), $formatter->format((int) $case->created, 'short')],
-        [(string) t('Opdateret'), $formatter->format((int) $case->changed, 'short')],
+        [(string) t('Oprettet'), $formatter->format((int) $case->created, 'custom', 'd-m-Y H:i')],
+        [(string) t('Opdateret'), $formatter->format((int) $case->changed, 'custom', 'd-m-Y H:i')],
         [(string) t('Kilde'), $source],
       ];
       $build['info'] = [

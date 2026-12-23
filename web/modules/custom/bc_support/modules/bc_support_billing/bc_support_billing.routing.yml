@@ -1,0 +1,24 @@
+bc_support_billing.edit:
+  path: '/support/sager/{case_id}/fakturering'
+  defaults:
+    _form: '\Drupal\bc_support_billing\Form\BillingForm'
+    _title: 'Fakturering'
+  requirements:
+    _permission: 'edit bc support billing'
+    case_id: '[0-9]+'
+
+bc_support_billing.report:
+  path: '/support/rapporter/fakturering'
+  defaults:
+    _controller: '\Drupal\bc_support_billing\Controller\BillingReportController::report'
+    _title: 'Faktureringsoversigt'
+  requirements:
+    _permission: 'view bc support billing reports'
+
+bc_support_billing.export:
+  path: '/support/rapporter/fakturering.csv'
+  defaults:
+    _controller: '\Drupal\bc_support_billing\Controller\BillingReportController::export'
+    _title: 'Eksportér fakturering'
+  requirements:
+    _permission: 'view bc support billing reports'

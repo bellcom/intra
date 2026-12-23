@@ -267,7 +267,8 @@
         const fallback = Number(data.default_list);
         selected = lists.some(l => Number(l.id) === wanted) ? wanted :
           lists.some(l => Number(l.id) === fallback) ? fallback :
-          (lists.length ? Number(lists[0].id) : null);
+          (primaryLists().length ? Number(primaryLists()[0].id) :
+            (lists.length ? Number(lists[0].id) : null));
         if (previous !== selected) {
           noteOverrides.clear();
           tasks = [];

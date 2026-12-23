@@ -36,6 +36,13 @@ final class CaseFaciendoForm extends FormBase {
       throw new NotFoundHttpException();
     }
     $form_state->set('faciendo_origin', $origin);
+    // Keep one stable nonce across AJAX rebuilds and repeated submissions.
+    // The unique database key prevents a second task for the same form.
+    $requestId = $form_state->get('faciendo_request_id');
+    if (!is_string($requestId) || !preg_match('/^[a-f0-9]{64}$/D', $requestId)) {
+      $requestId = bin2hex(random_bytes(32));
+      $form_state->set('faciendo_request_id', $requestId);
+    }
     $active = CaseFaciendo::tickets($origin);
     $chosenTicket = (int) ($form_state->getValue('support_case', $origin) ?: $origin);
     if (!isset($active[$chosenTicket])) {
@@ -263,6 +270,7 @@ final class CaseFaciendoForm extends FormBase {
         (int) $form_state->getValue('list_id'),
         (int) $this->currentUser()->id(),
         $fields,
+        (string) $form_state->get('faciendo_request_id'),
       );
       $form_state->set('faciendo_saved', TRUE);
       $form_state->set('faciendo_task_id', $taskId);

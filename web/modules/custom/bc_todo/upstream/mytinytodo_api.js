@@ -94,6 +94,7 @@ MytinytodoAjaxApi.prototype = {
                 prio: params.prio,
                 tags: params.tags,
                 duedate: params.duedate,
+                duration: params.duration,
                 /* tag: params.tag, // We do not send current tag filter, autotag should set it in the form and include in tags */
             }),
             success: callback,
@@ -114,6 +115,7 @@ MytinytodoAjaxApi.prototype = {
                 prio: params.prio,
                 tags: params.tags,
                 duedate: params.duedate,
+                duration: params.duration,
             }),
             success: callback,
             dataType: 'json'

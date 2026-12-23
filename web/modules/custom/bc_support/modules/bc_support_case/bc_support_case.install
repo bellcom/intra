@@ -35,7 +35,7 @@ function bc_support_case_schema(): array {
       'changed' => ['changed'],
     ],
   ];
-  return $schema + bc_support_case_workspace_tables() + ['bc_support_case_reply_file' => bc_support_case_reply_file_schema(), 'bc_support_case_follower' => bc_support_case_follower_schema()];
+  return $schema + bc_support_case_workspace_tables() + ['bc_support_case_reply_file' => bc_support_case_reply_file_schema(), 'bc_support_case_follower' => bc_support_case_follower_schema(), 'bc_support_case_todo' => bc_support_case_todo_schema()];
 }
 
 /**
@@ -298,5 +298,33 @@ function bc_support_case_update_11013(): void {
   $schema = \Drupal::database()->schema();
   if (!$schema->tableExists('bc_support_case_follower')) {
     $schema->createTable('bc_support_case_follower', bc_support_case_follower_schema());
+  }
+}
+
+/**
+ * Records the relationship between support cases and Faciendo tasks.
+ */
+function bc_support_case_todo_schema(): array {
+  return [
+    'description' => 'Links Faciendo tasks with support cases, without duplicating tasks.',
+    'fields' => [
+      'case_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'task_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'created_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+    ],
+    'primary key' => ['case_id', 'task_id'],
+    'unique keys' => ['task' => ['task_id']],
+    'indexes' => ['case_created' => ['case_id', 'created']],
+  ];
+}
+
+/**
+ * Add durable support-ticket to Faciendo-task references.
+ */
+function bc_support_case_update_11014(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_support_case_todo')) {
+    $schema->createTable('bc_support_case_todo', bc_support_case_todo_schema());
   }
 }

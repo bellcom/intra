@@ -83,3 +83,12 @@ note_mentions:
   dependencies:
     - core/drupal
     - core/once
+
+faciendo_bridge:
+  css:
+    theme:
+      css/faciendo-bridge.css: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/drupal.dialog.ajax

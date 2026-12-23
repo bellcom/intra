@@ -321,6 +321,7 @@ final class CaseController extends ControllerBase {
         \Drupal\bc_support_case\CaseFaciendo::enabled()) {
       // Do not open a required-list form when the case assignee has no
       // eligible Faciendo list. Render an inert control instead of a link.
+      $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
       $available_lists = \Drupal\bc_support_case\CaseFaciendo::listOptions(
         (int) $record->assigned_uid,
         (int) $this->currentUser()->id()
@@ -336,7 +337,6 @@ final class CaseController extends ControllerBase {
             'data-dialog-options' => '{"width":860,"dialogClass":"bc-support-faciendo-dialog"}',
           ],
         ];
-        $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
       }
       else {
         $build['actions']['faciendo'] = [

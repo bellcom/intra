@@ -454,6 +454,10 @@ final class CaseController extends ControllerBase {
       ],
       'tasks' => ['#type' => 'container', '#attributes' => ['class' => ['bc-support-faciendo-overview__items']]],
     ];
+    $case = \Drupal\bc_support_case\CaseWorkspace::case($case_id);
+    $reference = $case && trim((string) ($case->reference ?? '')) !== ''
+      ? trim((string) $case->reference)
+      : '#' . $case_id;
     $today = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Copenhagen')))->format('Y-m-d');
     $tomorrow = (new \DateTimeImmutable('tomorrow', new \DateTimeZone('Europe/Copenhagen')))->format('Y-m-d');
     foreach ($items as $task) {
@@ -476,7 +480,7 @@ final class CaseController extends ControllerBase {
         '#attributes' => ['class' => ['bc-support-faciendo-overview__entry']],
         'link' => [
           '#type' => 'link',
-          '#title' => ($complete ? '✓ ' : '') . $task['title'],
+          '#title' => ($complete ? '✓ ' : '') . '[' . $reference . '] ' . $task['title'],
           '#url' => Url::fromRoute('bc_todo.board', [], [
             'query' => ['list' => (int) $task['list_id'], 'task' => $id],
           ]),

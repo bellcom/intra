@@ -286,9 +286,9 @@ final class CaseFaciendoForm extends FormBase {
       $form_state->set('faciendo_saved', FALSE);
       $feedback = $e instanceof \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
         ? 'Den ansvarlige bruger eller den valgte liste giver ikke adgang til at oprette opgaven.'
-        : 'Kunne ikke gemme opgaven. Kontrollér at databaseopdateringen er gennemført, og se Drupal-loggen for flere detaljer.';
+        : 'Kunne ikke gemme opgaven. Se Drupal-loggen for den registrerede fejltype.';
       $form_state->set('faciendo_feedback', $feedback);
-      $this->messenger()->addError($this->t($feedback));
+      $this->messenger()->addError($feedback);
       $form_state->setRebuild(TRUE);
     }
   }
@@ -299,7 +299,7 @@ final class CaseFaciendoForm extends FormBase {
       $response->addCommand(new OpenModalDialogCommand(
         $this->t('Opret Faciendo-opgave'),
         $form,
-        ['width' => 'min(860px, 96vw)', 'dialogClass' => 'bc-support-faciendo-dialog'],
+        ['width' => 860, 'dialogClass' => 'bc-support-faciendo-dialog'],
       ));
       return $response;
     }

@@ -24,6 +24,7 @@ function bc_support_case_schema(): array {
       'assigned_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
       'created_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
       'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'request_id' => ['type' => 'varchar', 'length' => 64, 'not null' => FALSE],
       'changed' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
     ],
     'primary key' => ['id'],
@@ -312,9 +313,10 @@ function bc_support_case_todo_schema(): array {
       'task_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
       'created_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
       'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+      'request_id' => ['type' => 'varchar', 'length' => 64, 'not null' => FALSE],
     ],
     'primary key' => ['case_id', 'task_id'],
-    'unique keys' => ['task' => ['task_id']],
+    'unique keys' => ['task' => ['task_id'], 'request_id' => ['request_id']],
     'indexes' => ['case_created' => ['case_id', 'created']],
   ];
 }
@@ -326,5 +328,25 @@ function bc_support_case_update_11014(): void {
   $schema = \Drupal::database()->schema();
   if (!$schema->tableExists('bc_support_case_todo')) {
     $schema->createTable('bc_support_case_todo', bc_support_case_todo_schema());
+  }
+}
+
+/**
+ * Prevent repeated submissions of the same Faciendo creation dialog.
+ * Existing task links retain NULL request IDs; only new form submissions
+ * receive a unique request token.
+ */
+function bc_support_case_update_11015(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists('bc_support_case_todo')) {
+    $schema->createTable('bc_support_case_todo', bc_support_case_todo_schema());
+    return;
+  }
+  $definition = bc_support_case_todo_schema();
+  if (!$schema->fieldExists('bc_support_case_todo', 'request_id')) {
+    $schema->addField('bc_support_case_todo', 'request_id', $definition['fields']['request_id']);
+  }
+  if (!$schema->indexExists('bc_support_case_todo', 'request_id')) {
+    $schema->addUniqueKey('bc_support_case_todo', 'request_id', ['request_id']);
   }
 }

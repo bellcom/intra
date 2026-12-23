@@ -87,3 +87,60 @@
   }
   .bc-support-faciendo-overview__task { max-width: min(250px, 85vw); }
 }
+
+/* Keep the Faciendo creation dialog within the viewport, including actions.
+   Drupal's modal wrapper may inherit wide form styles from the intranet. */
+.ui-dialog.bc-support-faciendo-dialog {
+  box-sizing: border-box;
+  width: min(860px, calc(100vw - 24px)) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ui-dialog.bc-support-faciendo-dialog .ui-dialog-titlebar {
+  flex: 0 0 auto;
+}
+.ui-dialog.bc-support-faciendo-dialog #drupal-modal {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 110px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+}
+.ui-dialog.bc-support-faciendo-dialog .bc-support,
+.ui-dialog.bc-support-faciendo-dialog .bc-support-faciendo-form {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.ui-dialog.bc-support-faciendo-dialog .bc-support-faciendo-fields {
+  min-width: 0;
+}
+.ui-dialog.bc-support-faciendo-dialog .form-actions {
+  position: sticky;
+  bottom: -1px;
+  z-index: 2;
+  background: #f5f8f6;
+  padding: .8rem 0;
+  border-top: 1px solid #dfe6e2;
+}
+.ui-dialog.bc-support-faciendo-dialog .bc-support-faciendo-feedback {
+  padding: .65rem .8rem;
+  border: 1px solid #e6aaa1;
+  background: #fff0ed;
+  border-radius: 8px;
+  color: #962e24;
+}
+.ui-dialog.bc-support-faciendo-dialog .bc-support-faciendo-form .form-actions a.button {
+  color: #384741;
+  background: #fff;
+  border: 1px solid #c8d3cd;
+  border-radius: 8px;
+  padding: .6rem 1rem;
+  text-decoration: none;
+}

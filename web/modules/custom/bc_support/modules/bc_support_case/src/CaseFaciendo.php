@@ -102,15 +102,31 @@ final class CaseFaciendo {
     int $list,
     int $actor,
     array $fields,
+    string $requestId,
   ): int {
     if (!self::enabled() || !$actor || !\Drupal::currentUser()->hasPermission('manage bc support cases')
       || !\Drupal::currentUser()->hasPermission('use bc todo')) {
       throw new AccessDeniedHttpException();
     }
+    if (!preg_match('/^[a-f0-9]{64}$/D', $requestId)) {
+      throw new \InvalidArgumentException('Ugyldig oprettelsesanmodning.');
+    }
     $db = \Drupal::database();
-    $transaction = $db->startTransaction();
+    // Acquire the same named lock for simultaneous repeated submissions.
+    $lockName = 'bc_support.faciendo.create.' . $requestId;
+    if (!\Drupal::lock()->acquire($lockName, 30.0)) {
+      throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException('Opgaven oprettes allerede. Genindlæs supportsagen.');
+    }
     try {
-      $case = CaseWorkspace::case($caseId);
+      $existing = $db->select('bc_support_case_todo', 'm')
+        ->fields('m', ['task_id'])
+        ->condition('request_id', $requestId)->execute()->fetchField();
+      if ($existing) {
+        return (int) $existing;
+      }
+      $transaction = $db->startTransaction();
+      try {
+        $case = CaseWorkspace::case($caseId);
       if (!$case) {
         throw new NotFoundHttpException('Supportsagen findes ikke længere.');
       }
@@ -125,16 +141,21 @@ final class CaseFaciendo {
       $taskId = (int) $db->insert('bc_todo_task')->fields($fields + [
         'list_id' => $list, 'created' => $now, 'changed' => $now,
       ])->execute();
-      $db->insert('bc_support_case_todo')->fields([
-        'case_id' => $caseId, 'task_id' => $taskId,
-        'created_uid' => $actor, 'created' => $now,
-      ])->execute();
-      unset($transaction);
-      return $taskId;
+        $db->insert('bc_support_case_todo')->fields([
+          'case_id' => $caseId, 'task_id' => $taskId,
+          'created_uid' => $actor, 'created' => $now,
+          'request_id' => $requestId,
+        ])->execute();
+        unset($transaction);
+        return $taskId;
+      }
+      catch (\Throwable $e) {
+        $transaction->rollBack();
+        throw $e;
+      }
     }
-    catch (\Throwable $e) {
-      $transaction->rollBack();
-      throw $e;
+    finally {
+      \Drupal::lock()->release($lockName);
     }
   }
 

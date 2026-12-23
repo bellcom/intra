@@ -56,12 +56,11 @@ final class SogoEvents {
       if ($uid === '') {
         throw new \UnexpectedValueException('Møde uden gyldig UID.');
       }
-      // Sabre may expand RRULE instances without RECURRENCE-ID.
-      // DTSTART keeps those occurrences distinct and stable across runs;
-      // explicit recurrence IDs take precedence for moved exceptions.
+      // Expanded recurrences have a stable RECURRENCE-ID. Ordinary
+      // meetings without recurrence use one stable key even when moved.
       $original = isset($event->{'RECURRENCE-ID'})
         ? (string) $event->{'RECURRENCE-ID'}
-        : $start->format('Ymd\THis');
+        : 'single';
       $key = hash('sha256', $uid . "\x1f" . $original);
       $title = trim((string) ($event->SUMMARY ?? ''));
       if ($title === '') {

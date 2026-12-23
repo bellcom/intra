@@ -39,7 +39,9 @@ final class MailSettingsForm extends ConfigFormBase {
       'outbound_signature' => ['textarea', $this->t('Automatisk signatur på supportsvar')],
       'receipt_enabled' => ['checkbox', $this->t('Send automatisk modtagelseskvittering til nye e-mailsager')],
       'receipt_opening_hours' => ['textarea', $this->t('Åbningstider i kvitteringen')],
-      'receipt_after_hours_notice' => ['textarea', $this->t('Tillæg ved henvendelser uden for åbningstid')],
+      'receipt_after_hours_notice' => ['textarea', $this->t('Besked ved henvendelser uden for bemandingstid')],
+      'after_hours_auto_reply_enabled' => ['checkbox', $this->t('Send automatisk svar uden for supportens bemandingstid')],
+      'staffing_schedule' => ['textarea', $this->t('Ugentlig supportbemanding (dansk tid)')],
     ];
 
     foreach ($definitions as $key => [$type, $title]) {
@@ -51,6 +53,10 @@ final class MailSettingsForm extends ConfigFormBase {
         '#disabled' => $locked,
         '#description' => $locked ? $this->t('Overstyret: ændres kun i settings.php.') : '',
       ];
+      if ($key === 'staffing_schedule') {
+        $form[$key]['#description'] = $this->t('En linje per bemandet ugedag, f.eks. 1=08:00-16:00. 1 er mandag og 7 er søndag. Dage uden linje er ubemandede. Tidszone: Europe/Copenhagen. Indstillingen aktiveres først, når automatisk svar er slået til.');
+        $form[$key]['#rows'] = 7;
+      }
       if ($key === 'port') {
         $form[$key]['#min'] = 1;
         $form[$key]['#max'] = 65535;
@@ -104,14 +110,33 @@ final class MailSettingsForm extends ConfigFormBase {
     if ($receipt_enabled && !filter_var($from, FILTER_VALIDATE_EMAIL)) {
       $form_state->setErrorByName('outbound_from_address', $this->t('Angiv en gyldig afsenderadresse før kvitteringer aktiveres.'));
     }
+    $auto = MailSettings::isLocked('after_hours_auto_reply_enabled')
+      ? (bool) MailSettings::get('after_hours_auto_reply_enabled')
+      : (bool) $form_state->getValue('after_hours_auto_reply_enabled');
+    $schedule = MailSettings::isLocked('staffing_schedule')
+      ? (string) MailSettings::get('staffing_schedule')
+      : (string) $form_state->getValue('staffing_schedule', '');
+    if ($auto) {
+      if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
+        $form_state->setErrorByName('outbound_from_address', $this->t('Angiv en gyldig afsenderadresse før automatisk svar aktiveres.'));
+      }
+      try {
+        if (!\Drupal\bc_support_mail\SupportHours::parse($schedule)) {
+          throw new \InvalidArgumentException('Bemandingsplanen er tom.');
+        }
+      }
+      catch (\InvalidArgumentException $e) {
+        $form_state->setErrorByName('staffing_schedule', $e->getMessage());
+      }
+    }
   }
 
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->configFactory()->getEditable('bc_support_mail.settings');
-    foreach (['enabled', 'auto_import_enabled', 'host', 'port', 'folder', 'username', 'customer_invites_enabled', 'outbound_reply_enabled', 'outbound_from_address', 'outbound_signature', 'receipt_enabled', 'receipt_opening_hours', 'receipt_after_hours_notice'] as $key) {
+    foreach (['enabled', 'auto_import_enabled', 'host', 'port', 'folder', 'username', 'customer_invites_enabled', 'outbound_reply_enabled', 'outbound_from_address', 'outbound_signature', 'receipt_enabled', 'receipt_opening_hours', 'receipt_after_hours_notice', 'after_hours_auto_reply_enabled', 'staffing_schedule'] as $key) {
       if (!MailSettings::isLocked($key)) {
         $value = $form_state->getValue($key);
-        if (in_array($key, ['enabled', 'auto_import_enabled', 'customer_invites_enabled', 'outbound_reply_enabled', 'receipt_enabled'], TRUE)) {
+        if (in_array($key, ['enabled', 'auto_import_enabled', 'customer_invites_enabled', 'outbound_reply_enabled', 'receipt_enabled', 'after_hours_auto_reply_enabled'], TRUE)) {
           $value = (bool) $value;
         }
         elseif ($key === 'port') {

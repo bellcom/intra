@@ -200,3 +200,13 @@
   background: rgba(255,255,255,.4);
   color: #9e332b;
 }
+
+/* Disabled Faciendo control when no eligible list is assigned. */
+.bc-support-ticket-actions .bc-support-faciendo-disabled {
+  display: inline-flex;
+  align-items: center;
+  cursor: not-allowed;
+  opacity: .48;
+  pointer-events: none;
+  filter: grayscale(1);
+}

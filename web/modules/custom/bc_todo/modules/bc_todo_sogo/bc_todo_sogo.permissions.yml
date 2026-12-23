@@ -1,0 +1,4 @@
+configure own bc todo sogo:
+  title: 'Opsæt egen SOGo-kalender i Faciendo'
+  description: 'Konfigurér og synkronisér egne SOGo-møder til en privat opgaveliste.'
+  restrict access: true

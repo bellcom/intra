@@ -1,0 +1,7 @@
+name: 'BC Todo SOGo'
+type: module
+description: 'Read-only CalDAV synchronization of SOGo meetings into Faciendo tasks.'
+package: 'Bellcom'
+core_version_requirement: ^11
+dependencies:
+  - bc_todo:bc_todo

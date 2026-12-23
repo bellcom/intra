@@ -644,6 +644,12 @@
           }
         }));
       }
+      if (config.sogoUrl && Number(list.owner) === currentUid && !Number(list.shared)) {
+        panel.append(button('SOGo-kalender', () => {
+          closeMenus();
+          window.location.assign(config.sogoUrl);
+        }));
+      }
       panel.append(button('Importér CSV', () => importList(list)));
       panel.append(submenu(panel, panel.id + '-export', 'Eksportér', [
         {label: 'CSV', action: () => exportList(id, 'csv')},

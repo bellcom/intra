@@ -1,0 +1,10 @@
+bc_todo_sogo.settings:
+  path: '/todo/sogo'
+  defaults:
+    _form: '\Drupal\bc_todo_sogo\Form\SogoSettingsForm'
+    _title: 'SOGo-kalender i Faciendo'
+  requirements:
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: true

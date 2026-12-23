@@ -1,0 +1,4 @@
+services:
+  bc_todo_sogo.sync:
+    class: Drupal\bc_todo_sogo\Service\SogoSync
+    arguments: ['@database', '@http_client', '@keyvalue', '@state', '@lock', '@logger.factory', '@datetime.time']

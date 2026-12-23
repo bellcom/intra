@@ -7,3 +7,5 @@ flag_sidebar_attachment:
     js/sidebar.js: {}
   dependencies:
     - core/jquery
+    - core/drupal
+    - core/once

@@ -48,6 +48,22 @@ list or task data is removed.
   RSS is only available for shared lists and requires an authenticated Drupal
   session with BC Todo permission. No anonymous publication.
 
+## CSV import
+
+Use **Importér CSV** in the selected list's action menu. It accepts both the
+original myTinyTodo format (`Completed,Priority,Task,Notes,Tags,Due,DateCreated,DateCompleted`)
+and Faciendo's semicolon-delimited CSV export. A 2 MB / 1000-task limit,
+strict header/field validation and a transactional import prevent partial
+imports. Existing tasks are never overwritten or deleted. Historical
+creation and completion times are retained when present; Faciendo's CSV
+does not export its completion timestamp, so a completed imported task
+uses its last-change timestamp as fallback. A second import of the same
+file will append duplicates, so confirm the destination before importing.
+
+The API route is `POST /todo/api/lists/{id}/import`; it requires the
+existing BC Todo permission, a Drupal CSRF request-header token and a
+multipart `file` upload. Deployment requires `drush cr` (no schema update).
+
 ## List tab order (0.4.4)
 
 Each Drupal user can reorder visible list tabs by drag-and-drop or using

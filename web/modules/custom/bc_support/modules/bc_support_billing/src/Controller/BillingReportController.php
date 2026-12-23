@@ -85,10 +85,15 @@ final class BillingReportController extends ControllerBase {
         [':bc_billing_customer' => '%' . $db->escapeLike($filters['customer']) . '%']);
     }
     if ($filters['billing_status'] !== '') {
-      $query->condition('b.status', $filters['billing_status']);
+      // Unregistered tickets are still open for billing review.
+      $query->where('COALESCE(b.status, :bc_billing_default_status) = :bc_billing_requested_status', [
+        ':bc_billing_default_status' => 'open',
+        ':bc_billing_requested_status' => $filters['billing_status'],
+      ]);
     }
     if ($filters['billable'] !== '') {
-      $query->condition('b.billable', (int) $filters['billable']);
+      $query->where('COALESCE(b.billable, 0) = :bc_billing_requested_billable',
+        [':bc_billing_requested_billable' => (int) $filters['billable']]);
     }
     if ($filters['assignee'] !== '') {
       $query->condition('c.assigned_uid', (int) $filters['assignee']);

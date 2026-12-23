@@ -33,6 +33,32 @@ final class CaseFaciendoTest extends KernelTestBase {
       ])->execute();
   }
 
+  /**
+   * A repeated modal request cannot produce multiple task link rows.
+   */
+  public function testRequestTokenUniqueConstraint(): void {
+    $db = $this->container->get('database');
+    $list = $this->list('Fælles testliste', 10, TRUE);
+    $first = (int) $db->insert('bc_todo_task')->fields([
+      'list_id' => $list, 'title' => 'Første opgave',
+      'note' => '', 'tags' => '', 'created' => 1700000000, 'changed' => 1700000000,
+    ])->execute();
+    $second = (int) $db->insert('bc_todo_task')->fields([
+      'list_id' => $list, 'title' => 'Gentaget opgave',
+      'note' => '', 'tags' => '', 'created' => 1700000001, 'changed' => 1700000001,
+    ])->execute();
+    $requestId = str_repeat('a', 64);
+    $db->insert('bc_support_case_todo')->fields([
+      'case_id' => 42, 'task_id' => $first, 'created_uid' => 10,
+      'created' => 1700000000, 'request_id' => $requestId,
+    ])->execute();
+    $this->expectException(\Exception::class);
+    $db->insert('bc_support_case_todo')->fields([
+      'case_id' => 42, 'task_id' => $second, 'created_uid' => 10,
+      'created' => 1700000001, 'request_id' => $requestId,
+    ])->execute();
+  }
+
   public function testAssignedListAndTaskOverviewAreAccessControlled(): void {
     $db = $this->container->get('database');
     $private = $this->list('Privat bruger 10', 10, FALSE);

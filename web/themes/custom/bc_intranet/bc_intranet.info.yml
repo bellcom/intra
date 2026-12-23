@@ -1,0 +1,23 @@
+name: BC Intranet
+type: theme
+description: 'Moderne, roligt tema til Bellcom-intranet og BC Support.'
+core_version_requirement: ^11
+base theme: false
+logo: images/logo.png
+
+libraries:
+  - bc_intranet/global
+
+regions:
+  header: Header
+  primary_menu: Primary menu
+  search: Search
+  account: Account
+  highlighted: Highlighted
+  breadcrumb: Breadcrumb
+  content: Content
+  sidebar_first: Sidebar first
+  sidebar_second: Sidebar second
+  footer: Footer
+  page_top: Page top
+  page_bottom: Page bottom

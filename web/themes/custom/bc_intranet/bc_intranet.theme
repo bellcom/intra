@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * @file
+ * Preprocess hooks for the BC Intranet theme.
+ */
+
+/**
+ * Implements hook_preprocess_html().
+ */
+function bc_intranet_preprocess_html(array &$variables): void {
+  $variables['attributes']['class'][] = 'bc-intranet';
+}
+
+/**
+ * Implements hook_preprocess_page().
+ */
+function bc_intranet_preprocess_page(array &$variables): void {
+  $account = \Drupal::currentUser();
+  $variables['bc_logged_in'] = $account->isAuthenticated();
+  $variables['bc_user_name'] = $account->isAuthenticated() ? $account->getDisplayName() : '';
+  $name = (string) $variables['bc_user_name'];
+  $variables['bc_user_initials'] = $name !== '' ? mb_strtoupper(mb_substr($name, 0, 2)) : '';
+  $variables['bc_logo'] = base_path() . \Drupal::service('extension.list.theme')->getPath('bc_intranet') . '/images/logo.png';
+}

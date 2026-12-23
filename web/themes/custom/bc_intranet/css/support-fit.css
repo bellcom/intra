@@ -1,0 +1,29 @@
+/* Let BC Support sit in the new intranet shell. */
+body.bc-intranet {
+  background: var(--bc-bg);
+}
+
+body.bc-intranet .bc-support {
+  max-width: none;
+  margin: 0;
+}
+
+body.bc-intranet .bc-support:not(.bc-support-top-nav-shell) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.bc-intranet .bc-support-top-nav-shell {
+  margin-bottom: 16px;
+}
+
+body.bc-intranet .bc-content > .block-system-main-block,
+body.bc-intranet .bc-content .block-system-main-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

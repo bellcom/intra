@@ -1,0 +1,69 @@
+{#
+/**
+ * @file
+ * Page shell for BC Intranet.
+ */
+#}
+<header class="bc-header">
+  <div class="bc-header__inner">
+    <a class="bc-logo" href="{{ path('<front>') }}" rel="home">
+      <img src="{{ bc_logo }}" alt="{{ 'Bellcom'|t }}">
+    </a>
+    <button class="bc-menu-toggle" type="button" aria-expanded="false" aria-controls="bc-nav">{{ 'Menu'|t }}</button>
+    <nav id="bc-nav" aria-label="{{ 'Hovedmenu'|t }}">
+      {% if page.primary_menu %}
+        {{ page.primary_menu }}
+      {% else %}
+        <ul class="bc-nav">
+          <li><a href="{{ path('<front>') }}">{{ 'Forside'|t }}</a></li>
+          <li><a href="/support">{{ 'Support'|t }}</a></li>
+        </ul>
+      {% endif %}
+    </nav>
+    <div class="bc-header__tools">
+      {% if page.search %}
+        {{ page.search }}
+      {% else %}
+        <form class="bc-search" action="{{ path('<front>') }}" method="get" role="search">
+          <label class="visually-hidden" for="bc-search-input">{{ 'Søg'|t }}</label>
+          <input id="bc-search-input" type="search" name="keys" placeholder="{{ 'Søg på intranet'|t }}">
+        </form>
+      {% endif %}
+      {% if page.account %}
+        {{ page.account }}
+      {% elseif bc_logged_in %}
+        <span class="bc-user"><span class="bc-user__mark">{{ bc_user_initials }}</span> {{ bc_user_name }}</span>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="bc-main" id="main-content">
+  {{ page.highlighted }}
+  {% if page.breadcrumb %}
+    <div class="bc-breadcrumb">{{ page.breadcrumb }}</div>
+  {% endif %}
+
+  <div class="bc-layout{% if not page.sidebar_first and not page.sidebar_second %} bc-layout--single{% endif %}">
+    {% if page.sidebar_first %}
+      <aside class="bc-sidebar">{{ page.sidebar_first }}</aside>
+    {% endif %}
+    <div class="bc-content">
+      {{ page.content }}
+    </div>
+    {% if page.sidebar_second %}
+      <aside class="bc-sidebar">{{ page.sidebar_second }}</aside>
+    {% endif %}
+  </div>
+</main>
+
+<footer class="bc-footer">
+  <div class="bc-footer__inner">
+    {% if page.footer %}
+      {{ page.footer }}
+    {% else %}
+      <span>{{ 'Bellcom intranet'|t }}</span>
+      <span>{{ 'Support er en del af samme arbejdsplads'|t }}</span>
+    {% endif %}
+  </div>
+</footer>

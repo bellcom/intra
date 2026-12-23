@@ -1,0 +1,9 @@
+global:
+  css:
+    theme:
+      css/theme.css: {}
+      css/support-fit.css: { weight: 100 }
+  js:
+    js/theme.js: {}
+  dependencies:
+    - core/drupal

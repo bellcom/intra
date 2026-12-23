@@ -221,7 +221,7 @@ final class SogoSync {
       throw new \RuntimeException('Aktivér først SOGo-synkroniseringen.');
     }
     if (!self::validUrl((string) ($data['url'] ?? '')) ||
-        !$this->isOwnPrivateList($uid, (int) ($data['list_id'] ?? 0))) {
+        !$this->isEligibleDestination($uid, (int) ($data['list_id'] ?? 0))) {
       throw new \RuntimeException('Kalender eller destinationsliste er ikke længere gyldig.');
     }
     $lockKey = "bc_todo_sogo.sync.$uid";
@@ -234,6 +234,11 @@ final class SogoSync {
       $until = (new \DateTimeImmutable('today', $zone))->modify('+' . (int) $data['months'] . ' months');
       $until = $until->modify('+1 day');
       $events = $this->fetch($data['url'], $data['username'], $this->decrypt($data['secret']), $from, $until);
+      // An administrator may revoke a shared-list assignment while CalDAV is fetching.
+      // Recheck before writing meeting details into the destination.
+      if (!$this->isEligibleDestination($uid, (int) $data['list_id'])) {
+        throw new \RuntimeException('Listens brugerbinding er ændret. Synkronisering blev afbrudt.');
+      }
       $result = $this->apply($uid, (int) $data['list_id'], $events, $from->getTimestamp(), $until->getTimestamp());
       $this->state->set("bc_todo_sogo.last.$uid", $this->time->getRequestTime());
       $this->state->set("bc_todo_sogo.error.$uid", '');

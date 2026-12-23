@@ -36,19 +36,28 @@
   font: inherit;
   line-height: 1.35;
 }
-.bc-todo input[type="checkbox"] {
-  appearance: auto;
-  width: 15px;
-  min-width: 15px;
-  max-width: 15px;
-  height: 15px;
-  min-height: 15px;
-  max-height: 15px;
-  flex: 0 0 15px;
-  padding: 0;
-  margin: 0;
+/* Share the same compact native checkbox for lists, filters and task rows,
+   even when the intranet theme applies larger form controls. */
+.bc-todo .bc-todo-check > input[type="checkbox"],
+.bc-todo .bc-todo-task > .bc-todo-complete[type="checkbox"] {
+  appearance: auto !important;
+  position: static;
+  float: none;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  flex: 0 0 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
   vertical-align: middle;
   accent-color: var(--bc-todo-accent);
+  box-shadow: none;
+  background: revert;
+  border: revert;
+  border-radius: revert;
 }
 .bc-todo button {
   appearance: none;
@@ -164,7 +173,7 @@
 }
 .bc-todo-toolbar {
   justify-content: space-between;
-  padding: .55rem .65rem .35rem;
+  padding: 4px 7px;
   border-bottom: 1px solid var(--bc-todo-border);
 }
 .bc-todo-heading { gap: .95rem; }
@@ -186,19 +195,49 @@
 }
 .bc-todo button.bc-todo-text-btn[aria-pressed=true] { color: var(--bc-todo-accent); font-weight: 600; }
 .bc-todo-check { display: inline-flex; align-items: center; gap: .35rem; margin: 0; white-space: nowrap; }
-.bc-todo-select-wrap { margin: 0; }
-.bc-todo-filters select {
-  max-width: 180px;
-  width: auto;
-  min-height: 26px;
-  padding: .2rem .35rem;
+.bc-todo .bc-todo-toolbar .bc-todo-filters {
+  gap: 6px;
+  min-width: 0;
   font-size: 13px;
+  line-height: 18px;
+}
+.bc-todo .bc-todo-filters > .bc-todo-check,
+.bc-todo .bc-todo-filters > .bc-todo-select-wrap {
+  display: inline-flex !important;
+  align-items: center;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.bc-todo .bc-todo-filters > .bc-todo-check {
+  gap: 5px;
+  cursor: pointer;
+}
+.bc-todo .bc-todo-filters select {
+  max-width: 150px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  max-height: 25px !important;
+  margin: 0 !important;
+  padding: 2px 5px !important;
+  font-size: 13px !important;
+  font-weight: 400;
+  line-height: 18px;
   background: #fff;
 }
-.bc-todo button.bc-todo-clear-tag {
-  min-height: 26px;
-  padding: .2rem .45rem;
-  font-size: 13px;
+.bc-todo .bc-todo-filters button.bc-todo-clear-tag {
+  height: 25px !important;
+  min-height: 25px !important;
+  padding: 2px 6px !important;
+  margin: 0 !important;
+  font-size: 13px !important;
   color: #315a2b;
   background: #edf4e9;
   border-color: #b7c8b1;
@@ -230,25 +269,10 @@
 .bc-todo .bc-todo-task:has(.bc-todo-menu-toggle[aria-expanded=true]) {
   background: #f3f4f2;
 }
-/* Keep the intranet theme's large form-control sizing out of task rows. */
-.bc-todo .bc-todo-task > .bc-todo-complete[type=checkbox] {
+.bc-todo .bc-todo-task > .bc-todo-complete[type="checkbox"] {
   grid-column: 2;
   grid-row: 1;
-  appearance: auto !important;
-  position: static;
-  float: none;
-  width: 14px !important;
-  min-width: 14px !important;
-  max-width: 14px !important;
-  height: 14px !important;
-  min-height: 14px !important;
-  max-height: 14px !important;
   margin: 2px 0 0 !important;
-  padding: 0 !important;
-  box-shadow: none;
-  background: revert;
-  border: revert;
-  border-radius: revert;
 }
 .bc-todo .bc-todo-task > .bc-todo-note-toggle,
 .bc-todo .bc-todo-task > .bc-todo-note-space { grid-column: 1; grid-row: 1; }

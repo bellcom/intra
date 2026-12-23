@@ -1,4 +1,4 @@
-# BC Todo – 0.3.3
+# BC Todo – 0.3.4
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -19,7 +19,7 @@ both **use bc todo** and **manage bc todo**).
 The first version supports private/shared lists, quick entry, priority,
 tags, due dates, notes, search, sorting, completion, reopening and deletion.
 The UI is a compact workspace inspired by the Bellcom intranet with tabs, quick create, inline tags, note toggles, relative deadlines, and task flyout menus (edit, edit note, priority, move to list, transfer to user, delete). Use `+2 Kontrol #drift @5d`
-for quick entry. Click a tag to filter, click the active tag again or use the clear button / “Alle tags” to remove the tag filter. Search is independent. The list uses compact rows; HTTP and HTTPS URLs in both task titles and notes are rendered as safe clickable links. A subtle hover highlight spans the entire task row; double-click the row to edit, except on links or other interactive controls. Existing content is not changed.
+for quick entry. Click a tag to filter, click the active tag again or use the clear button / “Alle tags” to remove the tag filter. Search is independent. The list uses compact rows; HTTP and HTTPS URLs in both task titles and notes are rendered as safe clickable links. A subtle hover highlight spans the entire task row; double-click the row to edit, except on links or other interactive controls. The filter toolbar uses the same compact controls as the task rows. Existing content is not changed.
 
 ## Upstream reuse
 

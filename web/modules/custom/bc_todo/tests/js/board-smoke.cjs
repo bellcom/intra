@@ -98,6 +98,22 @@ const moduleDir = path.resolve(__dirname, '../..');
     await page.getByText('Forfalden', {exact: true}).waitFor();
     assert.equal(await page.locator('[data-todo=count]').innerText(), '6');
     assert.equal(await page.locator('[data-todo=new-list]').isVisible(), false);
+    // Simulate large global theme form controls loaded after BC Todo's CSS.
+    const themeStyle = await page.addStyleTag({content: 'input[type=checkbox] { width:54px !important; height:54px !important; min-width:54px !important; min-height:54px !important; padding:10px !important; } select { height:36px !important; min-height:36px !important; width:250px !important; }'});
+    const filterSizes = await page.locator('.bc-todo-filters').evaluate(filters => {
+      const completed = filters.querySelector('[data-todo=completed]').getBoundingClientRect();
+      const sort = filters.querySelector('[data-todo=sort]').getBoundingClientRect();
+      const tag = filters.querySelector('[data-todo=tag]').getBoundingClientRect();
+      return {checkbox:completed.width, checkboxHeight:completed.height, sort:sort.height, tag:tag.height, sortWidth:sort.width, tagWidth:tag.width, height:filters.getBoundingClientRect().height};
+    });
+    assert.equal(filterSizes.checkbox, 14);
+    assert.equal(filterSizes.checkboxHeight, 14);
+    assert.equal(filterSizes.sort, 25);
+    assert.equal(filterSizes.tag, 25);
+    assert.ok(filterSizes.sortWidth <= 150 && filterSizes.tagWidth <= 150);
+    assert.ok(filterSizes.height <= 27, 'Keep the desktop filter toolbar on one compact line');
+    await themeStyle.evaluate(el => el.remove());
+
     assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('href'), 'https://example.com/project/123');
     assert.equal(await page.locator('.bc-todo-title-text a').first().getAttribute('target'), '_blank');
     const shortRow = page.locator('.bc-todo-task').nth(3);

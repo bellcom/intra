@@ -9,6 +9,8 @@ use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\user\UserInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -29,13 +31,55 @@ final class TodoRepository {
 
   public function lists(): array {
     $query = $this->database->select('bc_todo_list', 'l')->fields('l');
+    $alias = $query->leftJoin('bc_todo_list_assignment', 'a', 'a.list_id = l.id');
+    $query->addField($alias, 'uid', 'assigned_uid');
     if (!$this->account->hasPermission('manage bc todo')) {
       $query->condition($query->orConditionGroup()
         ->condition('l.owner', $this->account->id())
         ->condition('l.shared', 1));
     }
     $query->orderBy('l.name')->orderBy('l.id');
-    return $this->rows($query->execute());
+    $lists = $this->rows($query->execute());
+    foreach ($lists as &$list) {
+      $list['can_manage'] = $this->canManage($list);
+    }
+    return $lists;
+  }
+
+  private function canManage(array $list): bool {
+    return $this->account->hasPermission('manage bc todo') ||
+      (int) $list['owner'] === (int) $this->account->id();
+  }
+
+  private function managedList(int $id): array {
+    $list = $this->list($id);
+    if (!$this->canManage($list)) {
+      throw new AccessDeniedHttpException('Kun ejeren eller en administrator kan ændre listen.');
+    }
+    return $list;
+  }
+
+  /** Serialize writes so deletion, assignment, reordering and moving cannot race. */
+  private function write(callable $operation): mixed {
+    $key = 'bc_todo.write';
+    if (!$this->lock->acquire($key, 30.0)) {
+      throw new ServiceUnavailableHttpException(2, 'En anden ændring er i gang. Prøv igen.');
+    }
+    try {
+      $transaction = $this->database->startTransaction();
+      $result = $operation();
+      unset($transaction);
+      return $result;
+    }
+    catch (\Throwable $e) {
+      if (isset($transaction)) {
+        $transaction->rollBack();
+      }
+      throw $e;
+    }
+    finally {
+      $this->lock->release($key);
+    }
   }
 
   /**
@@ -43,16 +87,18 @@ final class TodoRepository {
    *
    * Never expose another user's private lists, even as transfer targets.
    */
-  public function recipients(): array {
+  public function recipients(bool $includeCurrent = FALSE): array {
     $storage = $this->entityTypeManager->getStorage('user');
-    $ids = $storage->getQuery()->accessCheck(FALSE)
+    $query = $storage->getQuery()->accessCheck(FALSE)
       ->condition('status', 1)
-      ->condition('uid', 0, '>')
-      ->condition('uid', (int) $this->account->id(), '<>')
-      ->execute();
+      ->condition('uid', 0, '>');
+    if (!$includeCurrent) {
+      $query->condition('uid', (int) $this->account->id(), '<>');
+    }
+    $ids = $query->execute();
     $recipients = [];
     foreach ($storage->loadMultiple($ids) as $user) {
-      if ($this->isEligibleRecipient($user)) {
+      if ($this->isEligibleRecipient($user, $includeCurrent)) {
         $recipients[] = [
           'id' => (int) $user->id(),
           'name' => (string) $user->getDisplayName(),
@@ -72,31 +118,87 @@ final class TodoRepository {
     return $recipients;
   }
 
-  private function isEligibleRecipient(mixed $user): bool {
+  private function isEligibleRecipient(mixed $user, bool $includeCurrent = FALSE): bool {
     return $user instanceof UserInterface
       && (int) $user->id() > 0
-      && (int) $user->id() !== (int) $this->account->id()
+      && ($includeCurrent || (int) $user->id() !== (int) $this->account->id())
       && $user->isActive()
       && $user->hasPermission('use bc todo');
   }
 
   public function list(int $id): array {
-    $list = $this->database->select('bc_todo_list', 'l')->fields('l')
-      ->condition('l.id', $id)->execute()->fetchAssoc();
-    if (!$list || (!$this->account->hasPermission('manage bc todo') &&
-        (int) $list['owner'] !== (int) $this->account->id() && !(int) $list['shared'])) {
+    $query = $this->database->select('bc_todo_list', 'l')->fields('l');
+    $alias = $query->leftJoin('bc_todo_list_assignment', 'a', 'a.list_id = l.id');
+    $query->addField($alias, 'uid', 'assigned_uid');
+    $list = $query->condition('l.id', $id)->execute()->fetchAssoc();
+    if (!$list || (!$this->canManage($list) && !(int) $list['shared'])) {
       throw new NotFoundHttpException();
     }
     return $list;
   }
 
-  public function createList(string $name, bool $shared): int {
-    return (int) $this->database->insert('bc_todo_list')->fields([
-      'name' => $name,
-      'owner' => (int) $this->account->id(),
-      'shared' => (int) $shared,
-      'created' => $this->time->getRequestTime(),
-    ])->execute();
+  public function createList(string $name, bool $shared, int $assigned = 0): int {
+    return $this->write(function () use ($name, $shared, $assigned): int {
+      $id = (int) $this->database->insert('bc_todo_list')->fields([
+        'name' => $name,
+        'owner' => (int) $this->account->id(),
+        'shared' => (int) $shared,
+        'created' => $this->time->getRequestTime(),
+      ])->execute();
+      $this->setAssignment($id, $shared, $assigned);
+      return $id;
+    });
+  }
+
+  private function setAssignment(int $list, bool $shared, int $uid): void {
+    if (!$shared && $uid) {
+      throw new BadRequestHttpException('Kun fælles lister kan knyttes til en bruger.');
+    }
+    $existing = $this->database->select('bc_todo_list_assignment', 'a')->fields('a', ['uid'])
+      ->condition('list_id', $list)->execute()->fetchField();
+    if ((int) $existing === $uid) {
+      return;
+    }
+    if ($uid) {
+      $user = $this->entityTypeManager->getStorage('user')->load($uid);
+      if (!$this->isEligibleRecipient($user, TRUE)) {
+        throw new BadRequestHttpException('Brugeren har ikke adgang til BC Todo.');
+      }
+      $other = $this->database->select('bc_todo_list_assignment', 'a')->fields('a', ['list_id'])
+        ->condition('uid', $uid)->execute()->fetchField();
+      if ($other && (int) $other !== $list) {
+        throw new ConflictHttpException('Brugeren har allerede en fælles standardliste.');
+      }
+    }
+    $this->database->delete('bc_todo_list_assignment')->condition('list_id', $list)->execute();
+    if ($uid) {
+      $this->database->insert('bc_todo_list_assignment')->fields(['uid' => $uid, 'list_id' => $list])->execute();
+    }
+  }
+
+  public function updateList(int $id, string $name, bool $shared, int $assigned): void {
+    $this->write(function () use ($id, $name, $shared, $assigned): void {
+      $this->managedList($id);
+      $this->setAssignment($id, $shared, $assigned);
+      $this->database->update('bc_todo_list')->fields(['name' => $name, 'shared' => (int) $shared])
+        ->condition('id', $id)->execute();
+    });
+  }
+
+  public function deleteList(int $id): void {
+    $this->write(function () use ($id): void {
+      $this->managedList($id);
+      $this->database->delete('bc_todo_task')->condition('list_id', $id)->execute();
+      $this->database->delete('bc_todo_list_assignment')->condition('list_id', $id)->execute();
+      $this->database->delete('bc_todo_list')->condition('id', $id)->execute();
+    });
+  }
+
+  public function clearCompleted(int $id): int {
+    return $this->write(function () use ($id): int {
+      $this->managedList($id);
+      return (int) $this->database->delete('bc_todo_task')->condition('list_id', $id)->condition('compl', 1)->execute();
+    });
   }
 
   public function tasks(int $list, bool $completed, string $search, int $sort): array {
@@ -114,6 +216,11 @@ final class TodoRepository {
         ->condition('t.tags', $like, 'LIKE'));
     }
     $query->orderBy('t.compl');
+    if ($sort === 0) {
+      $query->addExpression('CASE WHEN t.manual_order = 0 THEN 1 ELSE 0 END', 'unpositioned');
+      $query->orderBy('unpositioned')->orderBy('t.manual_order')->orderBy('t.id');
+      return $this->rows($query->execute());
+    }
     if ($sort === 1) {
       $query->orderBy('t.prio', 'DESC');
     }
@@ -123,6 +230,9 @@ final class TodoRepository {
       if ($sort === 2) {
         $query->orderBy('t.prio', 'DESC');
       }
+    }
+    elseif ($sort === 4) {
+      $query->orderBy('t.changed', 'DESC');
     }
     elseif ($sort === 5) {
       $query->orderBy('t.title');
@@ -145,54 +255,73 @@ final class TodoRepository {
   }
 
   public function createTask(int $list, array $fields): int {
-    $this->list($list);
-    $now = $this->time->getRequestTime();
-    return (int) $this->database->insert('bc_todo_task')->fields($fields + [
-      'list_id' => $list, 'created' => $now, 'changed' => $now,
-    ])->execute();
+    return $this->write(function () use ($list, $fields): int {
+      $this->list($list);
+      $now = $this->time->getRequestTime();
+      return (int) $this->database->insert('bc_todo_task')->fields($fields + [
+        'list_id' => $list, 'created' => $now, 'changed' => $now,
+      ])->execute();
+    });
   }
 
   public function changeTask(int $id, array $fields): void {
-    $task = $this->task($id);
-    if (isset($fields['list_id'])) {
-      $this->list($fields['list_id']);
-    }
-    $fields['changed'] = $this->time->getRequestTime();
-    if (isset($fields['compl'])) {
-      $fields['completed'] = $fields['compl'] ? ($task['completed'] ?: $fields['changed']) : 0;
-    }
-    $this->database->update('bc_todo_task')->fields($fields)
-      ->condition('id', $id)->condition('list_id', $task['list_id'])->execute();
+    $this->write(function () use ($id, $fields): void {
+      $task = $this->task($id);
+      if (isset($fields['list_id'])) {
+        $this->list($fields['list_id']);
+        if ((int) $task['list_id'] !== (int) $fields['list_id']) {
+          $fields['manual_order'] = 0;
+        }
+      }
+      $fields['changed'] = $this->time->getRequestTime();
+      if (isset($fields['compl'])) {
+        $fields['completed'] = $fields['compl'] ? ($task['completed'] ?: $fields['changed']) : 0;
+        if ((int) $fields['compl'] !== (int) $task['compl']) {
+          $fields['manual_order'] = 0;
+        }
+      }
+      $this->database->update('bc_todo_task')->fields($fields)
+        ->condition('id', $id)->condition('list_id', $task['list_id'])->execute();
+    });
   }
 
-  /**
-   * Hand off a task to an eligible user's private receiving list.
-   *
-   * The caller must be allowed to edit the source. Access to the target is
-   * intentionally not required, but the caller chooses a user, never a private
-   * list ID. The task keeps its ID, contents and completion history.
-   */
-  public function transferTask(int $id, int $from, int $recipient): void {
-    $task = $this->task($id);
-    if ((int) $task['list_id'] !== $from) {
-      throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
-    }
-    $user = $this->entityTypeManager->getStorage('user')->load($recipient);
-    if (!$this->isEligibleRecipient($user)) {
-      throw new NotFoundHttpException('Modtageren har ikke adgang til BC Todo.');
-    }
+  /** Move a task relative to another task in the same list and status group. */
+  public function reorderTask(int $list, int $id, int $target, bool $after): void {
+    $this->write(function () use ($list, $id, $target, $after): void {
+      $task = $this->task($id);
+      $anchor = $this->task($target);
+      if ((int) $task['list_id'] !== $list || (int) $anchor['list_id'] !== $list ||
+          (int) $task['compl'] !== (int) $anchor['compl'] || $id === $target) {
+        throw new BadRequestHttpException('Opgaverne skal være på samme liste og have samme status.');
+      }
+      $ids = [];
+      foreach ($this->tasks($list, TRUE, '', 0) as $row) {
+        if ((int) $row['compl'] === (int) $task['compl'] && (int) $row['id'] !== $id) {
+          $ids[] = (int) $row['id'];
+        }
+      }
+      $index = array_search($target, $ids, TRUE);
+      if ($index === FALSE) {
+        throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
+      }
+      array_splice($ids, $index + (int) $after, 0, [$id]);
+      foreach ($ids as $position => $taskId) {
+        $this->database->update('bc_todo_task')->fields(['manual_order' => $position + 1])
+          ->condition('id', $taskId)->condition('list_id', $list)->execute();
+      }
+    });
+  }
 
-    $lockName = 'bc_todo.receiving_list.' . $recipient;
-    if (!$this->lock->acquire($lockName, 30.0)) {
-      throw new ServiceUnavailableHttpException(2, 'Prøv at overføre opgaven igen.');
-    }
-    try {
-      $transaction = $this->database->startTransaction();
-      // Recheck the source inside the transaction. The conditional update below
-      // also rejects a concurrent move or deletion after this check.
+  /** Hand off a task to an eligible user's private receiving list. */
+  public function transferTask(int $id, int $from, int $recipient): void {
+    $this->write(function () use ($id, $from, $recipient): void {
       $task = $this->task($id);
       if ((int) $task['list_id'] !== $from) {
         throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
+      }
+      $user = $this->entityTypeManager->getStorage('user')->load($recipient);
+      if (!$this->isEligibleRecipient($user)) {
+        throw new NotFoundHttpException('Modtageren har ikke adgang til BC Todo.');
       }
       $target = $this->database->select('bc_todo_list', 'l')
         ->fields('l', ['id'])
@@ -210,35 +339,23 @@ final class TodoRepository {
           'created' => $this->time->getRequestTime(),
         ])->execute();
       }
-      // A manager can already be viewing a recipient's receiving list.
       if ((int) $target !== $from) {
         $changed = $this->database->update('bc_todo_task')
-          ->fields(['list_id' => (int) $target, 'changed' => $this->time->getRequestTime()])
-          ->condition('id', $id)
-          ->condition('list_id', $from)
-          ->execute();
+          ->fields(['list_id' => (int) $target, 'manual_order' => 0, 'changed' => $this->time->getRequestTime()])
+          ->condition('id', $id)->condition('list_id', $from)->execute();
         if ((int) $changed !== 1) {
           throw new ConflictHttpException('Opgaven er flyttet. Genindlæs listen.');
         }
       }
-      // Commit while the receiving-list lock is still held.
-      unset($transaction);
-    }
-    catch (\Throwable $e) {
-      if (isset($transaction)) {
-        $transaction->rollBack();
-      }
-      throw $e;
-    }
-    finally {
-      $this->lock->release($lockName);
-    }
+    });
   }
 
   public function deleteTask(int $id): void {
-    $task = $this->task($id);
-    $this->database->delete('bc_todo_task')->condition('id', $id)
-      ->condition('list_id', $task['list_id'])->execute();
+    $this->write(function () use ($id): void {
+      $task = $this->task($id);
+      $this->database->delete('bc_todo_task')->condition('id', $id)
+        ->condition('list_id', $task['list_id'])->execute();
+    });
   }
 
   private function rows(iterable $result): array {

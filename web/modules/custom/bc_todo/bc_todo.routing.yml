@@ -62,3 +62,28 @@ bc_todo.task_write:
     _csrf_request_header_token: 'TRUE'
   options:
     no_cache: true
+
+bc_todo.list_write:
+  path: '/todo/api/lists/{id}'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::changeList'
+  methods: [POST]
+  requirements:
+    id: '\d+'
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: true
+bc_todo.list_export:
+  path: '/todo/api/lists/{id}/export/{format}'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::exportList'
+  methods: [GET]
+  requirements:
+    id: '\d+'
+    format: 'csv|ics|rss'
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: true

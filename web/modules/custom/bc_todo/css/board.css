@@ -117,6 +117,41 @@
   border-color: #c9d4c6;
 }
 .bc-todo button.bc-todo-new-tab { color: #5e6b5b; font-weight: 500; }
+.bc-todo-tab-group { display: inline-flex; align-items: stretch; position: relative; }
+.bc-todo-tab-group:has(.bc-todo-list-actions) > .bc-todo-tab { border-radius: 5px 0 0 0; border-right: 0; }
+.bc-todo .bc-todo-list-actions { align-self: stretch; display: flex; position: relative; }
+.bc-todo .bc-todo-list-actions > .bc-todo-menu-toggle {
+  width: 22px !important;
+  min-width: 22px !important;
+  min-height: 30px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #c9d4c6;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 5px 0 0;
+  background: #e9eee6;
+  color: #536554;
+  box-shadow: inset 0 2px 0 var(--bc-todo-accent);
+}
+.bc-todo .bc-todo-list-actions > .bc-todo-action-panel { width: 235px; z-index: 31; }
+.bc-todo-list-assignee { display: inline-flex; align-items: center; gap: .35rem; margin: 0; flex-wrap: wrap; }
+.bc-todo-list-assignee select { max-width: 240px; min-height: 28px; font-size: 13px; }
+.bc-todo-menu-separator { border-top: 1px solid #e8e9e6; margin: 3px 1px; }
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option { padding-left: 1.4rem; position: relative; }
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-current=true],
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-pressed=true] { color: var(--bc-todo-accent); font-weight: 600; }
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-current=true]::before,
+.bc-todo .bc-todo-list-actions button.bc-todo-list-option[aria-pressed=true]::before {
+  content: '✓';
+  position: absolute;
+  left: .4rem;
+  color: var(--bc-todo-accent);
+}
+.bc-todo .bc-todo-task.is-manual { cursor: grab; }
+.bc-todo .bc-todo-task.drop-before { box-shadow: inset 0 2px 0 var(--bc-todo-accent); }
+.bc-todo .bc-todo-task.drop-after { box-shadow: inset 0 -2px 0 var(--bc-todo-accent); }
+
 .bc-todo-new-list {
   display: flex;
   flex-wrap: wrap;
@@ -465,6 +500,8 @@
   .bc-todo-due { min-width: 0; max-width: 72px; font-size: 10px; padding: .15rem .3rem; }
   .bc-todo-example span { display: none; }
   .bc-todo-action-panel { left: auto; right: 0; }
+  .bc-todo .bc-todo-list-actions > .bc-todo-action-panel { max-width: calc(100vw - 24px); left: 0; right: auto; }
+  .bc-todo .bc-todo-list-actions > .bc-todo-action-panel.opens-left { left: auto; right: 0; }
   .bc-todo-submenu {
     position: static;
     width: 100%;

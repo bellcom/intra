@@ -283,6 +283,7 @@ MytinytodoAjaxApi.prototype = {
                 action: 'new',
                 name: params.name,
                 shared: !!params.shared, // BC Todo: shared Drupal list.
+                assigned_uid: params.assigned_uid || 0,
             }),
             success: callback,
             dataType: 'json'
@@ -303,15 +304,30 @@ MytinytodoAjaxApi.prototype = {
         });
     },
 
-    renameList(params, callback) {
+    // BC Todo: list metadata, sharing, and unique Drupal user association.
+    editList(params, callback) {
+        this.writeList(params.list, {
+            action: 'edit', name: params.name, shared: !!params.shared,
+            assigned_uid: params.assigned_uid || 0,
+        }, callback);
+    },
+
+    clearCompleted(params, callback) {
+        this.writeList(params.list, {action: 'clearCompleted'}, callback);
+    },
+
+    reorderTask(params, callback) {
+        this.writeList(params.list, {
+            action: 'order', task: params.task, target: params.target, after: !!params.after,
+        }, callback);
+    },
+
+    writeList(list, data, callback) {
         $.ajax({
-            url: mytinytodo.apiUrl + 'lists/' + encodeURIComponent(params.list),
-            method: this.useREST ? 'PUT' : 'POST',
-            contentType : 'application/json',
-            data: JSON.stringify({
-                action: 'rename',
-                name: params.name,
-            }),
+            url: mytinytodo.apiUrl + 'lists/' + encodeURIComponent(list),
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
             success: callback,
             dataType: 'json'
         });

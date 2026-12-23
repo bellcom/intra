@@ -3,11 +3,14 @@
 namespace Drupal\bc_todo\Controller;
 
 use Drupal\bc_todo\Service\TodoRepository;
+use Drupal\bc_todo\Service\ListExport;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
@@ -37,7 +40,22 @@ final class TodoController extends ControllerBase {
   }
 
   public function lists(): JsonResponse {
-    return $this->json(['list' => $this->repository->lists(), 'recipients' => $this->repository->recipients()]);
+    $lists = $this->repository->lists();
+    $uid = (int) $this->currentUser()->id();
+    $default = NULL;
+    foreach ($lists as $list) {
+      if ((int) $list['shared'] && (int) ($list['assigned_uid'] ?? 0) === $uid) {
+        $default = (int) $list['id'];
+      }
+    }
+    $users = $this->repository->recipients(TRUE);
+    return $this->json([
+      'list' => $lists,
+      'users' => $users,
+      'recipients' => array_values(array_filter($users, static fn(array $u) => $u['id'] !== $uid)),
+      'default_list' => $default,
+      'current_uid' => $uid,
+    ]);
   }
 
   public function createList(Request $request): JsonResponse {
@@ -45,8 +63,65 @@ final class TodoController extends ControllerBase {
     if (($b['action'] ?? '') !== 'new') {
       throw new BadRequestHttpException('Ukendt handling.');
     }
-    $id = $this->repository->createList($this->string($b, 'name', 80, TRUE), ($b['shared'] ?? FALSE) === TRUE);
+    $id = $this->repository->createList(
+      $this->string($b, 'name', 80, TRUE),
+      ($b['shared'] ?? FALSE) === TRUE,
+      $this->optionalUser($b['assigned_uid'] ?? NULL),
+    );
     return $this->json(['id' => $id], 201);
+  }
+
+  public function changeList(Request $request, string $id): JsonResponse {
+    $id = $this->positiveId($id);
+    $b = $this->body($request);
+    switch ($b['action'] ?? '') {
+      case 'edit':
+        $this->repository->updateList(
+          $id, $this->string($b, 'name', 80, TRUE),
+          ($b['shared'] ?? FALSE) === TRUE,
+          $this->optionalUser($b['assigned_uid'] ?? NULL),
+        );
+        break;
+      case 'delete':
+        $this->repository->deleteList($id);
+        break;
+      case 'clearCompleted':
+        return $this->json(['id' => $id, 'deleted' => $this->repository->clearCompleted($id)]);
+      case 'order':
+        if (!is_bool($b['after'] ?? NULL)) {
+          throw new BadRequestHttpException('Ugyldig rækkefølge.');
+        }
+        $this->repository->reorderTask($id, $this->positiveId($b['task'] ?? NULL), $this->positiveId($b['target'] ?? NULL), $b['after']);
+        break;
+      default:
+        throw new BadRequestHttpException('Ukendt handling.');
+    }
+    return $this->json(['id' => $id]);
+  }
+
+  public function exportList(Request $request, string $id, string $format): Response {
+    $id = $this->positiveId($id);
+    $list = $this->repository->list($id);
+    if ($format === 'rss' && !(int) $list['shared']) {
+      throw new NotFoundHttpException();
+    }
+    $tasks = $this->repository->tasks($id, TRUE, '', 0);
+    $url = Url::fromRoute('bc_todo.board', [], ['absolute' => TRUE, 'query' => ['list' => $id]])->toString();
+    [$content, $type] = match ($format) {
+      'csv' => [ListExport::csv($tasks), 'text/csv; charset=UTF-8'],
+      'ics' => [ListExport::ical($tasks, hash('sha256', $request->getSchemeAndHttpHost())), 'text/calendar; charset=UTF-8'],
+      'rss' => [ListExport::rss($list, $tasks, $url), 'application/rss+xml; charset=UTF-8'],
+      default => throw new NotFoundHttpException(),
+    };
+    $headers = ['Content-Type' => $type, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+    if ($format !== 'rss') {
+      $headers['Content-Disposition'] = 'attachment; filename="bc-todo-' . $id . '.' . $format . '"';
+    }
+    return new Response($content, 200, $headers);
+  }
+
+  private function optionalUser(mixed $value): int {
+    return in_array($value, [NULL, 0, '0', ''], TRUE) ? 0 : $this->positiveId($value);
   }
 
   public function tasks(Request $request): JsonResponse {

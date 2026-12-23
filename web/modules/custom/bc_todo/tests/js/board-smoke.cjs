@@ -45,6 +45,11 @@ const moduleDir = path.resolve(__dirname, '../..');
         { id: 15, list_id: 1, title: 'Ugentlig kontrol af supportsager og registrering af tidsforbrug', tags: '', prio: 0, duedate: key(1), note: 'Se intern arbejdsgang.', compl: 0 },
         { id: 16, list_id: 1, title: 'Fredag – tilkaldevagt', tags: '', prio: 2, duedate: key(3), note: '', compl: 0 },
       ];
+      lists = lists.map(l => ({...l, can_manage:true}));
+      lists[0].assigned_uid = 7;
+      lists[1].assigned_uid = 8;
+      // The assigned user's list should open even when not first.
+      [lists[0], lists[1]] = [lists[1], lists[0]];
       let counter = 20;
       window.Drupal = { behaviors: {} };
       window.once = (id, selector, context) => Array.from(context.querySelectorAll(selector));
@@ -61,13 +66,33 @@ const moduleDir = path.resolve(__dirname, '../..');
         const list = Number(u.searchParams.get('list'));
         let result;
         if (method === 'GET') {
-          result = u.pathname.endsWith('lists') ? { list: lists, recipients: [{ id: 8, name: 'Testmodtager' }] } : {
+          result = u.pathname.endsWith('lists') ? { list: lists, users: [{id:7,name:'Mig'}, {id:8,name:'Testmodtager'}, {id:9,name:'Ledig'}], recipients: [{ id: 8, name: 'Testmodtager' }], current_uid:7, default_list:lists.find(l => l.assigned_uid === 7)?.id } : {
             list: tasks.filter(t => t.list_id === list && (u.searchParams.get('compl') === '1' || !t.compl)),
           };
         } else if (u.pathname.endsWith('lists')) {
           const id = counter++;
-          lists.push({ id, name: data.name, shared: Number(data.shared) });
+          lists.push({ id, name: data.name, shared: Number(data.shared), assigned_uid: data.assigned_uid, can_manage:true });
           result = { id };
+        } else if (/\/lists\/\d+$/.test(u.pathname)) {
+          const id = Number(u.pathname.split('/').pop());
+          const l = lists.find(l => l.id === id);
+          if (data.action === 'edit') Object.assign(l, {name:data.name, shared:Number(data.shared), assigned_uid:data.assigned_uid});
+          if (data.action === 'delete') {
+            lists = lists.filter(l => l.id !== id);
+            tasks = tasks.filter(t => t.list_id !== id);
+          }
+          if (data.action === 'clearCompleted') {
+            const before = tasks.length;
+            tasks = tasks.filter(t => t.list_id !== id || !t.compl);
+            result = {id, deleted:before - tasks.length};
+          }
+          if (data.action === 'order') {
+            const task = tasks.find(t => t.id === data.task);
+            tasks = tasks.filter(t => t.id !== data.task);
+            const target = tasks.findIndex(t => t.id === data.target);
+            tasks.splice(target + Number(data.after), 0, task);
+          }
+          result ||= {id};
         } else if (u.pathname.endsWith('tasks')) {
           const id = counter++;
           tasks.push({ id, list_id: data.list, title: data.title, note: data.note || '', tags: data.tags || '', prio: data.prio || 0, duedate: data.duedate || null, compl: 0 });
@@ -98,6 +123,21 @@ const moduleDir = path.resolve(__dirname, '../..');
     await page.getByText('Forfalden', {exact: true}).waitFor();
     assert.equal(await page.locator('[data-todo=count]').innerText(), '6');
     assert.equal(await page.locator('[data-todo=new-list]').isVisible(), false);
+    assert.equal(await page.getByRole('button', {name:'Medarbejder A',exact:true}).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', {name:'Listehandlinger for Medarbejder A',exact:true}).click();
+    await page.getByRole('button', {name:'Redigér liste',exact:true}).click();
+    assert.equal(await page.locator('[data-todo=list-assignee]').inputValue(), '7');
+    assert.equal(await page.locator('[data-todo=list-assignee] option[value="8"]').isDisabled(), true);
+    await page.locator('[data-todo=new-list] [name=name]').fill('Medarbejder A opdateret');
+    await page.getByRole('button', {name:'Gem liste',exact:true}).click();
+    await page.getByRole('button', {name:'Medarbejder A opdateret',exact:true}).waitFor();
+    await page.getByRole('button', {name:'Listehandlinger for Medarbejder A opdateret',exact:true}).click();
+    await page.getByRole('button', {name:'Redigér liste',exact:true}).click();
+    await page.locator('[data-todo=new-list] [name=name]').fill('Medarbejder A');
+    await page.getByRole('button', {name:'Gem liste',exact:true}).click();
+    await page.getByRole('button', {name:'Medarbejder A',exact:true}).waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-todo=count]').textContent === '6');
+
     // Simulate large global theme form controls loaded after BC Todo's CSS.
     const themeStyle = await page.addStyleTag({content: 'input[type=checkbox] { width:54px !important; height:54px !important; min-width:54px !important; min-height:54px !important; padding:10px !important; } select { height:36px !important; min-height:36px !important; width:250px !important; }'});
     const filterSizes = await page.locator('.bc-todo-filters').evaluate(filters => {

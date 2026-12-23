@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-async function board(tasks = []) {
+async function board(tasks = [], listData = {list:[{id:1,name:'Testliste'}]}) {
   const node = tag => ({
     tagName: typeof tag === 'string' ? tag.toUpperCase() : '', children: [], attributes: {},
     events: {}, elements: {}, value: '', hidden: false, textContent: '',
@@ -26,6 +26,8 @@ async function board(tasks = []) {
   const root = node();
   root.querySelector = selector => get(selector.match(/data-todo="([^"]+)"/)[1]);
   get('new-task').elements.title = node();
+  get('new-list').elements.name = node();
+  get('new-list').hidden = true;
   for (const name of ['title','note','tags','prio','duedate']) get('edit').elements[name] = node();
   const calls = [];
   const ctx = {
@@ -35,11 +37,11 @@ async function board(tasks = []) {
     fetch: async () => ({ok:true, text:async () => 'token'}),
     URL, Option: function(text, value) { this.text = text; this.value = value; },
     FormData: function(form) { return Object.entries(form.elements).map(([k,v]) => [k,v.value]); },
-    console, location: {href:'https://test.invalid/todo'},
+    console, confirm: () => true, location: {href:'https://test.invalid/todo'},
     MytinytodoAjaxApi: class {
       request(action, params, done) {
         calls.push({action, params});
-        done(action === 'loadLists' ? {list:[{id:1,name:'Testliste'}]} : {list:tasks});
+        done(action === 'loadLists' ? listData : action === 'editList' ? {id: params.list} : {list:tasks});
       }
     },
   };
@@ -165,4 +167,58 @@ test('double-click on a task opens full edit, but interactive controls are exclu
   get('cancel').events.click();
   assert.equal(dialog.open, false);
   assert.equal(calls.length, count, 'Double-click does not write to the API');
+});
+
+test('assigned shared list opens by default and used users cannot be selected in list editing', async () => {
+  const {get, calls} = await board([], {
+    list: [
+      {id: 1, name: 'Anden', shared: 1, assigned_uid: 8, can_manage: true},
+      {id: 2, name: 'Min fælles', shared: 1, assigned_uid: 7, can_manage: true},
+    ],
+    users: [{id: 7, name: 'Mig'}, {id: 8, name: 'Kollega'}, {id: 9, name:'Ledig'}],
+    default_list: 2, current_uid: 7,
+  });
+  assert.equal(calls.find(c => c.action === 'loadTasks').params.list, 2);
+  const allNodes = node => [node, ...(node.children || []).flatMap(allNodes)];
+  const menuButton = label => allNodes(get('tabs')).find(n => n.tagName === 'BUTTON' && n.textContent === label);
+  assert.equal(menuButton('Min fælles').attributes['aria-pressed'], 'true');
+  menuButton('Redigér liste').events.click();
+  const field = get('list-assignee');
+  assert.equal(get('new-list').elements.name.value, 'Min fælles');
+  assert.equal(field.value, '7');
+  assert.equal(field.children.find(n => n.value === '8').disabled, true);
+  assert.equal(field.children.find(n => n.value === '9').disabled, false);
+  assert.equal(get('list-shared').checked, true);
+  get('new-list').elements.name.value = 'Rettet';
+  field.value = '9';
+  get('new-list').events.submit({preventDefault() {}, currentTarget:get('new-list')});
+  const edit = calls.find(c => c.action === 'editList');
+  assert.equal(edit.params.list, 2);
+  assert.equal(edit.params.assigned_uid, 9);
+  assert.equal(edit.params.name, 'Rettet');
+  menuButton('Manuel rækkefølge').events.click();
+  assert.equal(calls.filter(c => c.action === 'loadTasks').at(-1).params.sort, 0);
+  menuButton('Vis afsluttede opgaver').events.click();
+  assert.equal(calls.filter(c => c.action === 'loadTasks').at(-1).params.compl, 1);
+});
+
+test('manual order exposes task move controls only without an active filter', async () => {
+  const {get, calls} = await board([
+    {id: 1, title: 'Første', tags: 'drift', compl: 0, prio: 0},
+    {id: 2, title: 'Anden', tags: '', compl: 0, prio: 0},
+  ]);
+  get('sort').value = '0';
+  get('sort').events.change();
+  const allNodes = node => [node, ...(node.children || []).flatMap(allNodes)];
+  const find = (node, text) => allNodes(node).find(n => n.textContent === text && n.tagName === 'BUTTON');
+  assert.equal(get('tasks').children[0].draggable, true);
+  find(get('tasks').children[1], 'Flyt op').events.click();
+  const reorder = calls.find(c => c.action === 'reorderTask');
+  assert.equal(reorder.params.task, 2);
+  assert.equal(reorder.params.target, 1);
+  assert.equal(reorder.params.after, false);
+  get('tag').value = 'drift';
+  get('tag').events.change();
+  assert.notEqual(get('tasks').children[0].draggable, true);
+  assert.equal(find(get('tasks').children[0], 'Flyt ned'), undefined);
 });

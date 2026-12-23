@@ -30,7 +30,7 @@ test('upstream driver loads and posts with Drupal noConflict (no global $)', () 
   let answer;
   api.request('loadLists', {}, data => { answer = data; });
   assert.equal(answer.list.length, 0);
-  api.request('addList', {name: 'Skifter', shared: true}, data => { answer = data; });
+  api.request('addList', {name: 'Skifter', shared: true, assigned_uid: 8}, data => { answer = data; });
   assert.equal(answer.id, 42);
   api.request('newTask', {title: '+2 Backup', list: 42, tag: ''}, data => { answer = data; });
   assert.equal(answer.id, 42);
@@ -38,14 +38,23 @@ test('upstream driver loads and posts with Drupal noConflict (no global $)', () 
   api.request('setTaskPriority', {id: 42, priority: 2}, data => { answer = data; });
   api.request('moveTask', {id: 42, from: 1, to: 2}, data => { answer = data; });
   api.request('transferTask', {id: 42, from: 1, recipient: 8}, data => { answer = data; });
+  api.request('editList', {list: 42, name: 'Ny titel', shared: true, assigned_uid: 8}, data => { answer = data; });
+  api.request('clearCompleted', {list: 42}, data => { answer = data; });
+  api.request('reorderTask', {list: 42, task: 1, target: 2, after: true}, data => { answer = data; });
+  api.request('deleteList', {list: 42}, data => { answer = data; });
   assert.deepEqual(calls, [
     {url: '/todo/api/lists', method: 'GET'},
-    {url: '/todo/api/lists', method: 'POST', body: {action: 'new', name: 'Skifter', shared: true}},
+    {url: '/todo/api/lists', method: 'POST', body: {action: 'new', name: 'Skifter', shared: true, assigned_uid: 8}},
     {url: '/todo/api/tasks', method: 'POST', body: {action: 'newSimple', list: 42, title: '+2 Backup', tag: ''}},
     {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'note', note: 'Ny note'}},
     {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'priority', prio: 2}},
     {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'move', from: 1, to: 2}},
     {url: '/todo/api/tasks/42', method: 'POST', body: {action: 'transfer', from: 1, recipient: 8}},
+    {url: '/todo/api/lists/42', method: 'POST', body: {action: 'edit', name: 'Ny titel', shared: true, assigned_uid: 8}},
+    {url: '/todo/api/lists/42', method: 'POST', body: {action: 'clearCompleted'}},
+    {url: '/todo/api/lists/42', method: 'POST', body: {action: 'order', task: 1, target: 2, after: true}},
+    {url: '/todo/api/lists/42', method: 'POST', body: {action: 'delete'}},
+
   ]);
   assert.equal(vm.runInContext('typeof $', ctx), 'undefined', 'Do not pollute the Drupal global scope.');
 });

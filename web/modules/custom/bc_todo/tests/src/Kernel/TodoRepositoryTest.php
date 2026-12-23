@@ -8,6 +8,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -19,7 +20,7 @@ final class TodoRepositoryTest extends KernelTestBase {
 
   protected function setUp(): void {
     parent::setUp();
-    $this->installSchema('bc_todo', ['bc_todo_list', 'bc_todo_task']);
+    $this->installSchema('bc_todo', ['bc_todo_list', 'bc_todo_task', 'bc_todo_list_assignment']);
   }
 
   private function repository(int $uid, bool $admin = FALSE): TodoRepository {
@@ -140,5 +141,61 @@ final class TodoRepositoryTest extends KernelTestBase {
     $this->assertSame((int) $receiving['id'], (int) $b->task($id2)['list_id']);
     $this->assertCount(3, $b->lists());
   }
+
+  public function testManageListsAndManualOrder(): void {
+    $this->installEntitySchema('user');
+    $this->installConfig(['user']);
+    Role::create(['id' => 'todo_staff', 'label' => 'Todo staff', 'permissions' => ['use bc todo']])->save();
+    User::create(['name' => 'test_root', 'status' => 0])->save();
+    $owner = User::create(['name' => 'owner', 'status' => 1, 'roles' => ['todo_staff']]);
+    $owner->save();
+    $member = User::create(['name' => 'member', 'status' => 1, 'roles' => ['todo_staff']]);
+    $member->save();
+    $a = $this->repository((int) $owner->id());
+    $b = $this->repository((int) $member->id());
+    $uid = (int) $member->id();
+    $first = $a->createList('Fælles A', TRUE, $uid);
+    $second = $a->createList('Fælles B', TRUE);
+    $this->assertSame($uid, (int) $b->list($first)['assigned_uid']);
+    $this->assertFalse($b->lists()[0]['can_manage']);
+    try {
+      $a->updateList($second, 'Dublet', TRUE, $uid);
+      $this->fail('A user was assigned to two lists.');
+    }
+    catch (ConflictHttpException) {
+      $this->assertSame('Fælles B', $a->list($second)['name']);
+    }
+    foreach ([
+      fn() => $b->updateList($first, 'Uautoriseret', TRUE, $uid),
+      fn() => $b->deleteList($first),
+      fn() => $b->clearCompleted($first),
+    ] as $forbidden) {
+      try {
+        $forbidden();
+        $this->fail('Ordinary shared-list member managed the list.');
+      }
+      catch (AccessDeniedHttpException) {
+        $this->addToAssertionCount(1);
+      }
+    }
+    $fields = ['title' => 'Opgave', 'note' => '', 'tags' => '', 'prio' => 0, 'duedate' => NULL];
+    $x = $a->createTask($first, $fields);
+    $y = $b->createTask($first, $fields);
+    $z = $a->createTask($first, $fields);
+    $b->reorderTask($first, $z, $x, FALSE);
+    $this->assertSame([$z, $x, $y], array_map('intval', array_column($a->tasks($first, TRUE, '', 0), 'id')));
+    $a->changeTask($y, ['compl' => 1]);
+    $this->assertSame(1, $a->clearCompleted($first));
+    $this->assertCount(2, $a->tasks($first, TRUE, '', 0));
+    $a->updateList($first, 'Privat A', FALSE, 0);
+    $a->updateList($second, 'Ny standard', TRUE, $uid);
+    $this->assertSame($uid, (int) $b->list($second)['assigned_uid']);
+    $a->deleteList($second);
+    $a->updateList($first, 'Ny fælles A', TRUE, $uid);
+    $a->deleteList($first);
+    $this->assertCount(0, $a->lists());
+    $this->assertCount(0, $b->lists());
+  }
+
 
 }

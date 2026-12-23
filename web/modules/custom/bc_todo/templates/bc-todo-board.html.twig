@@ -6,8 +6,11 @@
   <form class="bc-todo-new-list" id="bc-todo-new-list" data-todo="new-list" hidden>
     <label class="bc-todo-visually-hidden" for="bc-todo-list-name">Listens navn</label>
     <input id="bc-todo-list-name" name="name" maxlength="80" placeholder="Listens navn" required>
-    <label class="bc-todo-check"><input name="shared" type="checkbox"> Fælles liste</label>
-    <button type="submit" class="bc-todo-primary">Opret liste</button>
+    <label class="bc-todo-check"><input name="shared" type="checkbox" data-todo="list-shared"> Fælles liste</label>
+    <label data-todo="list-assignee-wrap" class="bc-todo-list-assignee" hidden>
+      Standardliste for <select name="assigned_uid" data-todo="list-assignee"><option value="0">Ingen bruger</option></select>
+    </label>
+    <button type="submit" class="bc-todo-primary" data-todo="list-submit">Opret liste</button>
     <button type="button" data-todo="list-cancel">Annuller</button>
   </form>
   <p class="bc-todo-status" data-todo="status" role="status" aria-live="polite">Indlæser opgaver …</p>
@@ -40,9 +43,11 @@
         <label class="bc-todo-check"><input type="checkbox" data-todo="completed"> Vis afsluttede</label>
         <label class="bc-todo-select-wrap"><span class="bc-todo-visually-hidden">Sortér</span>
           <select data-todo="sort">
-            <option value="2">Deadline</option>
+            <option value="0">Manuel rækkefølge</option>
+            <option value="2" selected>Deadline</option>
             <option value="1">Prioritet</option>
             <option value="3">Senest oprettet</option>
+            <option value="4">Senest ændret</option>
             <option value="5">Titel</option>
           </select>
         </label>

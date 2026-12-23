@@ -14,7 +14,14 @@
     const status = get('status');
     const dialog = get('dialog');
     const edit = get('edit');
-    let lists = [], recipients = [], tasks = [], selected = null, editing = null, busy = true;
+    let lists = [], recipients = [], users = [], tasks = [], selected = null, editing = null, busy = true;
+    let editingList = null, currentUid = 0, loadedLists = false, dragTask = null;
+    const preferences = new Map();
+    const sorts = [
+      [0, 'Manuel rækkefølge'], [3, 'Sortér efter oprettelsesdato'],
+      [1, 'Sortér efter prioritet'], [2, 'Sortér efter deadline'],
+      [4, 'Sortér efter ændringsdato'], [5, 'Sortér efter titel'],
+    ];
     let token = '', driver, noteOnly = false, notesVisible = false;
     const noteOverrides = new Map();
     const apiBase = new URL(config.apiUrl, window.location.href);
@@ -81,49 +88,111 @@
       b.addEventListener('click', fn);
       return b;
     }
-    function showNewList(show, focus = false) {
-      get('new-list').hidden = !show;
-      get('list-toggle').setAttribute('aria-expanded', String(show));
-      if (show && focus) get('new-list').elements.name.focus();
+    function listPreferenceKey(id) {
+      return 'bc-todo:' + config.apiUrl + ':' + currentUid + ':' + id;
+    }
+    function applyPreferences(id) {
+      let value = preferences.get(id);
+      if (!value) {
+        try { value = JSON.parse(window.localStorage.getItem(listPreferenceKey(id))); }
+        catch { /* Browser storage is optional. */ }
+      }
+      get('sort').value = sorts.some(([sort]) => sort === Number(value?.sort)) && value?.sort !== undefined ? String(value.sort) : '2';
+      get('completed').checked = value?.completed === true;
+    }
+    function savePreferences() {
+      if (selected === null) return;
+      const value = {sort: Number(get('sort').value), completed: get('completed').checked};
+      preferences.set(selected, value);
+      try { window.localStorage.setItem(listPreferenceKey(selected), JSON.stringify(value)); }
+      catch { /* Keep in-memory preference if storage is unavailable. */ }
+    }
+    function changeView() {
+      savePreferences();
+      renderTabs();
+      loadTasks();
+    }
+    function fillAssignees(list) {
+      const field = get('list-assignee');
+      const assigned = Number(list?.assigned_uid || 0);
+      field.replaceChildren(new Option('Ingen bruger', '0'));
+      users.forEach(user => {
+        const used = lists.some(other => Number(other.id) !== Number(list?.id) &&
+          Number(other.assigned_uid) === Number(user.id));
+        const option = new Option(user.name + (used ? ' (allerede tilknyttet)' : ''), String(user.id));
+        option.disabled = used;
+        field.add(option);
+      });
+      if (assigned && !users.some(user => Number(user.id) === assigned)) {
+        field.add(new Option('Tidligere bruger (#' + assigned + ')', String(assigned)));
+      }
+      field.value = String(assigned);
+    }
+    function showNewList(show, focus = false, list = null, sharedOverride = null) {
+      const form = get('new-list');
+      form.hidden = !show;
+      editingList = show ? list : null;
+      get('list-toggle').setAttribute('aria-expanded', String(show && !list));
+      if (show) {
+        form.elements.name.value = list?.name || '';
+        get('list-shared').checked = sharedOverride === null ? Boolean(Number(list?.shared)) : sharedOverride;
+        fillAssignees(list);
+        get('list-assignee-wrap').hidden = !get('list-shared').checked;
+        get('list-submit').textContent = list ? 'Gem liste' : 'Opret liste';
+        if (focus) form.elements.name.focus();
+      }
     }
     function renderTabs() {
       const tabs = get('tabs');
       tabs.replaceChildren();
       lists.forEach(list => {
         const id = Number(list.id);
+        const group = el('div', 'bc-todo-tab-group');
         const b = button(list.name, () => {
           if (busy) return;
+          closeMenus();
           selected = id;
           get('tag').value = '';
           noteOverrides.clear();
           tasks = [];
+          applyPreferences(id);
+          showNewList(false);
           renderTasks();
           renderTabs();
           loadTasks();
         }, 'bc-todo-tab');
         b.setAttribute('aria-pressed', String(selected === id));
         b.title = Number(list.shared) ? 'Fælles liste' : 'Privat liste';
-        tabs.append(b);
+        group.append(b);
+        if (selected === id) group.append(listMenu(list));
+        tabs.append(group);
       });
       page.hidden = selected === null;
     }
-    function loadLists(prefer) {
+    function loadLists(prefer, notice = '') {
       request('loadLists', {}, data => {
         lists = data.list || [];
         recipients = (data.recipients || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'da'));
-        const wanted = prefer === undefined ? selected : Number(prefer);
+        users = (data.users || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'da'));
+        currentUid = Number(data.current_uid || 0);
+        const deepLink = !loadedLists ? Number(new URL(window.location.href).searchParams.get('list')) : null;
+        loadedLists = true;
+        const wanted = prefer === undefined ? selected ?? deepLink : Number(prefer);
         const previous = selected;
+        const fallback = Number(data.default_list);
         selected = lists.some(l => Number(l.id) === wanted) ? wanted :
+          lists.some(l => Number(l.id) === fallback) ? fallback :
           (lists.length ? Number(lists[0].id) : null);
         if (previous !== selected) {
           noteOverrides.clear();
           tasks = [];
           get('tag').value = '';
+          if (selected !== null) applyPreferences(selected);
         }
         renderTabs();
         showNewList(selected === null);
-        if (selected !== null) loadTasks();
-        else message('Opret din første opgaveliste.');
+        if (selected !== null) loadTasks(notice);
+        else message(notice || 'Opret din første opgaveliste.');
       });
     }
     function loadTasks(successMessage = '') {
@@ -284,11 +353,11 @@
       group.append(trigger, menu);
       return group;
     }
-    function actionMenu(task) {
-      const actions = el('div', 'bc-todo-actions');
+    function menuShell(id, label, extraClass = '') {
+      const actions = el('div', 'bc-todo-actions' + (extraClass ? ' ' + extraClass : ''));
       const panel = el('div', 'bc-todo-action-panel');
       panel.hidden = true;
-      panel.id = 'bc-todo-actions-' + task.id;
+      panel.id = id;
       const toggle = button('▾', () => {
         if (busy) return;
         const wasOpen = !panel.hidden;
@@ -299,10 +368,86 @@
           toggle.setAttribute('aria-expanded', 'true');
         }
       }, 'bc-todo-menu-toggle');
-      toggle.title = 'Handlinger';
-      toggle.setAttribute('aria-label', 'Handlinger for ' + task.title);
+      toggle.title = label;
+      toggle.setAttribute('aria-label', label);
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-controls', panel.id);
+      actions.append(toggle, panel);
+      return {actions, panel};
+    }
+    function exportList(id, format) {
+      closeMenus();
+      window.open(config.apiUrl + 'lists/' + encodeURIComponent(id) + '/export/' + format, '_blank', 'noopener,noreferrer');
+    }
+    function listMenu(list) {
+      const id = Number(list.id);
+      const {actions, panel} = menuShell('bc-todo-list-actions-' + id, 'Listehandlinger for ' + list.name, 'bc-todo-list-actions');
+      if (list.can_manage === true) {
+        panel.append(button('Redigér liste', () => {
+          closeMenus();
+          showNewList(true, true, list);
+        }));
+        panel.append(button('Slet liste', () => {
+          closeMenus();
+          if (window.confirm('Slet listen "' + list.name + '" og alle dens opgaver permanent?')) {
+            request('deleteList', {list: id}, () => loadLists(undefined, 'Listen er slettet.'));
+          }
+        }, 'bc-todo-delete'));
+        panel.append(button('Ryd afsluttede opgaver', () => {
+          closeMenus();
+          if (window.confirm('Slet alle afsluttede opgaver på listen "' + list.name + '" permanent?')) {
+            request('clearCompleted', {list: id}, response => loadTasks(response.deleted + ' afsluttede opgaver slettet.'));
+          }
+        }));
+      }
+      panel.append(submenu(panel, panel.id + '-export', 'Eksportér', [
+        {label: 'CSV', action: () => exportList(id, 'csv')},
+        {label: 'iCalendar', action: () => exportList(id, 'ics')},
+      ]));
+      if (list.can_manage === true) {
+        panel.append(button(Number(list.shared) ? 'Gør privat' : 'Gør fælles', () => {
+          closeMenus();
+          showNewList(true, true, list, !Number(list.shared));
+        }));
+      }
+      if (Number(list.shared)) {
+        panel.append(button('RSS-feed (kræver login)', () => exportList(id, 'rss')));
+      }
+      else {
+        panel.append(el('p', 'bc-todo-menu-empty', 'RSS-feed (kun fælles lister)'));
+      }
+      panel.append(el('div', 'bc-todo-menu-separator'));
+      sorts.forEach(([sort, label]) => {
+        const item = button(label, () => {
+          closeMenus();
+          get('sort').value = String(sort);
+          changeView();
+        }, 'bc-todo-list-option');
+        item.setAttribute('aria-current', String(Number(get('sort').value) === sort));
+        panel.append(item);
+      });
+      panel.append(el('div', 'bc-todo-menu-separator'));
+      const completed = button('Vis afsluttede opgaver', () => {
+        closeMenus();
+        get('completed').checked = !get('completed').checked;
+        changeView();
+      }, 'bc-todo-list-option');
+      completed.setAttribute('aria-pressed', String(get('completed').checked));
+      panel.append(completed);
+      Array.from(panel.children).filter(item => item.tagName === 'BUTTON').forEach(item => {
+        item.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') closeSubmenus(panel); });
+      });
+      return actions;
+    }
+    function manualMode() {
+      return Number(get('sort').value) === 0 && !get('tag').value && !get('search').value.trim();
+    }
+    function reorder(task, target, after) {
+      if (!manualMode() || Number(task.id) === Number(target.id) || Number(task.compl) !== Number(target.compl)) return;
+      request('reorderTask', {list: selected, task: Number(task.id), target: Number(target.id), after}, loadTasks);
+    }
+    function actionMenu(task) {
+      const {actions, panel} = menuShell('bc-todo-actions-' + task.id, 'Handlinger for ' + task.title);
       panel.append(button('Redigér', () => { closeMenus(); openEditor(task); }));
       panel.append(button('Redigér bemærkning', () => { closeMenus(); openEditor(task, true); }));
       panel.append(submenu(panel, panel.id + '-priority', 'Prioritet', [2, 1, 0, -1].map(value => ({
@@ -325,6 +470,12 @@
           }
         },
       })), 'Ingen andre aktive brugere har adgang til BC Todo.'));
+      if (manualMode()) {
+        const group = tasks.filter(t => Number(t.compl) === Number(task.compl));
+        const index = group.findIndex(t => Number(t.id) === Number(task.id));
+        if (index > 0) panel.append(button('Flyt op', () => reorder(task, group[index - 1], false)));
+        if (index >= 0 && index < group.length - 1) panel.append(button('Flyt ned', () => reorder(task, group[index + 1], true)));
+      }
       panel.append(button('Slet', () => {
         closeMenus();
         if (window.confirm('Vil du slette opgaven?')) {
@@ -337,7 +488,6 @@
           if (event.pointerType === 'mouse') closeSubmenus(panel);
         });
       });
-      actions.append(toggle, panel);
       return actions;
     }
     function setAllNotes(value) {
@@ -356,6 +506,7 @@
       const term = get('search').value.trim().toLocaleLowerCase('da-DK');
       const visible = tasks.filter(task =>
         (!filter || tagsOf(task).includes(filter)) && matchesSearch(task, term));
+      dragTask = null;
       container.replaceChildren();
       get('count').textContent = visible.length;
       if (!visible.length) {
@@ -373,6 +524,46 @@
           closeMenus();
           openEditor(task);
         });
+        if (manualMode()) {
+          row.draggable = true;
+          row.classList.add('is-manual');
+          row.addEventListener('dragstart', event => {
+            if (busy || (event.target !== row && event.target.closest('a,button,input,select,textarea'))) {
+              event.preventDefault();
+              return;
+            }
+            closeMenus();
+            dragTask = task;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(task.id));
+          });
+          row.addEventListener('dragover', event => {
+            if (!dragTask || Number(dragTask.id) === Number(task.id) || Number(dragTask.compl) !== Number(task.compl)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const rect = row.getBoundingClientRect();
+            const after = event.clientY > rect.top + rect.height / 2;
+            row.classList.toggle('drop-before', !after);
+            row.classList.toggle('drop-after', after);
+          });
+          row.addEventListener('dragleave', event => {
+            if (event.relatedTarget && row.contains(event.relatedTarget)) return;
+            row.classList.remove('drop-before', 'drop-after');
+          });
+          row.addEventListener('dragend', () => {
+            dragTask = null;
+            root.querySelectorAll('.drop-before,.drop-after').forEach(item => item.classList.remove('drop-before', 'drop-after'));
+          });
+          row.addEventListener('drop', event => {
+            if (!dragTask || Number(dragTask.id) === Number(task.id) || Number(dragTask.compl) !== Number(task.compl)) return;
+            event.preventDefault();
+            const source = dragTask;
+            const rect = row.getBoundingClientRect();
+            dragTask = null;
+            row.classList.remove('drop-before', 'drop-after');
+            reorder(source, task, event.clientY > rect.top + rect.height / 2);
+          });
+        }
         const complete = Number(task.compl) === 1;
         if (complete) row.classList.add('is-complete');
         const body = el('div', 'bc-todo-task-body');
@@ -462,16 +653,28 @@
         }
       }
     });
-    get('list-toggle').addEventListener('click', () => showNewList(get('new-list').hidden, true));
+    get('list-toggle').addEventListener('click', () => showNewList(get('new-list').hidden || Boolean(editingList), true));
     get('list-cancel').addEventListener('click', () => showNewList(false));
+    get('list-shared').addEventListener('change', () => {
+      get('list-assignee-wrap').hidden = !get('list-shared').checked;
+    });
     get('new-list').addEventListener('submit', event => {
       event.preventDefault();
       const f = event.currentTarget;
       const name = f.elements.name.value.trim();
       if (!name) return;
-      request('addList', {name, shared: f.elements.shared.checked}, response => {
+      const shared = get('list-shared').checked;
+      const list = editingList;
+      const assigned_uid = shared ? Number(get('list-assignee').value || 0) : 0;
+      const data = {name, shared, assigned_uid};
+      if (list) {
+        data.list = Number(list.id);
+        if (!shared && Number(list.shared) && !window.confirm('Gør listen privat? Andre medarbejdere mister adgang, og brugerbindingen fjernes.')) return;
+      }
+      request(list ? 'editList' : 'addList', data, response => {
         f.reset();
-        loadLists(response.id);
+        showNewList(false);
+        loadLists(response.id, list ? 'Listen er opdateret.' : 'Listen er oprettet.');
       });
     });
     get('new-task').addEventListener('submit', event => {
@@ -504,7 +707,7 @@
       if (editing) values.id = editing.id;
       request(editing ? 'editTask' : 'fullNewTask', values, done);
     });
-    ['sort', 'completed'].forEach(name => get(name).addEventListener('change', loadTasks));
+    ['sort', 'completed'].forEach(name => get(name).addEventListener('change', changeView));
     get('search').addEventListener('input', renderTasks);
     get('tag').addEventListener('change', renderTasks);
     get('tag-clear').addEventListener('click', () => {

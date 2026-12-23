@@ -1,4 +1,4 @@
-# BC Todo – 0.3.4
+# BC Todo – 0.4.0
 
 Drupal 11 prototype for Bellcom's intranet. BC Todo is independent of BC Support.
 No production data migration, Google Tasks, or Facebook integration.
@@ -20,6 +20,28 @@ The first version supports private/shared lists, quick entry, priority,
 tags, due dates, notes, search, sorting, completion, reopening and deletion.
 The UI is a compact workspace inspired by the Bellcom intranet with tabs, quick create, inline tags, note toggles, relative deadlines, and task flyout menus (edit, edit note, priority, move to list, transfer to user, delete). Use `+2 Kontrol #drift @5d`
 for quick entry. Click a tag to filter, click the active tag again or use the clear button / “Alle tags” to remove the tag filter. Search is independent. The list uses compact rows; HTTP and HTTPS URLs in both task titles and notes are rendered as safe clickable links. A subtle hover highlight spans the entire task row; double-click the row to edit, except on links or other interactive controls. The filter toolbar uses the same compact controls as the task rows. Existing content is not changed.
+
+## List management (0.4.0)
+
+Run `drush updb` and `drush cr` when upgrading. The update adds a
+unique assignment table and the manual task ordering field; no existing
+list or task data is removed.
+
+- The active tab has a list menu. Owners and BC Todo administrators can
+  rename/delete lists, change shared/private visibility, assign an eligible
+  user and clear completed tasks (destructive operations require confirmation).
+- Shared means authenticated users with BC Todo access, not public internet.
+  One active eligible Drupal user can be assigned to at most one shared list;
+  an assignment selects that list by default at /todo without changing ownership.
+  Making a list private or deleting it releases the assignment.
+- Sort by manual order (drag/drop or Flyt op/Flyt ned in the task menu),
+  creation/modification date, priority, deadline and title. Manual ordering
+  is shared and persisted, within open/completed groups. Reordering is disabled
+  while searching or filtering by tag. View sort and completion settings are
+  saved per list and user in the current browser.
+- Export all tasks in accessible lists as CSV or iCalendar (VTODO).
+  RSS is only available for shared lists and requires an authenticated Drupal
+  session with BC Todo permission. No anonymous publication.
 
 ## Upstream reuse
 

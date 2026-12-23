@@ -22,7 +22,7 @@ final class BillingForm extends FormBase {
     return 'bc_support_billing_form';
   }
 
-  public function buildForm(array $form, FormStateInterface $state, $case_id = NULL): array {
+  public function buildForm(array $form, FormStateInterface $form_state, $case_id = NULL): array {
     if (!$this->currentUser()->hasPermission('manage bc support cases')) {
       throw new AccessDeniedHttpException();
     }
@@ -33,7 +33,7 @@ final class BillingForm extends FormBase {
     }
     $record = \Drupal::database()->select('bc_support_billing', 'b')
       ->fields('b')->condition('case_id', $id)->execute()->fetchObject();
-    $state->set('case_id', $id);
+    $form_state->set('case_id', $id);
     $closed = $record && $record->status === 'invoiced';
     $can_close = $this->currentUser()->hasPermission('close bc support billing');
     $read_only = $closed && !$can_close;

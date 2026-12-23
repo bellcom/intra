@@ -75,6 +75,18 @@ bc_todo.list_write:
     _csrf_request_header_token: 'TRUE'
   options:
     no_cache: true
+bc_todo.list_import:
+  path: '/todo/api/lists/{id}/import'
+  defaults:
+    _controller: '\Drupal\bc_todo\Controller\TodoController::importList'
+  methods: [POST]
+  requirements:
+    id: '\d+'
+    _permission: 'use bc todo'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: true
 bc_todo.list_export:
   path: '/todo/api/lists/{id}/export/{format}'
   defaults:

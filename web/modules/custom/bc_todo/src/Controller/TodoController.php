@@ -4,6 +4,7 @@ namespace Drupal\bc_todo\Controller;
 
 use Drupal\bc_todo\Service\TodoRepository;
 use Drupal\bc_todo\Service\ListExport;
+use Drupal\bc_todo\Service\ListImport;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -103,6 +104,35 @@ final class TodoController extends ControllerBase {
         throw new BadRequestHttpException('Ukendt handling.');
     }
     return $this->json(['id' => $id]);
+  }
+
+  /**
+   * Import an uploaded myTinyTodo or Faciendo CSV into an existing list.
+   *
+   * Validation is completed before the repository inserts anything.
+   */
+  public function importList(Request $request, string $id): JsonResponse {
+    $id = $this->positiveId($id);
+    $this->repository->list($id);
+    $upload = $request->files->get('file');
+    if (!$upload instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ||
+        !$upload->isValid() || $upload->getSize() > ListImport::MAX_BYTES ||
+        $upload->getSize() <= 0 ||
+        strtolower((string) $upload->getClientOriginalExtension()) !== 'csv') {
+      throw new BadRequestHttpException('Vælg en gyldig CSV-fil på højst 2 MB.');
+    }
+    $content = file_get_contents($upload->getPathname());
+    if ($content === FALSE) {
+      throw new BadRequestHttpException('CSV-filen kunne ikke læses.');
+    }
+    try {
+      $tasks = ListImport::csv($content);
+    }
+    catch (\InvalidArgumentException $e) {
+      throw new BadRequestHttpException($e->getMessage(), $e);
+    }
+    $count = $this->repository->importTasks($id, $tasks);
+    return $this->json(['id' => $id, 'imported' => $count]);
   }
 
   public function exportList(Request $request, string $id, string $format): Response {

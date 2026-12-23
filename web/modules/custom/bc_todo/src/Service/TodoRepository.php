@@ -314,6 +314,42 @@ final class TodoRepository {
     return $task;
   }
 
+  /**
+   * Append a validated CSV in a single transaction, preserving original dates.
+   *
+   * Never modifies or deletes the destination list's existing tasks.
+   *
+   * @param array<int, array<string, mixed>> $tasks
+   *   Parsed and validated tasks from ListImport::csv().
+   */
+  public function importTasks(int $list, array $tasks): int {
+    return $this->write(function () use ($list, $tasks): int {
+      $this->list($list);
+      $now = $this->time->getRequestTime();
+      foreach ($tasks as $task) {
+        $created = (int) $task['created'] ?: $now;
+        $changed = (int) $task['changed'] ?: $created;
+        $completed = (int) $task['completed'];
+        if ((int) $task['compl'] && !$completed) {
+          $completed = $changed;
+        }
+        $this->database->insert('bc_todo_task')->fields([
+          'list_id' => $list,
+          'title' => $task['title'],
+          'note' => $task['note'],
+          'tags' => $task['tags'],
+          'prio' => $task['prio'],
+          'duedate' => $task['duedate'],
+          'compl' => $task['compl'],
+          'created' => $created,
+          'changed' => $changed,
+          'completed' => $completed,
+        ])->execute();
+      }
+      return count($tasks);
+    });
+  }
+
   public function createTask(int $list, array $fields): int {
     return $this->write(function () use ($list, $fields): int {
       $this->list($list);

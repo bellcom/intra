@@ -549,6 +549,46 @@
       actions.append(toggle, panel);
       return {actions, panel};
     }
+    function importList(list) {
+      if (busy) return;
+      closeMenus();
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = '.csv,text/csv';
+      picker.addEventListener('change', async () => {
+        const file = picker.files?.[0];
+        if (!file) return;
+        if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+          message('CSV-filen skal være mellem 1 byte og 2 MB.', true);
+          return;
+        }
+        if (!window.confirm('Importér opgaver fra "' + file.name + '" til listen "' +
+          list.name + '"? Opgaverne tilføjes. Eksisterende opgaver ændres ikke.')) return;
+        const body = new FormData();
+        body.append('file', file, file.name);
+        setBusy(true);
+        message('Importerer CSV …');
+        try {
+          const response = await fetch(config.apiUrl + 'lists/' + encodeURIComponent(list.id) + '/import', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'X-CSRF-Token': token, 'Accept': 'application/json'},
+            body,
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(payload.message || 'HTTP ' + response.status);
+          }
+          setBusy(false);
+          loadTasks(Number(payload.imported) + ' opgaver importeret til "' + list.name + '".');
+        }
+        catch (error) {
+          setBusy(false);
+          message('Import mislykkedes: ' + (error.message || 'Ukendt fejl'), true);
+        }
+      }, {once: true});
+      picker.click();
+    }
     function exportList(id, format) {
       closeMenus();
       window.open(config.apiUrl + 'lists/' + encodeURIComponent(id) + '/export/' + format, '_blank', 'noopener,noreferrer');
@@ -587,6 +627,7 @@
           }
         }));
       }
+      panel.append(button('Importér CSV', () => importList(list)));
       panel.append(submenu(panel, panel.id + '-export', 'Eksportér', [
         {label: 'CSV', action: () => exportList(id, 'csv')},
         {label: 'iCalendar', action: () => exportList(id, 'ics')},

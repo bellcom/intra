@@ -15,13 +15,16 @@ final class ListExport {
   public static function csv(array $tasks): string {
     $stream = fopen('php://temp', 'w+b');
     fwrite($stream, "\xEF\xBB\xBF");
-    fputcsv($stream, ['Titel', 'Bemærkning', 'Tags', 'Prioritet', 'Deadline', 'Afsluttet', 'Oprettet', 'Ændret'], ';', '"', '');
+    fputcsv($stream, ['Titel', 'Bemærkning', 'Tags', 'Prioritet', 'Tid', 'Deadline', 'Afsluttet', 'Oprettet', 'Ændret'], ';', '"', '');
     foreach ($tasks as $task) {
       fputcsv($stream, [
         self::csvCell((string) $task['title']),
         self::csvCell((string) $task['note']),
         self::csvCell((string) $task['tags']),
         (int) $task['prio'],
+        (int) ($task['duration_minutes'] ?? 0) > 0
+          ? sprintf('%d.%02d', intdiv((int) $task['duration_minutes'], 60), (int) $task['duration_minutes'] % 60)
+          : '',
         (string) $task['duedate'],
         (int) $task['compl'] ? 'Ja' : 'Nej',
         gmdate('c', (int) $task['created']),

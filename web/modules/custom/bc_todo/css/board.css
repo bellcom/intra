@@ -432,7 +432,7 @@
 .bc-todo-task {
   position: relative;
   display: grid;
-  grid-template-columns: 12px 15px minmax(0, 1fr) 92px 18px;
+  grid-template-columns: 12px 15px minmax(0, 1fr) minmax(92px, max-content) 18px;
   align-items: start;
   column-gap: 5px;
   row-gap: 0;
@@ -524,10 +524,18 @@
   font-size: 15px;
 }
 .bc-todo-note { font-size: 13px; line-height: 1.4; color: #52614f; white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 0 2px 7px; border-left: 2px solid #d7dfd3; margin-top: 3px; }
-.bc-todo-due {
+.bc-todo-task-meta {
   grid-column: 4;
   grid-row: 1;
+  display: inline-flex;
   justify-self: end;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+  min-width: 0;
+}
+.bc-todo-due {
   font-size: 12px;
   line-height: 1.25;
   min-width: 74px;
@@ -543,6 +551,22 @@
 .bc-todo-due.overdue { background: #f9d6c6; color: #a23018; }
 .bc-todo-due.today { background: #cfdf9a; color: #324915; }
 .bc-todo-due.tomorrow { background: #d8e2d9; color: #354d3a; }
+.bc-todo-duration {
+  display: inline-block;
+  flex: 0 0 auto;
+  border: 1px solid #c5cfc4;
+  border-radius: 12px;
+  background: #ecefea;
+  color: #39453b;
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 1px 6px;
+  margin-top: 1px;
+  text-align: center;
+}
+.bc-todo-duration.overdue { background: #f9d6c6; border-color: #e3a792; color: #a23018; }
+.bc-todo-duration.today { background: #cfdf9a; border-color: #abc16e; color: #324915; }
+.bc-todo-duration.tomorrow { background: #d8e2d9; border-color: #b8c9bc; color: #354d3a; }
 .bc-todo-actions { grid-column: 5; grid-row: 1; position: relative; justify-self: end; }
 .bc-todo .bc-todo-task button.bc-todo-menu-toggle {
   display: block;
@@ -649,8 +673,10 @@
   .bc-todo-search { flex: 1 1 100%; }
   .bc-todo-heading { gap: .5rem; }
   .bc-todo-toolbar { gap: .35rem; }
-  .bc-todo-task { grid-template-columns: 12px 15px minmax(0, 1fr) 72px 18px; column-gap: 4px; padding-inline: 5px; }
+  .bc-todo-task { grid-template-columns: 12px 15px minmax(0, 1fr) minmax(72px, max-content) 18px; column-gap: 4px; padding-inline: 5px; }
   .bc-todo-due { min-width: 0; max-width: 72px; font-size: 10px; padding: .15rem .3rem; }
+  .bc-todo-task-meta { gap: 3px; }
+  .bc-todo-duration { font-size: 10px; padding: .15rem .3rem; }
   .bc-todo-example span { display: none; }
   .bc-todo-action-panel { left: auto; right: 0; }
   .bc-todo .bc-todo-list-actions > .bc-todo-action-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 48px); overflow-y: auto; left: 0; right: auto; }

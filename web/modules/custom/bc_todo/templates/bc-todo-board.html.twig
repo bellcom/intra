@@ -71,6 +71,9 @@
         <label>Prioritet
           <select name="prio"><option value="-1">-1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select>
         </label>
+        <label>Tid (t.mm, maks. 6.00)
+          <input name="duration" type="text" inputmode="decimal" maxlength="4" placeholder="0.15" pattern="(?:[0-5](?:[.,][0-5][0-9])?|6(?:[.,]00)?)" title="Timer og minutter, fx 0.15, 0.45 eller 1.00. Maks. 6.00">
+        </label>
         <label>Deadline <input name="duedate" type="date"></label>
       </div>
       <p class="bc-todo-dialog-status" role="alert" data-todo="dialog-status"></p>

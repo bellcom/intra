@@ -17,6 +17,7 @@ final class ListExportTest extends UnitTestCase {
       'note' => "Ændring, møde; <script>alert(1)</script>\nDESCRIPTION:tekst",
       'tags' => 'drift,projekt',
       'prio' => 2,
+      'duration_minutes' => 45,
       'duedate' => '2027-01-03',
       'compl' => 0,
       'created' => 1700000000,
@@ -26,6 +27,8 @@ final class ListExportTest extends UnitTestCase {
     $csv = ListExport::csv([$task]);
     $this->assertStringContainsString("'=HYPERLINK", $csv);
     $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+    $this->assertStringContainsString('Prioritet;Tid;Deadline', $csv);
+    $this->assertStringContainsString(';0.45;2027-01-03', $csv);
     $ical = ListExport::ical([$task], 'test');
     $this->assertStringContainsString('BEGIN:VTODO', $ical);
     $this->assertStringContainsString('DUE;VALUE=DATE:20270103', $ical);

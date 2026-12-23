@@ -45,6 +45,7 @@ function bc_todo_schema(): array {
         'id' => $id,
         'list_id' => $uint,
         'manual_order' => $uint,
+        'duration_minutes' => $uint,
         'title' => ['type' => 'varchar', 'length' => 250, 'not null' => TRUE],
         'note' => ['type' => 'text', 'size' => 'big', 'not null' => TRUE],
         'tags' => ['type' => 'varchar', 'length' => 600, 'not null' => TRUE, 'default' => ''],
@@ -83,5 +84,15 @@ function bc_todo_update_11002(): void {
   $schema = \Drupal::database()->schema();
   if (!$schema->tableExists('bc_todo_tab_order')) {
     $schema->createTable('bc_todo_tab_order', bc_todo_schema()['bc_todo_tab_order']);
+  }
+}
+
+/**
+ * Store the estimated duration (0–360 minutes) of individual tasks.
+ */
+function bc_todo_update_11003(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->fieldExists('bc_todo_task', 'duration_minutes')) {
+    $schema->addField('bc_todo_task', 'duration_minutes', bc_todo_schema()['bc_todo_task']['fields']['duration_minutes']);
   }
 }

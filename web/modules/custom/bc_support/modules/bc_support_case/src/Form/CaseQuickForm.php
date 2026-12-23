@@ -150,10 +150,13 @@ final class CaseQuickForm extends FormBase {
         ->condition('id', $id)->execute();
       CaseActivity::log($id, 'fields_updated', $changes);
       CaseActivity::invalidate($id);
+      $excluded = [];
       if (isset($values['assigned_uid']) && (int) $values['assigned_uid'] > 0
         && (int) $case->assigned_uid !== (int) $values['assigned_uid']) {
+        $excluded[] = (int) $values['assigned_uid'];
         \Drupal\bc_support_case\StaffNotifications::assigned($id, (int) $values['assigned_uid']);
       }
+      \Drupal\bc_support_case\CaseFollowers::notify($id, 'fields_updated', $excluded);
       $state->set('feedback', (string) $this->t('Sagen er opdateret.'));
     }
     else {

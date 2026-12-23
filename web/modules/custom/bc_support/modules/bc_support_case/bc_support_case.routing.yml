@@ -81,3 +81,12 @@ bc_support_case.mention_search:
   requirements:
     _permission: 'manage bc support cases'
   methods: [GET]
+
+bc_support_case.follow:
+  path: '/support/sager/{case_id}/foelg'
+  defaults:
+    _form: '\Drupal\bc_support_case\Form\CaseFollowForm'
+    _title: 'Følg supportsag'
+  requirements:
+    _permission: 'manage bc support cases'
+    case_id: '[0-9]+'

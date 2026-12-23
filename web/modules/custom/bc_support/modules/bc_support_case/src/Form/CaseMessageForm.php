@@ -280,9 +280,12 @@ class CaseMessageForm extends FormBase {
       return;
     }
     if ($kind === 'note') {
+      $mentioned_uids = \Drupal\bc_support_case\StaffNotifications::mentions($body);
       \Drupal\bc_support_case\StaffNotifications::mentionsSaved($id, $message_id, $body);
+      \Drupal\bc_support_case\CaseFollowers::notify($id, 'note_added', $mentioned_uids);
     }
     if ($kind === 'reply') {
+      \Drupal\bc_support_case\CaseFollowers::notify($id, 'staff_reply', array_merge([$recipient], $cc));
       // Persist only after the send and ticket history both succeeded.
       // A deliberately empty CC list must stay empty on subsequent replies.
       \Drupal::state()->set('bc_support_mail.recipients.' . $id, [

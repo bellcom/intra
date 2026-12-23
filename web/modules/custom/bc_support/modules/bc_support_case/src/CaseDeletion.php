@@ -18,6 +18,7 @@ final class CaseDeletion {
   public static function relatedTables(): array {
     return [
       'bc_support_case_reply_file' => 'case_id',
+      'bc_support_case_follower' => 'case_id',
       'bc_support_mail_image' => 'case_id',
       'bc_support_mail_file' => 'case_id',
       'bc_support_mail_message' => 'case_id',

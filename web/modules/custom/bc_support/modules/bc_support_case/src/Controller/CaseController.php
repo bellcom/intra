@@ -301,6 +301,7 @@ final class CaseController extends ControllerBase {
           '#url' => $url('reply'),
           '#attributes' => ['class' => ['button']],
         ],
+        'follow' => \Drupal::formBuilder()->getForm(\Drupal\bc_support_case\Form\CaseFollowForm::class, $case_id),
       ],
       'notes' => $this->buildNotes($case_id),
       'quick' => \Drupal::formBuilder()->getForm(\Drupal\bc_support_case\Form\CaseQuickForm::class, $case_id),

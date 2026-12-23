@@ -176,6 +176,7 @@ final class CustomerReplyForm extends FormBase {
         $this->messenger()->addError($this->t('Mailen er sendt, men historikken kunne ikke gemmes. Send ikke igen; kontakt support.'));
         return;
       }
+      \Drupal\bc_support_case\CaseFollowers::notify($id, 'customer_reply', [$support]);
       $this->messenger()->addStatus($this->t('Dit svar er sendt og gemt.'));
       $state->setRedirect('bc_support_mail.mine_view', ['case_id' => $id], [
         'fragment' => 'bc-support-customer-reply-editor',

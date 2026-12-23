@@ -175,7 +175,9 @@ final class CaseNoteEditForm extends FormBase {
           'new_body_hash' => hash('sha256', $body),
         ]);
         CaseActivity::invalidate($case_id);
+        $mentioned_uids = \Drupal\bc_support_case\StaffNotifications::mentions($body);
         \Drupal\bc_support_case\StaffNotifications::mentionsSaved($case_id, $note_id, $body, $old_mentions);
+        \Drupal\bc_support_case\CaseFollowers::notify($case_id, 'note_edited', $mentioned_uids);
       }
     }
     $this->messenger()->addStatus($this->t('Den interne note er opdateret.'));

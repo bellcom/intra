@@ -2450,3 +2450,32 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
     background: #fff;
   }
 }
+
+
+/* Follow switch alongside the existing reply button. */
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .bc-support-follow-form {
+  display: inline-flex;
+  margin: 0;
+  align-self: stretch;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .bc-support-follow-button {
+  appearance: none;
+  border: 1px solid #b6c8c0;
+  border-radius: 8px;
+  padding: .65rem 1rem;
+  background: #fff;
+  color: #174e38;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 42px;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .bc-support-follow-button.is-following {
+  background: #176f4e !important;
+  color: #fff !important;
+  border-color: #176f4e !important;
+}
+.bc-support.bc-support-internal-ticket .bc-support-ticket-actions .bc-support-follow-button:is(:hover,:focus-visible) {
+  outline: 2px solid #267e5c;
+  outline-offset: 2px;
+}

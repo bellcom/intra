@@ -239,6 +239,7 @@ final class ImapImporter {
         }
         unset($transaction);
         \Drupal\bc_support_case\CaseActivity::log($case_id, 'mail_received', ['message_id' => $message_id], 'imap');
+        \Drupal\bc_support_case\CaseFollowers::notify($case_id, 'mail_received', [$sender, (string) MailSettings::get('username')]);
         \Drupal::service('cache_tags.invalidator')->invalidateTags(['bc_support_case_list', 'bc_support_case:' . $case_id]);
 
         // Never send inside the database transaction. Only newly created

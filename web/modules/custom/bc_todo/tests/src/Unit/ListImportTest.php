@@ -38,6 +38,23 @@ final class ListImportTest extends UnitTestCase {
     $this->assertGreaterThan($rows[0]['created'], $rows[0]['changed']);
   }
 
+  public function testFaciendoCsvWithDuration(): void {
+    $csv = "Titel;Bemærkning;Tags;Prioritet;Tid;Deadline;Afsluttet;Oprettet;Ændret\n"
+      . "Kort opgave;;;0;0.15;;Nej;;\n"
+      . "Lang opgave;;;1;6.00;2027-01-03;Nej;;\n";
+    $rows = ListImport::csv($csv);
+    $this->assertCount(2, $rows);
+    $this->assertSame(15, $rows[0]['duration_minutes']);
+    $this->assertSame(360, $rows[1]['duration_minutes']);
+  }
+
+  public function testRejectsDurationOverSixHours(): void {
+    $csv = "Titel;Bemærkning;Tags;Prioritet;Tid;Deadline;Afsluttet;Oprettet;Ændret\n"
+      . "For lang;;;0;6.15;;Nej;;\n";
+    $this->expectException(\InvalidArgumentException::class);
+    ListImport::csv($csv);
+  }
+
   public function testInvalidRowRejectsWholeFile(): void {
     $csv = "Completed,Priority,Task,Notes,Tags,Due,DateCreated,DateCompleted\n"
       . "0,0,Valid,,,,,\n"

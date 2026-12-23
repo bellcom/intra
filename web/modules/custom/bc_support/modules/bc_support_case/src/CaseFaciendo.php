@@ -212,10 +212,8 @@ final class CaseFaciendo {
       $db->delete('bc_support_case_todo')
         ->condition('case_id', $caseId)->condition('task_id', $taskId)->execute();
       $db->delete('bc_todo_task')->condition('id', $taskId)->execute();
-      // Calendar-sourced tasks should not be recreated by the SOGo synchronizer.
-      if ($db->schema()->tableExists('bc_todo_sogo_map')) {
-        $db->delete('bc_todo_sogo_map')->condition('task_id', $taskId)->execute();
-      }
+      // Only a task created via the support bridge is deleted here.
+      // Other module-owned relations are not modified by this action.
       unset($transaction);
     }
     catch (\Throwable $e) {

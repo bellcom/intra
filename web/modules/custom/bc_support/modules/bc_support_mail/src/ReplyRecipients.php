@@ -18,29 +18,40 @@ final class ReplyRecipients {
    */
   public static function forCase(int $case_id, string $fallback): array {
     $result = ['to' => $fallback, 'cc' => ''];
-    // A staff-approved recipient list overrides the original headers,
-    // including the deliberate removal of every CC address.
-    $saved = \Drupal::state()->get('bc_support_mail.recipients.' . $case_id);
-    if (is_array($saved) && isset($saved['to'], $saved['cc'])
-      && self::validAddress((string) $saved['to']) !== NULL
-      && is_string($saved['cc'])) {
-      return ['to' => (string) $saved['to'], 'cc' => (string) $saved['cc']];
-    }
     $db = \Drupal::database();
     if (!$db->schema()->tableExists('bc_support_mail_message')) {
       return $result;
     }
-    $first = $db->select('bc_support_mail_message', 'm')
+    // Incoming CC can change during a case. Use the most recent inbound mail
+    // when it is newer than the last staff response. Otherwise preserve
+    // the staff-approved To/CC selection, including intentionally empty CC.
+    $latest = $db->select('bc_support_mail_message', 'm')
       ->fields('m')
       ->condition('case_id', $case_id)
-      ->orderBy('id', 'ASC')
+      ->orderBy('received', 'DESC')
+      ->orderBy('id', 'DESC')
       ->range(0, 1)
-      ->execute()
-      ->fetchObject();
-    if (!$first) {
+      ->execute()->fetchObject();
+    $saved = \Drupal::state()->get('bc_support_mail.recipients.' . $case_id);
+    $last_reply = 0;
+    if ($db->schema()->tableExists('bc_support_case_message')) {
+      $last_reply = (int) $db->select('bc_support_case_message', 'm')
+        ->fields('m', ['created'])
+        ->condition('case_id', $case_id)
+        ->condition('kind', 'reply')
+        ->orderBy('created', 'DESC')
+        ->range(0, 1)->execute()->fetchField();
+    }
+    if ((!$latest || (int) $latest->received <= $last_reply)
+      && is_array($saved) && isset($saved['to'], $saved['cc'])
+      && self::validAddress((string) $saved['to']) !== NULL
+      && is_string($saved['cc'])) {
+      return ['to' => (string) $saved['to'], 'cc' => (string) $saved['cc']];
+    }
+    if (!$latest) {
       return $result;
     }
-    $sender = self::validAddress((string) $first->sender);
+    $sender = self::validAddress((string) $latest->sender);
     if ($sender !== NULL) {
       $result['to'] = $sender;
     }
@@ -52,7 +63,7 @@ final class ReplyRecipients {
       if (!$db->schema()->fieldExists('bc_support_mail_message', $field)) {
         continue;
       }
-      $addresses = preg_split('/[,;]+/', (string) ($first->$field ?? '')) ?: [];
+      $addresses = preg_split('/[,;]+/', (string) ($latest->$field ?? '')) ?: [];
       foreach ($addresses as $address) {
         $email = self::validAddress($address);
         if ($email !== NULL && !in_array($email, $excluded, TRUE)) {

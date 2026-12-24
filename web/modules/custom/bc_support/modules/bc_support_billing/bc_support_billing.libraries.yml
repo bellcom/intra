@@ -1,0 +1,9 @@
+report_actions:
+  js:
+    js/report-actions.js: {}
+  css:
+    theme:
+      css/report-actions.css: {}
+  dependencies:
+    - core/drupal
+    - core/once

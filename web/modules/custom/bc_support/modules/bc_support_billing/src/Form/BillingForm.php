@@ -125,7 +125,7 @@ final class BillingForm extends FormBase {
     $form['actions']['cancel'] = [
       '#type' => 'link', '#title' => $this->t('Tilbage til supportsagen'),
       '#url' => Url::fromRoute('bc_support_case.view', ['case_id' => $id]),
-      '#attributes' => ['class' => ['button']],
+      '#attributes' => ['class' => ['button', 'dialog-cancel']],
     ];
     return $form;
   }
@@ -196,6 +196,7 @@ final class BillingForm extends FormBase {
     $name = 'bc_support_billing.' . $id;
     if (!$lock->acquire($name, 30)) {
       $this->messenger()->addError($this->t('Fakturering for denne sag bliver allerede ændret.'));
+      $state->setRebuild(TRUE);
       return;
     }
     try {

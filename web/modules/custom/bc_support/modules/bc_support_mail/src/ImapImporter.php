@@ -180,6 +180,9 @@ final class ImapImporter {
           // access to any existing account or case.
           $new_customer_uid = self::ensurePendingCustomer($sender);
           $new_case = !$case_id;
+          $auto_assignment = $new_case
+            ? \Drupal\bc_support_case\CaseAutoAssignment::forSender($sender)
+            : ['group' => '', 'uid' => 0];
           if ($case_id) {
             $db->update('bc_support_case')->fields(['changed' => time()])
               ->condition('id', $case_id)->execute();
@@ -192,7 +195,8 @@ final class ImapImporter {
               'description' => $body,
               'status' => 'open',
               'priority' => 'normal',
-              'assigned_uid' => 0,
+              'support_group' => $auto_assignment['group'],
+              'assigned_uid' => $auto_assignment['uid'],
               'created_uid' => 0,
               'created' => $received ?: $now,
               'changed' => $now,
@@ -239,6 +243,15 @@ final class ImapImporter {
         }
         unset($transaction);
         \Drupal\bc_support_case\CaseActivity::log($case_id, 'mail_received', ['message_id' => $message_id], 'imap');
+        // One assignment notification per new case; never on later replies.
+        // The existing staff-mail service catches and logs transport failures.
+        if ($new_case && $auto_assignment['uid'] > 0) {
+          \Drupal\bc_support_case\CaseActivity::log($case_id, 'auto_assigned', [
+            'group' => $auto_assignment['group'],
+            'uid' => $auto_assignment['uid'],
+          ], 'imap');
+          \Drupal\bc_support_case\StaffNotifications::assigned($case_id, $auto_assignment['uid']);
+        }
         \Drupal\bc_support_case\CaseFollowers::notify($case_id, 'mail_received', [$sender, (string) MailSettings::get('username')]);
         \Drupal::service('cache_tags.invalidator')->invalidateTags(['bc_support_case_list', 'bc_support_case:' . $case_id]);
 

@@ -27,7 +27,7 @@
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:nth-child(8),
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table th:nth-child(8) {
-  width: 17%;
+  width: 18%;
   min-width: 0;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table select {
@@ -101,11 +101,11 @@
   white-space: nowrap;
   font-size: .85rem;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(2) { width: 13%; }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(3) { width: 16%; }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(4) { width: 22%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(2) { width: 12%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(3) { width: 15%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(4) { width: 20%; }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(5) { width: 7%; }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(6) { width: 8%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(6) { width: 9%; }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(7) { width: 6%; }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(9) { width: 9%; }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child .form-item {

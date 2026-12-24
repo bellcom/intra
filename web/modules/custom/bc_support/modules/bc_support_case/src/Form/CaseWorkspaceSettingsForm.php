@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\bc_support_case\Form;
 
+use Drupal\bc_support_case\CaseWorkspace;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 

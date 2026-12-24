@@ -35,8 +35,10 @@ final class CustomerPortalController extends ControllerBase {
     $db = \Drupal::database();
     $ids = $this->ownCaseIds();
     $records = $ids ? $db->select('bc_support_case', 'c')
-      ->fields('c', ['id', 'title', 'status', 'priority', 'created', 'changed'])
-      ->condition('id', $ids, 'IN')->orderBy('changed', 'DESC')
+      ->fields('c', ['id', 'title', 'status', 'priority', 'created', 'changed', 'customer_rank'])
+      ->condition('id', $ids, 'IN')
+      ->orderBy('customer_rank', 'ASC')
+      ->orderBy('changed', 'DESC')
       ->execute()->fetchAll() : [];
 
     // Only include replies addressed to the verified account, never
@@ -91,26 +93,15 @@ final class CustomerPortalController extends ControllerBase {
         }
       }
     }
-    $rows = [];
-    foreach ($records as $record) {
-      $id = (int) $record->id;
-      $rows[] = \Drupal\bc_support_case\CaseQueueTable::row(
-        $record,
-        Url::fromRoute('bc_support_mail.mine_view', ['case_id' => $id]),
-        $verified ?: (string) $this->currentUser()->getEmail(),
-        $visible[$id]['sender'] ?? (string) $this->t('Intet svar endnu'),
-        (int) ($visible[$id]['count'] ?? 0),
-        (string) $this->t('BC Support')
-      );
-    }
     $build = CustomerPortalUi::shell((string) $this->t('Mine supportsager'), 'cases');
     $build['#attributes']['class'][] = 'bc-support-cases';
     $build['#attached']['library'][] = 'bc_support/case_workspace';
-    $build += [
-      'table_wrap' => \Drupal\bc_support_case\CaseQueueTable::table(
-        $rows, (string) $this->t('Du har endnu ingen supportsager.')
-      ),
-    ];
+    $build['order_form'] = \Drupal::formBuilder()->getForm(
+      \Drupal\bc_support_mail\Form\CustomerTicketOrderForm::class,
+      $records,
+      $visible,
+      $verified ?: (string) $this->currentUser()->getEmail()
+    );
     return $build;
   }
 

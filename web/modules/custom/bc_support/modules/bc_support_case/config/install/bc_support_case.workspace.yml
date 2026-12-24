@@ -2,6 +2,7 @@ groups:
   - Drift
   - Support
   - Sikkerhed
+group_assignees: []
 group_rules: []
 types:
   issue: Fejl

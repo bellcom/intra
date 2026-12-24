@@ -21,7 +21,10 @@
           if (saving) {
             return;
           }
-          input.value = rows().map((row) => row.querySelector('[data-bc-case-id]')?.getAttribute('data-bc-case-id')).filter(Boolean).join(',');
+          input.value = rows().map((row) => row.querySelector('.bc-support-order-handle')?.dataset.bcCaseId).filter(Boolean).join(',');
+          if (!input.value) {
+            return;
+          }
           saving = true;
           form.requestSubmit(save);
         };

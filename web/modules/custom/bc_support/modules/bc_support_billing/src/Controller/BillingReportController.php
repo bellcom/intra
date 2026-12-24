@@ -216,16 +216,10 @@ final class BillingReportController extends ControllerBase {
         '#attributes' => ['class' => ['bc-support-section__table']]],
     ];
     $build['details_title'] = ['#type' => 'html_tag', '#tag' => 'h2', '#plain_text' => (string) $this->t('Tickets')];
-    $build['details'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['bc-support-table-scroll']],
-      'table' => ['#type' => 'table',
-        '#header' => [$this->t('Sagsnummer'), $this->t('Kunde'), $this->t('Emne'),
-          $this->t('Estimat'), $this->t('Faktureres'), $this->t('Timer'),
-          $this->t('Faktureringsstatus'), $this->t('Faktureret den')],
-        '#rows' => $rows, '#empty' => $this->t('Ingen sager matcher filtrene.'),
-        '#attributes' => ['class' => ['bc-support-section__table']]],
-    ];
+    $build['details'] = \Drupal::formBuilder()->getForm(
+      \Drupal\bc_support_billing\Form\BillingReportTableForm::class,
+      $records
+    );
     // Reuse the established Support sidebar and content grid.
     $content = [
       '#type' => 'container',

@@ -204,6 +204,11 @@ final class BillingReportTableForm extends FormBase {
       $this->redirectBack($form_state);
       return;
     }
+    if (count($selected) > 200) {
+      $this->messenger()->addError($this->t('Du kan højst ændre 200 supportsager ad gangen. Filtrér rapporten, og prøv igen.'));
+      $this->redirectBack($form_state);
+      return;
+    }
     $success = 0;
     $unchanged = 0;
     $failed = 0;

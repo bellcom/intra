@@ -123,6 +123,7 @@ final class BillingReportTableForm extends FormBase {
       ];
       $form['bulk'] = [
         '#type' => 'container',
+        '#tree' => TRUE,
         '#attributes' => ['class' => ['bc-support-billing-bulk']],
         'action' => [
           '#type' => 'select',

@@ -77,8 +77,10 @@ final class CaseController extends ControllerBase {
     }
     // Server-side sorting before pagination. Never interpolate a request
     // parameter as a SQL identifier: only these explicit keys are accepted.
-    $sort = (string) $request->query->get('sort', 'activity');
-    $direction = strtolower((string) $request->query->get('dir', 'desc')) === 'asc' ? 'ASC' : 'DESC';
+    // In group queues, the customer's ranking is the shared work order.
+    // An explicit column-sort selection still takes precedence.
+    $sort = (string) $request->query->get('sort', $queue === 'group' ? 'customer_rank' : 'activity');
+    $direction = strtolower((string) $request->query->get('dir', $sort === 'customer_rank' ? 'asc' : 'desc')) === 'asc' ? 'ASC' : 'DESC';
     $sort_columns = [
       'reference' => 'c.reference',
       'subject' => 'c.title',
@@ -135,7 +137,14 @@ final class CaseController extends ControllerBase {
         $sort_columns['last_reply'] = 'sort_last_reply';
       }
     }
+    if ($queue === 'group' && $db->schema()->fieldExists('bc_support_case', 'customer_rank')) {
+      $query->addExpression('CASE WHEN c.customer_rank = 0 THEN 1 ELSE 0 END', 'rank_unset');
+      $sort_columns['customer_rank'] = 'c.customer_rank';
+    }
     $column = $sort_columns[$sort] ?? 'c.changed';
+    if ($queue === 'group' && $sort === 'customer_rank') {
+      $query->orderBy('rank_unset', 'ASC');
+    }
     $query->orderBy($column, $direction)
       ->orderBy('c.id', 'DESC')
       ->extend('Drupal\\Core\\Database\\Query\\PagerSelectExtender')
@@ -209,6 +218,12 @@ final class CaseController extends ControllerBase {
     $date = \Drupal::service('date.formatter');
     $status_labels = \Drupal\bc_support_case\CaseWorkflow::statuses();
     $priority_labels = \Drupal\bc_support_case\CaseWorkflow::priorities();
+    $ranks = [];
+    if ($queue === 'group' && $ids && $db->schema()->fieldExists('bc_support_case', 'customer_rank')) {
+      $ranks = $db->select('bc_support_case', 'r')
+        ->fields('r', ['id', 'customer_rank'])
+        ->condition('id', $ids, 'IN')->execute()->fetchAllKeyed();
+    }
     $rows = [];
     foreach ($records as $record) {
       $id = (int) $record->id;
@@ -217,7 +232,7 @@ final class CaseController extends ControllerBase {
       $customer = $customers[$id] ?? (isset($users[$created_uid])
         ? (string) $users[$created_uid]->getEmail()
         : (string) $this->t('Ukendt'));
-      $rows[] = \Drupal\bc_support_case\CaseQueueTable::row(
+      $row = \Drupal\bc_support_case\CaseQueueTable::row(
         $record,
         Url::fromRoute('bc_support_case.view', ['case_id' => $id], ['query' => $list_query]),
         $customer,
@@ -225,6 +240,11 @@ final class CaseController extends ControllerBase {
         (int) ($reply_counts[$id] ?? 0),
         isset($users[$assigned_uid]) ? (string) $users[$assigned_uid]->getDisplayName() : (string) $this->t('Ikke tildelt')
       );
+      if ($queue === 'group') {
+        $rank = (int) ($ranks[$id] ?? 0);
+        array_unshift($row['data'], $rank > 0 ? (string) $rank : '–');
+      }
+      $rows[] = $row;
     }
     $titles = [
       'inbox' => $this->t('Aktive supportsager'),
@@ -233,6 +253,22 @@ final class CaseController extends ControllerBase {
       'closed' => $this->t('Lukkede og løste supportsager'),
       'group' => $this->t('Ticketgruppe: @name', ['@name' => $group]),
     ];
+    $table = \Drupal\bc_support_case\CaseQueueTable::table(
+      $rows, (string) $this->t('Ingen supportsager i det valgte filter.'),
+      $sort, strtolower($direction), $list_query
+    );
+    if ($queue === 'group') {
+      array_unshift($table['table']['#header'], [
+        'data' => [
+          '#type' => 'link',
+          '#title' => $this->t('Kundeprioritet'),
+          '#url' => Url::fromRoute('bc_support_case.list', [], [
+            'query' => $list_query + ['sort' => 'customer_rank'],
+          ]),
+        ],
+      ]);
+      $table['table']['#attributes']['class'][] = 'bc-support-group-ranked';
+    }
     return [
       '#type' => 'container',
       '#attributes' => ['class' => ['bc-support', 'bc-support-cases', 'bc-support-with-sidebar']],
@@ -261,10 +297,7 @@ final class CaseController extends ControllerBase {
         'filters' => \Drupal::formBuilder()->getForm(
           \Drupal\bc_support_case\Form\CaseListFilterForm::class
         ),
-        'table_wrap' => \Drupal\bc_support_case\CaseQueueTable::table(
-          $rows, (string) $this->t('Ingen supportsager i det valgte filter.'),
-          $sort, strtolower($direction), $list_query
-        ),
+        'table_wrap' => $table,
         'pager' => ['#type' => 'pager'],
       ],
     ];

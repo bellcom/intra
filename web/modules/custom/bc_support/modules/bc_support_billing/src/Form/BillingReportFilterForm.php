@@ -20,6 +20,7 @@ final class BillingReportFilterForm extends FormBase {
   public function buildForm(array $form, FormStateInterface $state): array {
     $query = \Drupal::request()->query;
     $form['#attributes']['class'][] = 'bc-support-queue-filters';
+    $form['#attributes']['class'][] = 'bc-support-billing-filters';
     $form['customer'] = [
       '#type' => 'textfield', '#title' => $this->t('Kunde / e-mail'),
       '#maxlength' => 254, '#default_value' => (string) $query->get('customer', ''),

@@ -158,22 +158,47 @@
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child {
   text-align: center;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input.bc-billing-row-checkbox,
-.bc-support.bc-support-billing-report .bc-support-billing-bulk input[type="checkbox"] {
+/* A single native dark checkbox for both the toolbar and each row.
+   No Drupal checkbox theme wrapper or duplicate visual indicator. */
+.bc-support.bc-support-billing-report input.bc-billing-checkbox,
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input.bc-billing-row-checkbox {
   display: inline-block !important;
-  appearance: checkbox !important;
+  appearance: auto !important;
   -webkit-appearance: checkbox !important;
+  accent-color: #3e3e3e !important;
+  background-image: none !important;
   visibility: visible !important;
   opacity: 1 !important;
   position: static !important;
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px;
+  width: 17px !important;
+  height: 17px !important;
+  min-width: 17px !important;
+  max-width: 17px !important;
+  min-height: 17px !important;
+  max-height: 17px !important;
   padding: 0 !important;
   margin: 0 !important;
   vertical-align: middle;
+  border-radius: 3px;
   box-shadow: none !important;
   cursor: pointer;
+}
+.bc-support.bc-support-billing-report .bc-billing-select-all {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  min-height: 38px;
+}
+.bc-support.bc-support-billing-report .bc-billing-select-all label {
+  display: inline;
+  margin: 0;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table input.bc-billing-row-checkbox:disabled {
   opacity: .35 !important;

@@ -364,6 +364,6 @@ function bc_support_case_update_11016(): void {
     ]);
   }
   if (!$schema->indexExists('bc_support_case', 'customer_rank')) {
-    $schema->addIndex('bc_support_case', 'customer_rank', ['customer_rank']);
+    $schema->addIndex('bc_support_case', 'customer_rank', ['customer_rank'], bc_support_case_schema()['bc_support_case']);
   }
 }

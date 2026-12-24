@@ -8,6 +8,12 @@ bc_support_case.workspace:
       sequence:
         type: string
         label: 'Gruppenavn'
+    group_assignees:
+      type: sequence
+      label: 'Standardansvarlige for supportgrupper'
+      sequence:
+        type: integer
+        label: 'Drupal bruger-ID'
     group_rules:
       type: sequence
       label: 'Automatiske ticketgrupperegler'

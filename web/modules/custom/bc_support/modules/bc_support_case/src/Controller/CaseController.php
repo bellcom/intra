@@ -263,7 +263,7 @@ final class CaseController extends ControllerBase {
           '#type' => 'link',
           '#title' => $this->t('Kundeprioritet'),
           '#url' => Url::fromRoute('bc_support_case.list', [], [
-            'query' => $list_query + ['sort' => 'customer_rank'],
+            'query' => array_merge($list_query, ['sort' => 'customer_rank', 'dir' => 'asc', 'page' => NULL]),
           ]),
         ],
       ]);

@@ -64,11 +64,29 @@ final class BillingReportTableForm extends FormBase {
           '#button_type' => 'primary',
         ],
       ];
+      // Use the same plain HTML checkbox as the ticket rows. The site
+      // theme renders Drupal Form API checkboxes with an extra visual box.
       $form['bulk']['select_all'] = [
-        '#type' => 'checkbox',
-        '#title' => $this->t('Vælg alle viste sager'),
-        '#attributes' => ['data-bc-billing-select-all' => '1'],
+        '#type' => 'container',
         '#weight' => -10,
+        '#attributes' => ['class' => ['bc-billing-select-all']],
+        'checkbox' => [
+          '#type' => 'html_tag',
+          '#tag' => 'input',
+          '#attributes' => [
+            'type' => 'checkbox',
+            'id' => 'bc-billing-select-all',
+            'data-bc-billing-select-all' => '1',
+            'class' => ['bc-billing-checkbox'],
+            'aria-label' => (string) $this->t('Vælg alle viste sager'),
+          ],
+        ],
+        'label' => [
+          '#type' => 'html_tag',
+          '#tag' => 'label',
+          '#value' => $this->t('Vælg alle viste sager'),
+          '#attributes' => ['for' => 'bc-billing-select-all'],
+        ],
       ];
     }
     $form['tickets'] = [
@@ -108,7 +126,7 @@ final class BillingReportTableForm extends FormBase {
           'value' => '1',
           'aria-label' => (string) $this->t('Vælg @ref', ['@ref' => CaseReference::forId($id)]),
           'data-bc-billing-select' => '1',
-          'class' => ['bc-billing-row-checkbox'],
+          'class' => ['bc-billing-row-checkbox', 'bc-billing-checkbox'],
         ] + (!$can_change ? ['disabled' => 'disabled'] : []),
       ] : ['#markup' => ''];
       $form['tickets'][$id]['reference'] = [

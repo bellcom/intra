@@ -218,12 +218,6 @@ final class CaseController extends ControllerBase {
     $date = \Drupal::service('date.formatter');
     $status_labels = \Drupal\bc_support_case\CaseWorkflow::statuses();
     $priority_labels = \Drupal\bc_support_case\CaseWorkflow::priorities();
-    $ranks = [];
-    if ($queue === 'group' && $ids && $db->schema()->fieldExists('bc_support_case', 'customer_rank')) {
-      $ranks = $db->select('bc_support_case', 'r')
-        ->fields('r', ['id', 'customer_rank'])
-        ->condition('id', $ids, 'IN')->execute()->fetchAllKeyed();
-    }
     $rows = [];
     foreach ($records as $record) {
       $id = (int) $record->id;
@@ -240,10 +234,6 @@ final class CaseController extends ControllerBase {
         (int) ($reply_counts[$id] ?? 0),
         isset($users[$assigned_uid]) ? (string) $users[$assigned_uid]->getDisplayName() : (string) $this->t('Ikke tildelt')
       );
-      if ($queue === 'group') {
-        $rank = (int) ($ranks[$id] ?? 0);
-        array_unshift($row['data'], $rank > 0 ? (string) $rank : '–');
-      }
       $rows[] = $row;
     }
     $titles = [
@@ -258,16 +248,9 @@ final class CaseController extends ControllerBase {
       $sort, strtolower($direction), $list_query
     );
     if ($queue === 'group') {
-      array_unshift($table['table']['#header'], [
-        'data' => [
-          '#type' => 'link',
-          '#title' => $this->t('Kundeprioritet'),
-          '#url' => Url::fromRoute('bc_support_case.list', [], [
-            'query' => array_merge(array_diff_key($list_query, ['page' => TRUE]), ['sort' => 'customer_rank', 'dir' => 'asc']),
-          ]),
-        ],
-      ]);
-      $table['table']['#attributes']['class'][] = 'bc-support-group-ranked';
+      // Keep the customer-defined ordering, but do not spend a column on
+      // rank numbers. The vertical order is the work priority.
+      $table['table']['#attributes']['class'][] = 'bc-support-group-queue';
     }
     return [
       '#type' => 'container',

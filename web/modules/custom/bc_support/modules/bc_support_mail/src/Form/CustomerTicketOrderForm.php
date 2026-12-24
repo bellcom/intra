@@ -55,8 +55,9 @@ final class CustomerTicketOrderForm extends FormBase {
       array_unshift($row['data'], [
         'data' => [
           '#type' => 'inline_template',
-          '#template' => '<span class="bc-support-order-controls"><button type="button" class="bc-support-order-handle" draggable="true" aria-label="{{ drag }}">&#9776;</button><button type="button" class="bc-support-order-up" aria-label="{{ up }}">&#8593;</button><button type="button" class="bc-support-order-down" aria-label="{{ down }}">&#8595;</button></span>',
+          '#template' => '<span class="bc-support-order-controls"><button type="button" class="bc-support-order-handle" draggable="true" data-bc-case-id="{{ id }}" aria-label="{{ drag }}">&#9776;</button><button type="button" class="bc-support-order-up" aria-label="{{ up }}">&#8593;</button><button type="button" class="bc-support-order-down" aria-label="{{ down }}">&#8595;</button></span>',
           '#context' => [
+            'id' => $id,
             'drag' => (string) $this->t('Træk supportsag'),
             'up' => (string) $this->t('Flyt op'),
             'down' => (string) $this->t('Flyt ned'),

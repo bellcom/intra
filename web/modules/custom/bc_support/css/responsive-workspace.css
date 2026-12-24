@@ -2300,3 +2300,68 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
   background: #17365e !important;
   border-color: #17365e !important;
 }
+
+/* Compact ticket-group queue: the row order represents customer priority.
+   Keep the table naturally sized instead of stretching its rows to fill
+   the containing panel. Other queues and customer tables are unaffected. */
+.bc-support.bc-support-cases .bc-support-queue-scroll:has(table.bc-support-group-queue) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue {
+  display: table !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  table-layout: auto !important;
+  border-collapse: collapse !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue thead {
+  display: table-header-group !important;
+  height: auto !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue tbody {
+  display: table-row-group !important;
+  height: auto !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue tr {
+  display: table-row !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue :is(th, td) {
+  display: table-cell !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 10px 11px !important;
+  vertical-align: middle !important;
+  font-size: .92rem !important;
+  line-height: 1.35 !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue :is(th, td):nth-child(1) {
+  white-space: nowrap;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue :is(th, td):nth-child(2) {
+  min-width: 180px;
+  max-width: 340px;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue td:nth-child(2) a {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-decoration: none;
+  line-height: inherit !important;
+}
+.bc-support.bc-support-cases table.bc-support-group-queue :is(th, td):nth-child(3) {
+  overflow-wrap: anywhere;
+}

@@ -68,6 +68,8 @@ final class CaseSidebar {
       }
       $conditions = $query->orConditionGroup();
       $conditions->condition('c.support_group', $group);
+      // Sender rules are fallback filters for older tickets without a group;
+      // explicitly grouped tickets must not show in multiple queues.
       $rules = self::rules()[$group] ?? [];
       $mail_table_exists = \Drupal::database()->schema()->tableExists('bc_support_mail_message');
       foreach ($rules as $index => $match) {
@@ -79,18 +81,18 @@ final class CaseSidebar {
         $comparison = "LOWER(m.sender) $operator $mail_parameter";
         if ($mail_table_exists) {
           $conditions->where(
-            "EXISTS (SELECT 1 FROM {bc_support_mail_message} m
+            "(c.support_group = '' AND EXISTS (SELECT 1 FROM {bc_support_mail_message} m
               WHERE m.case_id = c.id
                 AND m.id = (SELECT MIN(m0.id) FROM {bc_support_mail_message} m0 WHERE m0.case_id = c.id)
-                AND $comparison)",
+                AND $comparison))",
             [$mail_parameter => ($domain ? '%' . $match : $match)]
           );
         }
         // Also include customers who created cases directly in Drupal.
         $conditions->where(
-          "EXISTS (SELECT 1 FROM {users_field_data} u
+          "(c.support_group = '' AND EXISTS (SELECT 1 FROM {users_field_data} u
             WHERE u.uid = c.created_uid AND u.uid > 0
-            AND LOWER(u.mail) $operator $user_parameter)",
+            AND LOWER(u.mail) $operator $user_parameter))",
           [$user_parameter => ($domain ? '%' . $match : $match)]
         );
       }

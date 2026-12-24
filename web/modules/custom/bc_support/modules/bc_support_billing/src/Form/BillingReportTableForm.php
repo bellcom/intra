@@ -96,17 +96,20 @@ final class BillingReportTableForm extends FormBase {
       }
       $status = (string) ($record->billing_status ?: 'open');
       $can_change = $can_edit && ($can_close || $status !== 'invoiced');
-      // Drupal table row children must be valid render elements. A named
-      // checkbox directly under each numeric row is an actual form element.
+      // Render a native checkbox inside the table cell. The current theme
+      // drops Form API checkboxes nested in table cells; use plain HTML
+      // attributes and validate every posted ID against visible_statuses.
       $form['tickets'][$id]['pick'] = $can_edit ? [
-        '#type' => 'checkbox',
-        '#title' => $this->t('Vælg @ref', ['@ref' => CaseReference::forId($id)]),
-        '#title_display' => 'invisible',
-        '#disabled' => !$can_change,
+        '#type' => 'html_tag',
+        '#tag' => 'input',
         '#attributes' => [
+          'type' => 'checkbox',
+          'name' => 'billing_selected[' . $id . ']',
+          'value' => '1',
+          'aria-label' => (string) $this->t('Vælg @ref', ['@ref' => CaseReference::forId($id)]),
           'data-bc-billing-select' => '1',
           'class' => ['bc-billing-row-checkbox'],
-        ],
+        ] + (!$can_change ? ['disabled' => 'disabled'] : []),
       ] : ['#markup' => ''];
       $form['tickets'][$id]['reference'] = [
         '#type' => 'link',
@@ -201,10 +204,19 @@ final class BillingReportTableForm extends FormBase {
       $this->redirectBack($form_state);
       return;
     }
+    // Read the native checkbox inputs. Only IDs in the server-side report
+    // snapshot are eligible, regardless of tampered POST values.
     $selected = [];
-    foreach ((array) $form_state->getValue('tickets', []) as $id => $row) {
-      if (!empty($row['pick']) && isset($visible[(int) $id])) {
-        $selected[(int) $id] = $visible[(int) $id];
+    $input = $form_state->getUserInput();
+    $posted = $input['billing_selected'] ?? [];
+    if (!is_array($posted)) {
+      $posted = [];
+    }
+    foreach ($posted as $raw_id => $checked) {
+      $id = (int) $raw_id;
+      if ((string) $raw_id === (string) $id && $id > 0
+        && (string) $checked === '1' && isset($visible[$id])) {
+        $selected[$id] = $visible[$id];
       }
     }
     if (!$selected) {

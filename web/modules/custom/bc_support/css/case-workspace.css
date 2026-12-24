@@ -2546,3 +2546,90 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
     grid-row: 3;
   }
 }
+
+/* Billing summary: give the values their full row so they do not wrap
+   prematurely beside the edit action. */
+.bc-support.bc-support-internal-ticket .bc-support-billing-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.bc-support.bc-support-internal-ticket .bc-support-billing-summary > h2,
+.bc-support.bc-support-internal-ticket .bc-support-billing-summary > p {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+.bc-support.bc-support-internal-ticket .bc-support-billing-summary > p {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.bc-support.bc-support-internal-ticket .bc-support-billing-summary > a {
+  justify-self: end;
+  width: auto;
+  margin: 0;
+}
+
+/* Compact, responsive billing report filters. Overrides generic full-width
+   form styling without changing the existing ticket list filters. */
+.bc-support.bc-support-billing-report form.bc-support-billing-filters {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+  padding: 18px !important;
+  margin: 0 0 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.bc-support.bc-support-billing-report form.bc-support-billing-filters > .form-item,
+.bc-support.bc-support-billing-report form.bc-support-billing-filters > .js-form-item {
+  min-width: 0;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.bc-support.bc-support-billing-report form.bc-support-billing-filters .form-item label {
+  display: block;
+  margin: 0 0 5px;
+  font-size: .86rem;
+  font-weight: 650;
+}
+.bc-support.bc-support-billing-report form.bc-support-billing-filters :is(input[type="text"], input[type="date"], select) {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 11px;
+  margin: 0;
+}
+.bc-support.bc-support-billing-report form.bc-support-billing-filters > .form-actions {
+  grid-column: 1 / -1;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 0 !important;
+  padding: 0;
+}
+.bc-support.bc-support-billing-report form.bc-support-billing-filters > .form-actions > * {
+  width: auto !important;
+  max-width: 100%;
+  margin: 0 !important;
+  flex: 0 0 auto;
+}
+@media (max-width: 1100px) {
+  .bc-support.bc-support-billing-report form.bc-support-billing-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .bc-support.bc-support-billing-report form.bc-support-billing-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px !important;
+  }
+}

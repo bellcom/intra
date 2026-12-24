@@ -423,8 +423,13 @@ final class CaseController extends ControllerBase {
         '#type' => 'link',
         '#title' => $this->t('Fakturering'),
         '#url' => Url::fromRoute('bc_support_billing.edit', ['case_id' => $case_id]),
-        '#attributes' => ['class' => ['button']],
+        '#attributes' => [
+          'class' => ['button', 'use-ajax', 'bc-support-billing-open'],
+          'data-dialog-type' => 'modal',
+          'data-dialog-options' => '{"width":760,"dialogClass":"bc-support-billing-dialog"}',
+        ],
       ];
+      $build['#attached']['library'][] = 'bc_support/faciendo_bridge';
       $billing = $db->select('bc_support_billing', 'b')
         ->fields('b')->condition('case_id', $case_id)->execute()->fetchObject();
       $billing_status = [
@@ -457,7 +462,11 @@ final class CaseController extends ControllerBase {
         'edit' => [
           '#type' => 'link', '#title' => $this->t('Rediger fakturering'),
           '#url' => Url::fromRoute('bc_support_billing.edit', ['case_id' => $case_id]),
-          '#attributes' => ['class' => ['button']],
+          '#attributes' => [
+            'class' => ['button', 'use-ajax', 'bc-support-billing-open'],
+            'data-dialog-type' => 'modal',
+            'data-dialog-options' => '{"width":760,"dialogClass":"bc-support-billing-dialog"}',
+          ],
         ],
       ];
     }

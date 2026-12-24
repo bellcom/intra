@@ -3,6 +3,7 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  width: 100%;
 }
 .bc-support.bc-support-billing-report form.bc-support-billing-list {
   display: block !important;
@@ -15,22 +16,24 @@
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
   width: 100%;
-  min-width: 900px;
-  table-layout: auto;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: fixed;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table th:first-child,
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child {
-  width: 46px;
+  width: 4%;
   text-align: center;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:nth-child(8),
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table th:nth-child(8) {
-  min-width: 190px;
+  width: 17%;
+  min-width: 0;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table select {
   display: block;
   width: 100% !important;
-  min-width: 170px;
+  min-width: 0;
   max-width: none !important;
   min-height: 36px;
   padding: 5px 28px 5px 9px;
@@ -81,4 +84,75 @@
   clip: rect(0,0,0,0) !important;
   white-space: nowrap !important;
   border: 0 !important;
+}
+
+/* Compact nine-column report: size columns proportionally and prevent
+   headers, subject text or customer addresses from widening the table. */
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
+  border-collapse: collapse;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  padding: 9px 7px !important;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .85rem;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(2) { width: 13%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(3) { width: 16%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(4) { width: 22%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(5) { width: 7%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(6) { width: 8%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(7) { width: 6%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(9) { width: 9%; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child .form-item {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  margin: 0 !important;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input[type="checkbox"],
+.bc-support.bc-support-billing-report .bc-support-billing-bulk input[type="checkbox"] {
+  display: inline-block !important;
+  appearance: checkbox !important;
+  -webkit-appearance: checkbox !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 17px !important;
+  height: 17px !important;
+  min-width: 17px;
+  max-width: 17px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #718096;
+  box-shadow: none !important;
+  vertical-align: middle;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input[type="checkbox"]:disabled {
+  opacity: .35 !important;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-bulk {
+  gap: 14px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-type-checkbox {
+  flex: 0 1 auto;
+  min-width: 155px;
+}
+.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-type-checkbox label {
+  display: inline;
+  margin-left: 6px;
+  font-size: .86rem;
+  font-weight: 500;
+}
+@media (max-width: 1100px) {
+  .bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
+    min-width: 850px;
+  }
 }

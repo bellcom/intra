@@ -44,10 +44,34 @@ final class BillingReportTableForm extends FormBase {
     $options = $can_close ? BillingStatus::LABELS : array_diff_key(BillingStatus::LABELS, ['invoiced' => TRUE]);
 
     if ($can_edit) {
-      $form['select_all'] = [
+
+    }
+    if ($can_edit) {
+      $form['bulk'] = [
+        '#type' => 'container',
+        '#tree' => TRUE,
+        '#attributes' => ['class' => ['bc-support-billing-bulk']],
+        'action' => [
+          '#type' => 'select',
+          '#title' => $this->t('Handling på markerede sager'),
+          '#options' => ['' => $this->t('- Vælg handling -'),
+            'ready' => $this->t('Markér klar til fakturering')]
+            + ($can_close ? ['invoiced' => $this->t('Markér faktureret')] : [])
+            + ['open' => $this->t('Markér ikke klar')],
+        ],
+        'submit' => [
+          '#type' => 'submit',
+          '#value' => $this->t('Udfør handling'),
+          '#name' => 'bc_billing_bulk_submit',
+          '#submit' => ['::submitBulk'],
+          '#button_type' => 'primary',
+        ],
+      ];
+      $form['bulk']['select_all'] = [
         '#type' => 'checkbox',
         '#title' => $this->t('Vælg alle viste sager'),
         '#attributes' => ['data-bc-billing-select-all' => '1'],
+        '#weight' => -10,
       ];
     }
     $form['tickets'] = [
@@ -75,7 +99,7 @@ final class BillingReportTableForm extends FormBase {
       }
       $status = (string) ($record->billing_status ?: 'open');
       $can_change = $can_edit && ($can_close || $status !== 'invoiced');
-      $form['tickets'][$id]['selected'] = $can_edit ? [
+      $form['tickets'][$id]['pick'] = $can_edit ? [
         '#type' => 'checkbox',
         '#title' => $this->t('Vælg @ref', ['@ref' => CaseReference::forId($id)]),
         '#title_display' => 'invisible',
@@ -121,26 +145,7 @@ final class BillingReportTableForm extends FormBase {
         '#submit' => ['::submitSingle'],
         '#attributes' => ['data-bc-billing-single-submit' => '1', 'class' => ['bc-billing-single-submit']],
       ];
-      $form['bulk'] = [
-        '#type' => 'container',
-        '#tree' => TRUE,
-        '#attributes' => ['class' => ['bc-support-billing-bulk']],
-        'action' => [
-          '#type' => 'select',
-          '#title' => $this->t('Handling på markerede sager'),
-          '#options' => ['' => $this->t('- Vælg handling -'),
-            'ready' => $this->t('Markér klar til fakturering')]
-            + ($can_close ? ['invoiced' => $this->t('Markér faktureret')] : [])
-            + ['open' => $this->t('Markér ikke klar')],
-        ],
-        'submit' => [
-          '#type' => 'submit',
-          '#value' => $this->t('Udfør handling'),
-          '#name' => 'bc_billing_bulk_submit',
-          '#submit' => ['::submitBulk'],
-          '#button_type' => 'primary',
-        ],
-      ];
+
     }
     return $form;
   }
@@ -196,7 +201,7 @@ final class BillingReportTableForm extends FormBase {
     }
     $selected = [];
     foreach ((array) $form_state->getValue('tickets', []) as $id => $row) {
-      if (!empty($row['selected']) && isset($visible[(int) $id])) {
+      if (!empty($row['pick']) && isset($visible[(int) $id])) {
         $selected[(int) $id] = $visible[(int) $id];
       }
     }

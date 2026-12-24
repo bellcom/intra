@@ -92,3 +92,13 @@ faciendo_bridge:
     - core/drupal
     - core/jquery
     - core/drupal.dialog.ajax
+
+customer_ticket_order:
+  js:
+    js/customer-ticket-order.js: {}
+  css:
+    theme:
+      css/customer-ticket-order.css: {}
+  dependencies:
+    - core/drupal
+    - core/once

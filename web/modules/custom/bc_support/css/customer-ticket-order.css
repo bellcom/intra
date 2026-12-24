@@ -1,0 +1,77 @@
+/* Customer ticket ranking; staff queues use the same saved rank. */
+.bc-support-customer-portal .bc-support-customer-order-form {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.bc-support-customer-portal .bc-support-order-help {
+  font-size: .95rem;
+  margin: 10px 0;
+}
+.bc-support-customer-portal .bc-support-order-scroll {
+  overflow-x: auto !important;
+  width: 100%;
+  max-width: 100%;
+}
+.bc-support-customer-portal .bc-support-order-table {
+  min-width: 940px;
+}
+.bc-support-customer-portal .bc-support-order-table :is(th,td):first-child {
+  width: 110px;
+  min-width: 110px;
+  padding: 8px !important;
+  text-align: left;
+}
+.bc-support-customer-portal .bc-support-order-table tr.is-dragging td {
+  background: #e8f4eb !important;
+  outline: 1px solid #0f6e4a;
+}
+.bc-support-customer-portal .bc-support-order-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.bc-support-customer-portal .bc-support-order-controls button {
+  appearance: none;
+  display: inline-grid !important;
+  place-items: center;
+  width: 30px !important;
+  height: 32px !important;
+  min-width: 30px;
+  min-height: 32px;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #1f3a30 !important;
+  border: 1px solid #cbd9d1 !important;
+  border-radius: 6px !important;
+  background: white !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+.bc-support-customer-portal .bc-support-order-handle {
+  cursor: grab !important;
+  touch-action: none;
+}
+.bc-support-customer-portal .bc-support-order-handle:active {
+  cursor: grabbing !important;
+}
+.bc-support-customer-portal .bc-support-order-save {
+  margin: 10px 0 0;
+  min-width: 0;
+}
+.bc-support-customer-portal .bc-support-customer-order-form > .form-item {
+  margin: 0;
+}
+.bc-support.bc-support-cases .bc-support-group-ranked :is(th,td):first-child {
+  min-width: 95px;
+  width: 95px;
+  text-align: center;
+  font-weight: 650;
+}

@@ -34,12 +34,18 @@ final class CustomerPortalController extends ControllerBase {
   public function listing(): array {
     $db = \Drupal::database();
     $ids = $this->ownCaseIds();
-    $records = $ids ? $db->select('bc_support_case', 'c')
-      ->fields('c', ['id', 'title', 'status', 'priority', 'created', 'changed', 'customer_rank'])
-      ->condition('id', $ids, 'IN')
-      ->orderBy('customer_rank', 'ASC')
-      ->orderBy('changed', 'DESC')
-      ->execute()->fetchAll() : [];
+    $records = [];
+    if ($ids) {
+      $query = $db->select('bc_support_case', 'c')
+        ->fields('c', ['id', 'title', 'status', 'priority', 'created', 'changed', 'customer_rank'])
+        ->condition('c.id', $ids, 'IN');
+      // Previously unranked tickets follow those ranked by the customer.
+      $query->addExpression('CASE WHEN c.customer_rank = 0 THEN 1 ELSE 0 END', 'rank_unset');
+      $records = $query->orderBy('rank_unset', 'ASC')
+        ->orderBy('c.customer_rank', 'ASC')
+        ->orderBy('c.changed', 'DESC')
+        ->execute()->fetchAll();
+    }
 
     // Only include replies addressed to the verified account, never
     // internal notes, unrelated CC or other participants' incoming mail.

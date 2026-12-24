@@ -44,9 +44,6 @@ final class BillingReportTableForm extends FormBase {
     $options = $can_close ? BillingStatus::LABELS : array_diff_key(BillingStatus::LABELS, ['invoiced' => TRUE]);
 
     if ($can_edit) {
-
-    }
-    if ($can_edit) {
       $form['bulk'] = [
         '#type' => 'container',
         '#tree' => TRUE,
@@ -99,12 +96,17 @@ final class BillingReportTableForm extends FormBase {
       }
       $status = (string) ($record->billing_status ?: 'open');
       $can_change = $can_edit && ($can_close || $status !== 'invoiced');
+      // Drupal table row children must be valid render elements. A named
+      // checkbox directly under each numeric row is an actual form element.
       $form['tickets'][$id]['pick'] = $can_edit ? [
         '#type' => 'checkbox',
         '#title' => $this->t('Vælg @ref', ['@ref' => CaseReference::forId($id)]),
         '#title_display' => 'invisible',
         '#disabled' => !$can_change,
-        '#attributes' => ['data-bc-billing-select' => '1'],
+        '#attributes' => [
+          'data-bc-billing-select' => '1',
+          'class' => ['bc-billing-row-checkbox'],
+        ],
       ] : ['#markup' => ''];
       $form['tickets'][$id]['reference'] = [
         '#type' => 'link',

@@ -1,169 +1,167 @@
-/* Scoped status controls and bulk actions for the billing report. */
+/* Billing report: compact, aligned bulk toolbar and ticket grid. */
 .bc-support.bc-support-billing-report .bc-support-billing-table-wrapper {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
 }
 .bc-support.bc-support-billing-report form.bc-support-billing-list {
   display: block !important;
+  width: 100%;
   min-width: 0;
-  padding: 0;
   margin: 0;
-  background: transparent;
+  padding: 0 !important;
   border: 0;
+  background: transparent;
   box-shadow: none;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  table-layout: fixed;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table th:first-child,
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child {
-  width: 4%;
-  text-align: center;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:nth-child(8),
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table th:nth-child(8) {
-  width: 18%;
-  min-width: 0;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table select {
-  display: block;
-  width: 100% !important;
-  min-width: 0;
-  max-width: none !important;
-  min-height: 36px;
-  padding: 5px 28px 5px 9px;
-  margin: 0;
-  box-sizing: border-box;
-  font-size: .85rem;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table .form-item,
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table .form-type-checkbox {
-  margin: 0 !important;
-}
+
+/* Place selection, action and button together on one baseline. */
 .bc-support.bc-support-billing-report .bc-support-billing-bulk {
-  display: flex;
-  gap: 12px;
-  align-items: end;
+  display: flex !important;
+  flex-direction: row !important;
   flex-wrap: wrap;
-  margin: 12px 0 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255,255,255,.82);
+  justify-content: flex-start;
+  align-items: center !important;
+  gap: 12px !important;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1240px;
+  min-height: 64px;
+  margin: 0 0 12px !important;
+  padding: 10px 14px !important;
+  border-radius: 10px;
+  background: #fff;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-item {
+.bc-support.bc-support-billing-report .bc-support-billing-bulk > .form-item,
+.bc-support.bc-support-billing-report .bc-support-billing-bulk > .js-form-item {
+  display: flex !important;
+  flex: 0 1 auto !important;
+  align-items: center;
+  gap: 9px;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
   margin: 0 !important;
-  min-width: 210px;
-  flex: 0 1 270px;
+  padding: 0 !important;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-item label {
-  display: block;
-  font-weight: 650;
-  margin-bottom: 5px;
+.bc-support.bc-support-billing-report .bc-support-billing-bulk > .form-item label {
+  display: inline !important;
+  width: auto;
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-bulk select {
-  width: 100%;
-  min-height: 40px;
+  display: inline-block !important;
+  box-sizing: border-box;
+  width: 250px !important;
+  min-width: 0 !important;
+  max-width: 250px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 5px 30px 5px 10px !important;
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.3 !important;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-bulk input[type=submit] {
+.bc-support.bc-support-billing-report .bc-support-billing-bulk input[type="submit"] {
+  flex: 0 0 auto;
+  box-sizing: border-box;
   width: auto !important;
-  min-height: 40px;
-  margin: 0;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 7px 18px !important;
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.3 !important;
 }
-.bc-support.bc-support-billing-report .bc-billing-single-submit {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
+.bc-support.bc-support-billing-report .bc-billing-select-all {
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center !important;
+  min-height: 38px;
+  width: auto;
+  margin: 0 !important;
   padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0,0,0,0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
+}
+.bc-support.bc-support-billing-report .bc-billing-select-all label {
+  display: inline !important;
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-/* Compact report: avoid distributing sparse columns across a wide page.
-   Long email addresses and subjects truncate, with the full value still
-   available through the linked ticket and export. */
+/* Table is limited on large screens rather than spreading sparse data over
+   the entire content region. Each column aligns with its own heading. */
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
-  table-layout: auto !important;
-  width: 100%;
-  min-width: 760px;
-  max-width: 100%;
+  display: table !important;
+  table-layout: fixed !important;
   border-collapse: collapse;
-  font-size: .96rem;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 1240px !important;
+  min-width: 930px !important;
+  margin: 0 !important;
+  font-size: 14px !important;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td) {
   box-sizing: border-box;
-  width: auto !important;
   min-width: 0 !important;
-  max-width: none;
-  padding: 10px 8px !important;
-  vertical-align: middle;
-  font-size: .95rem !important;
-  line-height: 1.4;
+  max-width: none !important;
+  padding: 10px 9px !important;
+  height: 50px;
+  vertical-align: middle !important;
+  text-align: left;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table th {
-  font-size: .89rem !important;
+  height: 43px;
+  font-size: 13px !important;
   font-weight: 650;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(1) {
-  width: 38px !important;
-  text-align: center;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(2) {
-  width: 130px !important;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(3) {
-  width: 170px !important;
-  max-width: 170px !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(4) {
-  max-width: 240px !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(5),
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(7) {
-  width: 68px !important;
-  text-align: right;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(6) {
-  width: 108px !important;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(8) {
-  width: 168px !important;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(9) {
-  width: 104px !important;
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(1) { width: 4% !important; text-align: center; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(2) { width: 13% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(3) { width: 17% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(4) { width: 22% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(5) { width: 7% !important; text-align: right; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(6) { width: 11% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(7) { width: 7% !important; text-align: right; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(8) { width: 13% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table :is(th, td):nth-child(9) { width: 6% !important; }
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table .form-item,
+.bc-support.bc-support-billing-report .bc-support-billing-ticket-table .js-form-item {
+  display: block !important;
+  min-width: 0;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 .bc-support.bc-support-billing-report .bc-support-billing-ticket-table select {
-  display: block;
-  width: 150px !important;
-  min-width: 0 !important;
-  max-width: 150px !important;
-  min-height: 36px;
-  padding: 5px 25px 5px 9px;
+  display: block !important;
   box-sizing: border-box;
-  font-size: .91rem !important;
-  line-height: 1.3;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 4px 23px 4px 7px !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
 }
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table td:first-child {
-  text-align: center;
-}
-/* A single native dark checkbox for both the toolbar and each row.
-   No Drupal checkbox theme wrapper or duplicate visual indicator. */
 .bc-support.bc-support-billing-report input.bc-billing-checkbox,
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input.bc-billing-row-checkbox {
+.bc-support.bc-support-billing-report input.bc-billing-row-checkbox {
   display: inline-block !important;
-  appearance: auto !important;
+  appearance: checkbox !important;
   -webkit-appearance: checkbox !important;
   accent-color: #3e3e3e !important;
   background-image: none !important;
@@ -178,62 +176,13 @@
   max-height: 17px !important;
   padding: 0 !important;
   margin: 0 !important;
-  vertical-align: middle;
-  border-radius: 3px;
   box-shadow: none !important;
+  vertical-align: middle;
   cursor: pointer;
 }
-.bc-support.bc-support-billing-report .bc-billing-select-all {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 7px;
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 0;
-  min-height: 38px;
-}
-.bc-support.bc-support-billing-report .bc-billing-select-all label {
-  display: inline;
-  margin: 0;
-  cursor: pointer;
-  font-size: .9rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-ticket-table input.bc-billing-row-checkbox:disabled {
+.bc-support.bc-support-billing-report input.bc-billing-row-checkbox:disabled {
   opacity: .35 !important;
   cursor: not-allowed;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk {
-  display: flex;
-  gap: 12px;
-  align-items: end;
-  flex-wrap: wrap;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-item {
-  margin: 0 !important;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-type-checkbox {
-  min-width: 140px;
-  flex: 0 0 auto;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk .form-type-checkbox label {
-  display: inline;
-  margin-left: 6px;
-  font-weight: 500;
-  font-size: .9rem;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk select {
-  max-width: 280px;
-  width: 260px;
-  min-height: 38px;
-}
-.bc-support.bc-support-billing-report .bc-support-billing-bulk input[type=submit] {
-  width: auto !important;
-  min-height: 38px;
-  margin: 0;
 }
 .bc-support.bc-support-billing-report .bc-billing-single-submit {
   position: absolute !important;
@@ -248,6 +197,14 @@
 }
 @media (max-width: 1100px) {
   .bc-support.bc-support-billing-report .bc-support-billing-ticket-table {
-    min-width: 1000px;
+    min-width: 930px !important;
+  }
+}
+@media (max-width: 680px) {
+  .bc-support.bc-support-billing-report .bc-support-billing-bulk > .form-item {
+    flex-wrap: wrap;
+  }
+  .bc-support.bc-support-billing-report .bc-support-billing-bulk select {
+    max-width: 100% !important;
   }
 }

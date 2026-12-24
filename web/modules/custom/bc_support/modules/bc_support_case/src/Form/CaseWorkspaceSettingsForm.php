@@ -26,6 +26,8 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
     $config = $this->config('bc_support_case.workspace');
     $groups = array_values((array) ($config->get('groups') ?: []));
     $rules = (array) ($config->get('group_rules') ?: []);
+    $default_assignees = (array) ($config->get('group_assignees') ?: []);
+    $assignee_options = CaseWorkspace::assignees();
     $form['#attributes']['class'][] = 'bc-support-group-admin';
     $form['#attached']['library'][] = 'bc_support/case_workspace';
 
@@ -35,7 +37,7 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
       'heading' => ['#type' => 'html_tag', '#tag' => 'h2', '#value' => $this->t('Ticketgrupper')],
       'text' => [
         '#type' => 'html_tag', '#tag' => 'p',
-        '#value' => $this->t('Opret en gruppe, og vælg derefter hvilke afsendere der automatisk skal vises i gruppen. Eksisterende sager ændres ikke.'),
+        '#value' => $this->t('Opret grupper, vælg en standardansvarlig Drupal-medarbejder, og opret regler for indgående afsendere. Nye mailsager grupperes og tildeles automatisk. Eksisterende sager ændres ikke.'),
       ],
     ];
 
@@ -47,13 +49,20 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
       'existing' => [
         '#type' => 'table',
         '#tree' => TRUE,
-        '#header' => [$this->t('Gruppenavn'), $this->t('Fjern gruppe')],
+        '#header' => [$this->t('Gruppenavn'), $this->t('Standardansvarlig'), $this->t('Fjern gruppe')],
         '#empty' => $this->t('Ingen grupper endnu. Opret din første gruppe nedenfor.'),
       ],
     ];
     foreach ($groups as $i => $group) {
       $form['groups_section']['existing'][$i] = [
         'name' => ['#plain_text' => $group],
+        'assignee' => [
+          '#type' => 'select',
+          '#title' => $this->t('Standardansvarlig for @group', ['@group' => $group]),
+          '#title_display' => 'invisible',
+          '#options' => $assignee_options,
+          '#default_value' => (int) ($default_assignees[$group] ?? 0),
+        ],
         'remove' => [
           '#type' => 'checkbox',
           '#title' => $this->t('Fjern @group', ['@group' => $group]),
@@ -66,7 +75,7 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Ny gruppe'),
       '#placeholder' => $this->t('F.eks. Fredericia'),
       '#maxlength' => 64,
-      '#description' => $this->t('Skriv navnet og vælg Gem ændringer nederst.'),
+      '#description' => $this->t('Skriv navnet og vælg Gem ændringer nederst. Efter oprettelsen kan du vælge en standardansvarlig.'),
     ];
 
     $form['rules_section'] = [
@@ -76,7 +85,7 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
       'heading' => ['#type' => 'html_tag', '#tag' => 'h3', '#value' => $this->t('2. Automatisk gruppering af afsendere')],
       'help' => [
         '#type' => 'html_tag', '#tag' => 'p',
-        '#value' => $this->t('Eksempel: Vælg Fredericia, vælg E-maildomæne, og skriv fredericia.dk. Så vises supportsager fra dette domæne under Fredericia i venstremenuen.'),
+        '#value' => $this->t('Eksempel: Vælg Drift, Bestemt e-mailadresse, og skriv drift@bellcom.dk. Nye mailsager placeres i Drift og tildeles gruppens standardansvarlige. En bestemt e-mailadresse har forrang over en domæneregel.'),
       ],
       'existing' => [
         '#type' => 'table',
@@ -184,6 +193,24 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
       $state->setErrorByName('new_group', $this->t('Der kan højst være 50 grupper.'));
     }
     $state->set('resolved_groups', $groups);
+    $assignee_options = CaseWorkspace::assignees();
+    $existing_assignees = (array) ($config->get('group_assignees') ?: []);
+    $group_assignees = [];
+    foreach ($existing_groups as $i => $group) {
+      if (!in_array($group, $groups, TRUE)) {
+        continue;
+      }
+      $uid = (int) ($remove[$i]['assignee'] ?? ($existing_assignees[$group] ?? 0));
+      if ($uid > 0) {
+        if (!isset($assignee_options[$uid])) {
+          $state->setErrorByName('groups_section', $this->t('Vælg en aktiv supportmedarbejder som standardansvarlig for @group.', ['@group' => $group]));
+        }
+        else {
+          $group_assignees[$group] = $uid;
+        }
+      }
+    }
+    $state->set('resolved_group_assignees', $group_assignees);
 
     $existing_rules = (array) ($config->get('group_rules') ?: []);
     $rule_removals = (array) $state->getValue(['rules_section', 'existing'], []);
@@ -259,6 +286,7 @@ final class CaseWorkspaceSettingsForm extends ConfigFormBase {
     $this->configFactory()->getEditable('bc_support_case.workspace')
       ->set('groups', $state->get('resolved_groups'))
       ->set('group_rules', $state->get('resolved_rules'))
+      ->set('group_assignees', $state->get('resolved_group_assignees'))
       ->set('types', $state->get('resolved_types'))
       ->save();
     parent::submitForm($form, $state);

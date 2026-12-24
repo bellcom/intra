@@ -7,6 +7,10 @@ namespace Drupal\bc_support_billing\Form;
 use Drupal\bc_support_case\CaseActivity;
 use Drupal\bc_support_case\CaseReference;
 use Drupal\bc_support_case\CaseWorkspace;
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\CloseModalDialogCommand;
+use Drupal\Core\Ajax\OpenModalDialogCommand;
+use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
@@ -39,7 +43,11 @@ final class BillingForm extends FormBase {
     $read_only = $closed && !$can_close;
 
     $form['#attributes']['class'][] = 'bc-support-billing-form';
+    $form['#prefix'] = '<div id="bc-support-billing-wrapper" class="bc-support bc-support-billing-modal">';
+    $form['#suffix'] = '</div>';
     $form['#attached']['library'][] = 'bc_support/dashboard';
+    $form['#attached']['library'][] = 'bc_support/faciendo_bridge';
+    $form['messages'] = ['#type' => 'status_messages', '#weight' => -100];
     $form['intro'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['bc-support-standard-header']],
@@ -112,6 +120,7 @@ final class BillingForm extends FormBase {
     $form['actions']['submit'] = [
       '#type' => 'submit', '#value' => $this->t('Gem fakturering'),
       '#button_type' => 'primary', '#disabled' => $read_only,
+      '#ajax' => ['callback' => '::ajaxSubmit', 'disable-refocus' => TRUE],
     ];
     $form['actions']['cancel'] = [
       '#type' => 'link', '#title' => $this->t('Tilbage til supportsagen'),
@@ -221,31 +230,84 @@ final class BillingForm extends FormBase {
         'changed' => $now,
         'changed_uid' => (int) $this->currentUser()->id(),
       ];
+      // Use explicit insert/update rather than a merge: this avoids an
+      // unnecessary UPDATE when a new billing record is first created.
       $transaction = $db->startTransaction();
       try {
-        $db->merge('bc_support_billing')->key(['case_id' => $id])->fields($fields)->execute();
+        if ($current) {
+          $db->update('bc_support_billing')
+            ->fields($fields)->condition('case_id', $id)->execute();
+        }
+        else {
+          $db->insert('bc_support_billing')
+            ->fields(['case_id' => $id] + $fields)->execute();
+        }
+        unset($transaction);
+      }
+      catch (\Throwable $e) {
+        $transaction->rollBack();
+        \Drupal::logger('bc_support_billing')->error(
+          'Save failed for case @id: @type (code @code, @detail).',
+          [
+            '@id' => $id,
+            '@type' => get_class($e),
+            '@code' => (string) $e->getCode(),
+            // Avoid logging SQL values, ticket content or credentials.
+            '@detail' => $e instanceof \Drupal\Core\Database\DatabaseExceptionWrapper
+              ? 'database operation failed' : 'application exception',
+          ]
+        );
+        $this->messenger()->addError($this->t('Fakturering kunne ikke gemmes. Se den seneste fejl i Drupal-loggen.'));
+        $state->setRebuild(TRUE);
+        return;
+      }
+      // The business record has committed. An audit failure must never
+      // misreport an already persisted invoice as an unsuccessful save.
+      try {
         CaseActivity::log($id, 'billing_updated', [
           'status' => $status, 'billable' => $billable,
           'estimate_minutes' => $fields['estimate_minutes'],
           'billing_minutes' => $minutes,
         ]);
         CaseActivity::invalidate($id);
-        unset($transaction);
       }
       catch (\Throwable $e) {
-        $transaction->rollBack();
-        \Drupal::logger('bc_support_billing')->error('Save failed for case @id (@type)', [
-          '@id' => $id, '@type' => get_class($e),
-        ]);
-        $this->messenger()->addError($this->t('Fakturering kunne ikke gemmes.'));
-        return;
+        \Drupal::logger('bc_support_billing')->warning(
+          'Billing saved for case @id but case activity update failed (@type).',
+          ['@id' => $id, '@type' => get_class($e)]
+        );
       }
+      $state->set('billing_saved', TRUE);
       $this->messenger()->addStatus($this->t('Faktureringsoplysningerne er gemt.'));
-      $state->setRedirect('bc_support_case.view', ['case_id' => $id]);
+      if (!\Drupal::request()->isXmlHttpRequest()) {
+        $state->setRedirect('bc_support_case.view', ['case_id' => $id]);
+      }
     }
     finally {
       $lock->release($name);
     }
+  }
+
+  /**
+   * Keep invalid forms inside the dialog and close after a confirmed save.
+   */
+  public function ajaxSubmit(array &$form, FormStateInterface $form_state): AjaxResponse {
+    $response = new AjaxResponse();
+    if ($form_state->hasAnyErrors() || !$form_state->get('billing_saved')) {
+      $response->addCommand(new OpenModalDialogCommand(
+        $this->t('Fakturering'),
+        $form,
+        ['width' => 760, 'dialogClass' => 'bc-support-billing-dialog'],
+      ));
+      return $response;
+    }
+    $response->addCommand(new CloseModalDialogCommand());
+    $response->addCommand(new RedirectCommand(
+      Url::fromRoute('bc_support_case.view', [
+        'case_id' => (int) $form_state->get('case_id'),
+      ])->toString()
+    ));
+    return $response;
   }
 
 }

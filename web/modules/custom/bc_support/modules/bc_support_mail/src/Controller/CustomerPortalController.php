@@ -123,6 +123,12 @@ final class CustomerPortalController extends ControllerBase {
     $build = CustomerPortalUi::shell((string) $this->t('Mine supportsager'), 'cases');
     $build['#attributes']['class'][] = 'bc-support-cases';
     $build['#attached']['library'][] = 'bc_support/case_workspace';
+    $build['active_heading'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'h2',
+      '#plain_text' => (string) $this->t('Aktive supportsager (@count)', ['@count' => count($active_records)]),
+      '#attributes' => ['class' => ['bc-support-customer-active-heading']],
+    ];
     $build['order_form'] = \Drupal::formBuilder()->getForm(
       \Drupal\bc_support_mail\Form\CustomerTicketOrderForm::class,
       $active_records,

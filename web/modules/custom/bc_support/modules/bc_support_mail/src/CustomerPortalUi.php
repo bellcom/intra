@@ -32,6 +32,7 @@ final class CustomerPortalUi {
       'cases' => ['Mine supportsager', 'bc_support_mail.mine'],
       'create' => ['Opret ny supportsag', 'bc_support_case.add'],
       'profile' => ['Min profil', 'bc_support_mail.customer_profile'],
+      'logout' => ['Log ud', 'user.logout'],
     ] as $key => [$label, $route]) {
       $attributes = ['class' => ['bc-support__nav-item']];
       if ($key === $active) {

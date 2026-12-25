@@ -69,9 +69,3 @@
 .bc-support-customer-portal .bc-support-customer-order-form > .form-item {
   margin: 0;
 }
-.bc-support.bc-support-cases .bc-support-group-ranked :is(th,td):first-child {
-  min-width: 95px;
-  width: 95px;
-  text-align: center;
-  font-weight: 650;
-}

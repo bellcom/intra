@@ -8,6 +8,8 @@ use Drupal\bc_support_mail\CustomerIdentity;
 use Drupal\bc_support_mail\CustomerCaseAccess;
 use Drupal\bc_support_mail\CustomerPortalUi;
 use Drupal\bc_support_case\SupportText;
+use Drupal\bc_support_case\CaseWorkflow;
+use Drupal\bc_support_case\CaseQueueTable;
 use Drupal\bc_support_case\ReplyAudience;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
@@ -99,15 +101,76 @@ final class CustomerPortalController extends ControllerBase {
         }
       }
     }
+    // Keep active tickets in the customer's drag-and-drop priority queue.
+    // Resolved and closed tickets remain accessible in a separate history,
+    // just as they are for support staff, but cannot be reordered.
+    $active_records = [];
+    $history_records = [];
+    foreach ($records as $record) {
+      if (in_array((string) $record->status, CaseWorkflow::FINISHED, TRUE)) {
+        $history_records[] = $record;
+      }
+      else {
+        $active_records[] = $record;
+      }
+    }
+    usort($history_records, static function (object $a, object $b): int {
+      return ((int) $b->changed <=> (int) $a->changed)
+        ?: ((int) $b->id <=> (int) $a->id);
+    });
+
+    $customer = $verified ?: (string) $this->currentUser()->getEmail();
     $build = CustomerPortalUi::shell((string) $this->t('Mine supportsager'), 'cases');
     $build['#attributes']['class'][] = 'bc-support-cases';
     $build['#attached']['library'][] = 'bc_support/case_workspace';
     $build['order_form'] = \Drupal::formBuilder()->getForm(
       \Drupal\bc_support_mail\Form\CustomerTicketOrderForm::class,
-      $records,
+      $active_records,
       $visible,
-      $verified ?: (string) $this->currentUser()->getEmail()
+      $customer
     );
+
+    $build['history'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-customer-history'], 'id' => 'bc-support-customer-history'],
+      'heading' => [
+        '#type' => 'html_tag',
+        '#tag' => 'h2',
+        '#plain_text' => (string) $this->t('Historik – lukkede og løste sager (@count)', ['@count' => count($history_records)]),
+      ],
+      'description' => [
+        '#type' => 'html_tag',
+        '#tag' => 'p',
+        '#plain_text' => (string) $this->t('Her kan du se dine afsluttede supportsager og læse den tidligere korrespondance.'),
+      ],
+    ];
+    $history_rows = [];
+    foreach ($history_records as $record) {
+      $id = (int) $record->id;
+      $history_rows[] = CaseQueueTable::row(
+        $record,
+        Url::fromRoute('bc_support_mail.mine_view', ['case_id' => $id]),
+        $customer,
+        (string) ($visible[$id]['sender'] ?? $this->t('Intet svar endnu')),
+        (int) ($visible[$id]['count'] ?? 0),
+        (string) $this->t('BC Support')
+      );
+    }
+    $build['history']['table_wrap'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-queue-scroll', 'bc-support-customer-history-scroll']],
+      'table' => [
+        '#type' => 'table',
+        '#header' => [
+          $this->t('Sagsnummer'), $this->t('Emne'), $this->t('Kunde'),
+          $this->t('Status'), $this->t('Prioritet'), $this->t('Seneste svar fra'),
+          $this->t('Antal svar'), $this->t('Ansvarlig'), $this->t('Seneste aktivitet'),
+        ],
+        '#rows' => $history_rows,
+        '#empty' => $this->t('Du har endnu ingen lukkede eller løste supportsager.'),
+        '#attributes' => ['class' => ['bc-support-queue-table', 'bc-support-customer-history-table']],
+      ],
+    ];
     return $build;
   }
 

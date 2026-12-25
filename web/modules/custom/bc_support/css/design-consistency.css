@@ -259,3 +259,23 @@
     justify-self: stretch;
   }
 }
+
+
+/* Ticket detail: sidebar Start / BC Support and case header must align
+   exactly in height, even when the case title/meta uses multiple lines. */
+@media (min-width: 901px) {
+  .bc-support.bc-support-with-sidebar.bc-support-internal-ticket {
+    --bc-ticket-heading-height: 140px;
+  }
+  .bc-support.bc-support-with-sidebar.bc-support-internal-ticket .bc-support-side__start,
+  .bc-support.bc-support-with-sidebar.bc-support-internal-ticket .bc-support-ticket-header {
+    height: var(--bc-ticket-heading-height) !important;
+    min-height: var(--bc-ticket-heading-height) !important;
+    max-height: var(--bc-ticket-heading-height) !important;
+    box-sizing: border-box !important;
+  }
+  .bc-support.bc-support-with-sidebar.bc-support-internal-ticket .bc-support-ticket-header {
+    overflow: hidden !important;
+    align-content: center;
+  }
+}

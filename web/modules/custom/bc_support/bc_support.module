@@ -8,6 +8,74 @@
 use Drupal\Core\Form\FormStateInterface;
 
 /**
+ * Whether this is a support-only customer viewing their customer workspace.
+ *
+ * Staff accounts, even if they also have a customer permission, keep the full
+ * intranet header. Never affect other routes on the site.
+ */
+function bc_support_is_customer_only_page(): bool {
+  $account = \Drupal::currentUser();
+  if (!$account->isAuthenticated()
+    || !$account->hasPermission('access bc support own cases')
+    || $account->hasPermission('manage bc support cases')) {
+    return FALSE;
+  }
+  return in_array(\Drupal::routeMatch()->getRouteName(), [
+    'bc_support_mail.mine',
+    'bc_support_mail.mine_view',
+    'bc_support_mail.customer_profile',
+    'bc_support_case.add',
+  ], TRUE);
+}
+
+/**
+ * Implements hook_preprocess_html().
+ */
+function bc_support_preprocess_html(array &$variables): void {
+  if (bc_support_is_customer_only_page()) {
+    $variables['attributes']['class'][] = 'bc-support-customer-only';
+  }
+}
+
+/**
+ * Implements hook_page_alter().
+ *
+ * Remove the intranet chrome at render time, not just visually, for
+ * support-only customers. Do not remove the main content or messages.
+ */
+function bc_support_page_alter(array &$page): void {
+  if (!bc_support_is_customer_only_page()) {
+    return;
+  }
+  foreach ([
+    'megamenu__navigation',
+    'megamenu__search',
+    'megamenu__language_selector',
+    'megamenu__selfservice',
+    'header__search',
+    'header__below',
+    'account_menu',
+    'breaking_news',
+    'bookmarks',
+    'alert',
+    'breadcrumb',
+    'highlighted',
+    'featured_top',
+    'sidebar_first',
+    'sidebar_second',
+    'featured_bottom_first',
+    'footer_first',
+    'footer_second',
+    'footer_third',
+    'footer_fourth',
+  ] as $region) {
+    unset($page[$region]);
+  }
+  $page['#cache']['contexts'][] = 'user.permissions';
+  $page['#cache']['contexts'][] = 'route';
+}
+
+/**
  * Routes that render as standalone Drupal forms outside the workspace controllers.
  */
 function bc_support_standalone_routes(): array {
@@ -40,12 +108,16 @@ function bc_support_page_top(array &$page_top): void {
  * Implements hook_page_attachments().
  */
 function bc_support_page_attachments(array &$attachments): void {
-  $route = \Drupal::routeMatch()->getRouteName();
-  if (!in_array($route, ['bc_support_case.add', 'bc_support_case.edit'], TRUE)) {
-    return;
+  if (bc_support_is_customer_only_page()) {
+    $attachments['#attached']['library'][] = 'bc_support/customer_only_shell';
+    $attachments['#cache']['contexts'][] = 'user.permissions';
+    $attachments['#cache']['contexts'][] = 'route';
   }
-  $attachments['#attached']['library'][] = 'bc_support/dashboard';
-  $attachments['#attached']['library'][] = 'bc_support/simple_editor';
+  $route = \Drupal::routeMatch()->getRouteName();
+  if (in_array($route, ['bc_support_case.add', 'bc_support_case.edit'], TRUE)) {
+    $attachments['#attached']['library'][] = 'bc_support/dashboard';
+    $attachments['#attached']['library'][] = 'bc_support/simple_editor';
+  }
 }
 
 /**

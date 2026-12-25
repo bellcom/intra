@@ -69,24 +69,7 @@
             dragging = null;
           }
         });
-        tbody.addEventListener('click', (event) => {
-          const button = event.target.closest('.bc-support-order-up, .bc-support-order-down');
-          if (!button) {
-            return;
-          }
-          const row = button.closest('tr.bc-support-order-row');
-          if (!row) {
-            return;
-          }
-          if (button.classList.contains('bc-support-order-up') && row.previousElementSibling) {
-            tbody.insertBefore(row, row.previousElementSibling);
-            commit();
-          }
-          else if (button.classList.contains('bc-support-order-down') && row.nextElementSibling) {
-            tbody.insertBefore(row.nextElementSibling, row);
-            commit();
-          }
-        });
+
       });
     },
   };

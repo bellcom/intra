@@ -15,16 +15,21 @@
         }
         let dragging = null;
         let saving = false;
+        let initialOrder = '';
 
         const rows = () => [...tbody.querySelectorAll('tr.bc-support-order-row')];
+        const currentOrder = () => rows()
+          .map((row) => row.querySelector('.bc-support-order-handle')?.dataset.bcCaseId)
+          .filter(Boolean).join(',');
         const commit = () => {
           if (saving) {
             return;
           }
-          input.value = rows().map((row) => row.querySelector('.bc-support-order-handle')?.dataset.bcCaseId).filter(Boolean).join(',');
-          if (!input.value) {
+          const order = currentOrder();
+          if (!order || order === initialOrder) {
             return;
           }
+          input.value = order;
           saving = true;
           form.requestSubmit(save);
         };
@@ -41,33 +46,49 @@
           if (!dragging) {
             return;
           }
+          initialOrder = currentOrder();
           event.dataTransfer.effectAllowed = 'move';
           event.dataTransfer.setData('text/plain', handle.dataset.bcCaseId || '');
           dragging.classList.add('is-dragging');
         });
         tbody.addEventListener('dragover', (event) => {
+          if (!dragging) {
+            return;
+          }
+          // Allow a drop anywhere in the tbody, including over the row
+          // currently being moved. Reordering often puts the dragged row
+          // directly beneath the pointer before the mouse is released.
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
           const target = event.target.closest('tr.bc-support-order-row');
-          if (!dragging || !target || target === dragging) {
+          if (!target || target === dragging) {
+            return;
+          }
+          const rect = target.getBoundingClientRect();
+          const after = event.clientY > rect.top + rect.height / 2;
+          const before = after ? target.nextSibling : target;
+          if (before !== dragging) {
+            tbody.insertBefore(dragging, before);
+          }
+        });
+        tbody.addEventListener('drop', (event) => {
+          if (!dragging) {
             return;
           }
           event.preventDefault();
-          event.dataTransfer.dropEffect = 'move';
-          const rect = target.getBoundingClientRect();
-          tbody.insertBefore(dragging, event.clientY > rect.top + rect.height / 2 ? target.nextSibling : target);
-        });
-        tbody.addEventListener('drop', (event) => {
-          if (dragging) {
-            event.preventDefault();
-            dragging.classList.remove('is-dragging');
-            dragging = null;
-            commit();
-          }
+          dragging.classList.remove('is-dragging');
+          dragging = null;
+          commit();
         });
         tbody.addEventListener('dragend', () => {
-          if (dragging) {
-            dragging.classList.remove('is-dragging');
-            dragging = null;
+          if (!dragging) {
+            return;
           }
+          // Some browsers never deliver "drop" after the dragged row has
+          // been moved in the DOM. Always commit a changed order on dragend.
+          dragging.classList.remove('is-dragging');
+          dragging = null;
+          commit();
         });
 
       });

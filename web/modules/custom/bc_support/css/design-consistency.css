@@ -185,3 +185,79 @@
     padding: 14px 16px;
   }
 }
+
+
+/* Ticket lists: one line per value, identical to subject truncation.
+   The full cell value remains available in the native title tooltip.
+   Keep the nine-column table readable via horizontal scrolling rather than
+   allowing emails, names or dates to wrap into tall rows. */
+.bc-support.bc-support-cases .bc-support-queue-scroll {
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table {
+  display: table !important;
+  table-layout: fixed !important;
+  width: 100% !important;
+  min-width: 960px !important;
+  border-collapse: collapse;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(th, td) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  padding: 10px 9px !important;
+  height: auto !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.4 !important;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(th, td) :is(
+  .bc-support-queue-value, .bc-support-case-ref, .bc-support-sort-link
+) {
+  display: block !important;
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100%;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table :is(th, td) :is(
+  span, a
+) {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(1) { width: 14% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(2) { width: 18% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(3) { width: 16% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(4) { width: 8% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(5) { width: 9% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(6) { width: 13% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(7) { width: 7% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 8% !important; }
+.bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 7% !important; }
+
+/* The right-hand ticket list has a more restrained reading width on large
+   screens, without reducing the sidebar or changing mobile layout. */
+@media (min-width: 1500px) {
+  .bc-support.bc-support-cases.bc-support-with-sidebar > .bc-support-with-sidebar__content {
+    width: 75% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    justify-self: start;
+  }
+}
+@media (max-width: 1499px) {
+  .bc-support.bc-support-cases.bc-support-with-sidebar > .bc-support-with-sidebar__content {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

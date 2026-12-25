@@ -1,10 +1,10 @@
 bc_support.dashboard:
   path: '/support'
   defaults:
-    _controller: '\Drupal\bc_support\Controller\SupportDashboardController::dashboard'
+    _controller: '\Drupal\bc_support\Controller\SupportDashboardController::entry'
     _title: 'BC Support'
   requirements:
-    _permission: 'manage bc support cases'
+    _permission: 'manage bc support cases+access bc support own cases'
 
 
 bc_support.customers:

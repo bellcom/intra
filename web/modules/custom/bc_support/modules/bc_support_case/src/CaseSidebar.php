@@ -199,14 +199,13 @@ final class CaseSidebar {
         '#value' => t('Ingen grupper oprettet endnu.'),
       ];
     }
-    if (\Drupal::currentUser()->hasPermission('administer bc support')) {
-      $build['groups']['settings'] = [
-        '#type' => 'link',
-        '#title' => t('Administrér grupper og regler'),
-        '#url' => Url::fromRoute('bc_support_case.workspace_settings'),
-        '#attributes' => ['class' => ['bc-support-side__settings']],
-      ];
-    }
+    // All staff members can inspect rules; only managers can edit them.
+    $build['groups']['settings'] = [
+      '#type' => 'link',
+      '#title' => t('Grupper og regler'),
+      '#url' => Url::fromRoute('bc_support_case.workspace_overview'),
+      '#attributes' => ['class' => ['bc-support-side__settings']],
+    ];
     return $build;
   }
 

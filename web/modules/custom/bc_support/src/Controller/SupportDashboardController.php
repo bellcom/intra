@@ -6,11 +6,29 @@ namespace Drupal\bc_support\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * Dashboard embedded in the existing Drupal intranet.
  */
 final class SupportDashboardController extends ControllerBase {
+
+  /**
+   * Shared /support entry for staff and verified customer accounts.
+   *
+   * Never expose the staff dashboard to users without staff permissions.
+   */
+  public function entry(): array|RedirectResponse {
+    $account = $this->currentUser();
+    if ($account->hasPermission('manage bc support cases')) {
+      return $this->dashboard();
+    }
+    if ($account->hasPermission('access bc support own cases')) {
+      return new RedirectResponse(Url::fromRoute('bc_support_mail.mine')->toString());
+    }
+    throw new AccessDeniedHttpException();
+  }
 
   /**
    * Builds an overview without suggesting unfinished features are available.

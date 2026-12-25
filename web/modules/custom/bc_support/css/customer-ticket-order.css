@@ -64,9 +64,9 @@
 .bc-support-customer-portal .bc-support-order-handle:active {
   cursor: grabbing !important;
 }
+/* Hidden manual control remains the submitter for automatic save on drop. */
 .bc-support-customer-portal .bc-support-order-save {
-  margin: 10px 0 0;
-  min-width: 0;
+  display: none !important;
 }
 .bc-support-customer-portal .bc-support-customer-order-form > .form-item {
   margin: 0;

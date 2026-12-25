@@ -31,3 +31,30 @@ body.bc-support-customer-only .bc-support-customer-portal {
 body.bc-support-customer-only .bc-support-customer-navigation .bc-support__nav-item {
   white-space: nowrap;
 }
+
+/* The base theme also renders search and the intranet welcome strip from
+   wrappers whose names differ from the Drupal region machine names. */
+body.bc-support-customer-only :is(
+  .region-header-search,
+  .region-header-below,
+  .region-megamenu-search,
+  .region-megamenu-navigation,
+  .block-search,
+  .block-search-form-block,
+  .search-block-form,
+  #block-searchform,
+  #block-search,
+  .header-search,
+  .header__search,
+  .site-search,
+  .header-below,
+  .header__below,
+  .site-welcome,
+  .welcome-banner,
+  .welcome-bar,
+  .welcome-strip,
+  .intranet-welcome,
+  .intranet-header-bottom
+) {
+  display: none !important;
+}

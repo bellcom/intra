@@ -16,3 +16,8 @@ delete bc support cases:
   title: 'Slet BC Support-sager permanent'
   description: 'Slet supportsager med mailkorrespondance, interne noter, auditlog og private uploads. Kan ikke fortrydes.'
   restrict access: true
+
+administer bc support groups:
+  title: 'Administrer BC Support-grupper og regler'
+  description: 'Opret og ændr ticketgrupper, automatisk tildeling og afsenderregler.'
+  restrict access: true

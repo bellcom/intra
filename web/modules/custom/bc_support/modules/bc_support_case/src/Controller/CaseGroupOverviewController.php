@@ -22,16 +22,32 @@ final class CaseGroupOverviewController extends ControllerBase {
 
     $build = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['bc-support', 'bc-support-standard-page', 'bc-support-groups-overview']],
-      '#attached' => ['library' => ['bc_support/case_workspace']],
-      '#cache' => ['contexts' => ['user.permissions'], 'tags' => ['config:bc_support_case.workspace']],
+      '#attributes' => ['class' => ['bc-support', 'bc-support-standard-page', 'bc-support-with-sidebar', 'bc-support-groups-overview']],
+      '#attached' => ['library' => ['bc_support/dashboard', 'bc_support/case_workspace']],
+      '#cache' => ['contexts' => ['user', 'user.permissions'], 'tags' => ['config:bc_support_case.workspace'], 'max-age' => 0],
+      'navigation' => \Drupal\bc_support\SupportNavigation::build('bc_support_case.list'),
+      'sidebar' => \Drupal\bc_support_case\CaseSidebar::render(),
+      'content' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['bc-support-with-sidebar__content']],
+      ],
     ];
-    $build['heading'] = [
-      '#type' => 'html_tag',
-      '#tag' => 'h1',
-      '#value' => $this->t('Grupper og regler'),
+    $build['content']['heading'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['bc-support-standard-header']],
+      'eyebrow' => [
+        '#type' => 'html_tag',
+        '#tag' => 'p',
+        '#plain_text' => (string) $this->t('BC Support / Indstillinger'),
+        '#attributes' => ['class' => ['bc-support__eyebrow']],
+      ],
+      'title' => [
+        '#type' => 'html_tag',
+        '#tag' => 'h1',
+        '#plain_text' => (string) $this->t('Grupper og regler'),
+      ],
     ];
-    $build['description'] = [
+    $build['content']['description'] = [
       '#type' => 'html_tag',
       '#tag' => 'p',
       '#value' => $this->t('Her kan du se, hvordan indgående supportsager grupperes og hvem de automatisk tildeles.'),
@@ -39,7 +55,7 @@ final class CaseGroupOverviewController extends ControllerBase {
 
     if ($this->currentUser()->hasPermission('administer bc support')
       || $this->currentUser()->hasPermission('administer bc support groups')) {
-      $build['edit'] = [
+      $build['content']['edit'] = [
         '#type' => 'link',
         '#title' => $this->t('Rediger grupper og regler'),
         '#url' => Url::fromRoute('bc_support_case.workspace_settings'),
@@ -58,7 +74,7 @@ final class CaseGroupOverviewController extends ControllerBase {
         ['data' => ['#plain_text' => $uid > 0 ? ($staff[$uid] ?? (string) $this->t('Ikke tilgængelig')) : (string) $this->t('Ikke tildelt')]],
       ];
     }
-    $build['groups'] = [
+    $build['content']['groups'] = [
       '#type' => 'table',
       '#caption' => $this->t('Ticketgrupper'),
       '#header' => [$this->t('Gruppe'), $this->t('Standardansvarlig')],
@@ -82,7 +98,7 @@ final class CaseGroupOverviewController extends ControllerBase {
         ['data' => ['#plain_text' => ltrim($match, '@')]],
       ];
     }
-    $build['rules'] = [
+    $build['content']['rules'] = [
       '#type' => 'table',
       '#caption' => $this->t('Automatisk gruppering af afsendere'),
       '#header' => [$this->t('Gruppe'), $this->t('Matchtype'), $this->t('Adresse eller domæne')],

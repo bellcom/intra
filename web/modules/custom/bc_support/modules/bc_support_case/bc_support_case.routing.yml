@@ -35,7 +35,7 @@ bc_support_case.edit:
 bc_support_case.workspace_overview:
   path: '/support/grupper-og-regler'
   defaults:
-    _controller: '\\Drupal\\bc_support_case\\Controller\\CaseGroupOverviewController::overview'
+    _controller: '\Drupal\bc_support_case\Controller\CaseGroupOverviewController::overview'
     _title: 'Grupper og regler'
   requirements:
     _permission: 'manage bc support cases+administer bc support+administer bc support groups'

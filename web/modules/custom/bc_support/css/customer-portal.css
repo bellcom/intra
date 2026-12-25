@@ -1975,6 +1975,12 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
 .bc-support.bc-support-customer-portal .bc-support-customer-history {
   margin-top: 20px;
 }
+.bc-support.bc-support-customer-portal .bc-support-customer-active-heading {
+  margin: 18px 0 12px;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 700;
+}
 .bc-support.bc-support-customer-portal .bc-support-customer-history > h2 {
   margin: 0 0 6px;
   font-size: 21px;

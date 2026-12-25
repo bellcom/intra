@@ -145,7 +145,6 @@ final class CustomerTicketOrderForm extends FormBase {
     finally {
       $lock->release($lock_name);
     }
-    $this->messenger()->addStatus($this->t('Rækkefølgen er gemt og vises også i supportgrupperne.'));
     $form_state->setRedirect('bc_support_mail.mine');
   }
 

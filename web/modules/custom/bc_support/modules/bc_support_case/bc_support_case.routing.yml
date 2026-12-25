@@ -32,13 +32,21 @@ bc_support_case.edit:
     _permission: 'manage bc support cases'
     case_id: '[0-9]+'
 
+bc_support_case.workspace_overview:
+  path: '/support/grupper-og-regler'
+  defaults:
+    _controller: '\\Drupal\\bc_support_case\\Controller\\CaseGroupOverviewController::overview'
+    _title: 'Grupper og regler'
+  requirements:
+    _permission: 'manage bc support cases+administer bc support+administer bc support groups'
+
 bc_support_case.workspace_settings:
   path: '/admin/config/services/bc-support-case'
   defaults:
     _form: '\Drupal\bc_support_case\Form\CaseWorkspaceSettingsForm'
     _title: 'BC Support – Grupper og sagstyper'
   requirements:
-    _permission: 'administer bc support'
+    _permission: 'administer bc support+administer bc support groups'
 
 bc_support_case.reply_file:
   path: '/support/svar/fil/{file_id}'

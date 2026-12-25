@@ -175,3 +175,34 @@
   min-width: 34px !important;
   min-height: 34px !important;
 }
+
+
+/* The global 9-column queue uses percentage widths, which accidentally also
+   applied to this 10-column customer ranking table. Override every column
+   with the more specific ranking selector: fixed compact columns and the
+   remainder assigned to the subject. */
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+  min-width: 1200px !important;
+}
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table :is(th, td):nth-child(1) {
+  width: 58px !important;
+  min-width: 58px !important;
+  max-width: 58px !important;
+}
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table :is(th, td):nth-child(2) {
+  width: 160px !important;
+  min-width: 0 !important;
+  max-width: 160px !important;
+}
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(3) {
+  width: auto !important;
+}
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(4) { width: 145px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(5) { width: 135px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(6) { width: 95px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(7) { width: 140px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(8) { width: 95px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(9) { width: 130px !important; }
+.bc-support.bc-support-customer-portal.bc-support-cases table.bc-support-queue-table.bc-support-order-table th:nth-child(10) { width: 145px !important; }

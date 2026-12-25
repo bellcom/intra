@@ -3,6 +3,8 @@ dashboard:
   css:
     theme:
       css/dashboard.css: {}
+      # Loaded last across dashboards, staff queues, reports and customer pages.
+      css/design-consistency.css: { weight: 100 }
 
 case_workspace:
   version: 1.x

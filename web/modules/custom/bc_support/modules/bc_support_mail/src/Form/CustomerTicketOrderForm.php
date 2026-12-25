@@ -27,7 +27,7 @@ final class CustomerTicketOrderForm extends FormBase {
     $form['#cache'] = ['contexts' => ['user'], 'max-age' => 0];
     $form['help'] = [
       '#type' => 'html_tag', '#tag' => 'p',
-      '#plain_text' => (string) $this->t('Træk en supportsag ved håndtaget for at prioritere den. Brug pilene som alternativ. Ændringer gemmes automatisk.'),
+      '#plain_text' => (string) $this->t('Træk en supportsag ved håndtaget for at ændre prioriteringen. Rækkefølgen gemmes, når du slipper sagen.'),
       '#attributes' => ['class' => ['bc-support-order-help']],
     ];
     $form['order'] = [
@@ -55,12 +55,10 @@ final class CustomerTicketOrderForm extends FormBase {
       array_unshift($row['data'], [
         'data' => [
           '#type' => 'inline_template',
-          '#template' => '<span class="bc-support-order-controls"><button type="button" class="bc-support-order-handle" draggable="true" data-bc-case-id="{{ id }}" aria-label="{{ drag }}">&#9776;</button><button type="button" class="bc-support-order-up" aria-label="{{ up }}">&#8593;</button><button type="button" class="bc-support-order-down" aria-label="{{ down }}">&#8595;</button></span>',
+          '#template' => '<span class="bc-support-order-controls"><button type="button" class="bc-support-order-handle" draggable="true" data-bc-case-id="{{ id }}" aria-label="{{ drag }}" title="{{ drag }}">&#9776;</button></span>',
           '#context' => [
             'id' => $id,
             'drag' => (string) $this->t('Træk supportsag'),
-            'up' => (string) $this->t('Flyt op'),
-            'down' => (string) $this->t('Flyt ned'),
           ],
         ],
       ]);

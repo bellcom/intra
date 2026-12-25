@@ -29,6 +29,23 @@
             target.style.setProperty('display', 'none', 'important');
           }
         });
+        // Some FDS themes render SØG as a text label plus a standalone
+        // magnifier toggle rather than an input or a search form.
+        document.querySelectorAll('body a, body button, body span, body label').forEach((el) => {
+          if (el.children.length > 1 || el.closest('.bc-support-customer-portal')) {
+            return;
+          }
+          if (el.textContent.trim().toLocaleUpperCase('da-DK') !== 'SØG') {
+            return;
+          }
+          const wrapper = el.closest('[class*="search"], [id*="search"], [class*="Search"]');
+          const parent = el.parentElement;
+          const target = wrapper || (parent && parent.children.length <= 3 ? parent : el);
+          if (target && target !== document.body && !target.contains(document.querySelector('.bc-support-customer-portal'))) {
+            target.hidden = true;
+            target.style.setProperty('display', 'none', 'important');
+          }
+        });
         document.querySelectorAll('body input[type="search"], body input[name="keys"], body form[role="search"], body form[action*="/search"]').forEach((el) => {
           if (el.closest('.bc-support-customer-portal')) {
             return;

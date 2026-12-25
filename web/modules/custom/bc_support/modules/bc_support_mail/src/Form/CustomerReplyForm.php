@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\bc_support_mail\Form;
 
 use Drupal\bc_support_case\CaseActivity;
+use Drupal\bc_support_case\CaseWorkflow;
 use Drupal\bc_support_case\ReplyAttachments;
 use Drupal\bc_support_case\SupportText;
 use Drupal\bc_support_case\Form\CaseMessageForm;
@@ -185,8 +186,21 @@ final class CustomerReplyForm extends FormBase {
         if ($attachments) {
           ReplyAttachments::persist($id, $message_id, $attachments);
         }
+        // A customer's successful reply reopens a resolved/closed case.
+        // Leave active statuses unchanged and preserve its assignee/group.
+        $reopened = $db->update('bc_support_case')
+          ->fields(['status' => 'open'])
+          ->condition('id', $id)
+          ->condition('status', CaseWorkflow::FINISHED, 'IN')
+          ->execute();
         $db->update('bc_support_case')->fields(['changed' => $now])
           ->condition('id', $id)->execute();
+        if ($reopened) {
+          CaseActivity::log($id, 'case_reopened', [
+            'reason' => 'customer_reply',
+            'status' => 'open',
+          ], 'portal');
+        }
         CaseActivity::log($id, 'customer_reply_sent', [
           'attachment_count' => count($attachments)], 'portal');
         CaseActivity::invalidate($id);

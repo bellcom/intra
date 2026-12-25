@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\bc_support_mail;
 
+use Drupal\bc_support_case\CaseWorkflow;
+
 
 /**
  * Read-only IMAP importer; explicitly triggered from an admin form.
@@ -183,8 +185,17 @@ final class ImapImporter {
           $auto_assignment = $new_case
             ? \Drupal\bc_support_case\CaseAutoAssignment::forSender($sender)
             : ['group' => '', 'uid' => 0];
+          $reopened = 0;
           if ($case_id) {
-            $db->update('bc_support_case')->fields(['changed' => time()])
+            // Only a mail matched to an existing authorized participant may
+            // reopen the case. Matching a ticket number alone is insufficient.
+            $reopened = $db->update('bc_support_case')
+              ->fields(['status' => 'open'])
+              ->condition('id', $case_id)
+              ->condition('status', CaseWorkflow::FINISHED, 'IN')
+              ->execute();
+            $db->update('bc_support_case')
+              ->fields(['changed' => \Drupal::time()->getRequestTime()])
               ->condition('id', $case_id)->execute();
             $stats['replies']++;
           }
@@ -242,6 +253,12 @@ final class ImapImporter {
           throw $e;
         }
         unset($transaction);
+        if ($reopened) {
+          \Drupal\bc_support_case\CaseActivity::log($case_id, 'case_reopened', [
+            'reason' => 'customer_email',
+            'status' => 'open',
+          ], 'imap');
+        }
         \Drupal\bc_support_case\CaseActivity::log($case_id, 'mail_received', ['message_id' => $message_id], 'imap');
         // One assignment notification per new case; never on later replies.
         // The existing staff-mail service catches and logs transport failures.

@@ -46,6 +46,11 @@ customer_only_shell:
   css:
     theme:
       css/customer-only-shell.css: { weight: 150 }
+  js:
+    js/customer-only-shell.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
 
 case_create:
   js:

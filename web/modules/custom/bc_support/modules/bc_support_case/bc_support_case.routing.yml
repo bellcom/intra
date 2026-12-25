@@ -43,8 +43,8 @@ bc_support_case.workspace_overview:
 bc_support_case.workspace_settings:
   path: '/admin/config/services/bc-support-case'
   defaults:
-    _form: '\Drupal\bc_support_case\Form\CaseWorkspaceSettingsForm'
-    _title: 'BC Support – Grupper og sagstyper'
+    _controller: '\Drupal\bc_support_case\Controller\CaseGroupOverviewController::settings'
+    _title: 'BC Support – Grupper og regler'
   requirements:
     _permission: 'administer bc support+administer bc support groups'
 

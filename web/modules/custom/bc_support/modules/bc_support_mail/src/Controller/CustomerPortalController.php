@@ -125,10 +125,6 @@ final class CustomerPortalController extends ControllerBase {
     $build = CustomerPortalUi::shell((string) $record->title, 'cases');
     $build['#attributes']['class'][] = 'bc-support-case-detail';
     $build += [
-      'back' => [
-        '#type' => 'link', '#title' => $this->t('← Mine supportsager'),
-        '#url' => Url::fromRoute('bc_support_mail.mine'),
-      ],
       'reply_action' => [
         '#type' => 'link',
         '#title' => $this->t('Svar på supportsagen'),

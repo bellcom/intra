@@ -42,6 +42,11 @@ customer_portal:
     theme:
       css/customer-portal.css: {}
 
+customer_only_shell:
+  css:
+    theme:
+      css/customer-only-shell.css: { weight: 150 }
+
 case_create:
   js:
     js/case-create.js: {}

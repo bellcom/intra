@@ -1,0 +1,33 @@
+/* Customer-only BC Support workspace: hide intranet chrome, not the
+   customer's own support navigation or the ticket conversation. This
+   stylesheet is attached only for authenticated non-staff portal accounts. */
+body.bc-support-customer-only :is(
+  #header,
+  #navbar,
+  #site-header,
+  .site-header,
+  .header-wrapper,
+  .page-header,
+  .region-header,
+  .region-megamenu__navigation,
+  .region-megamenu__search,
+  .region-megamenu__selfservice,
+  .region-header__search,
+  .region-header__below,
+  .region-account-menu,
+  .region-breadcrumb,
+  .region-sidebar-first,
+  .region-sidebar-second,
+  .flag-sidebar-block,
+  .flags-wrapper,
+  .region-bookmarks
+) {
+  display: none !important;
+}
+/* Standalone customer portal has no intranet action sidebar. */
+body.bc-support-customer-only .bc-support-customer-portal {
+  margin-top: 20px !important;
+}
+body.bc-support-customer-only .bc-support-customer-navigation .bc-support__nav-item {
+  white-space: nowrap;
+}

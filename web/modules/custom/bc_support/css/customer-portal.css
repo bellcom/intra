@@ -186,7 +186,7 @@
 form.bc-support.bc-support-customer-create {
   box-sizing: border-box;
   width: 100% !important;
-  max-width: 1440px !important;
+  max-width: none !important;
   min-width: 0;
   margin-left: auto !important;
   margin-right: auto !important;
@@ -1942,5 +1942,29 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
   .bc-support .bc-support__welcome,
   .bc-support .bc-support-customer-header {
     background: #fff;
+  }
+}
+
+
+/* The customer workspace should occupy the same available desktop width as
+   BC Support's staff workspace, even in a narrower theme content wrapper. */
+@media (min-width: 901px) {
+  .bc-support.bc-support-customer-portal,
+  form.bc-support.bc-support-customer-create {
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1600px, calc(100vw - 48px)) !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+}
+@media (max-width: 900px) {
+  .bc-support.bc-support-customer-portal,
+  form.bc-support.bc-support-customer-create {
+    position: static;
+    transform: none;
+    width: 100% !important;
   }
 }

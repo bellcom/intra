@@ -2636,11 +2636,3 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
     padding: 12px !important;
   }
 }
-
-/* Customer-defined work order is visible to staff on ticket group lists. */
-.bc-support.bc-support-cases .bc-support-group-ranked :is(th, td):first-child {
-  width: 108px;
-  min-width: 108px;
-  text-align: center;
-  font-weight: 650;
-}

@@ -218,9 +218,8 @@ final class CustomerReplyForm extends FormBase {
       }
       \Drupal\bc_support_case\CaseFollowers::notify($id, 'customer_reply', [$support]);
       $this->messenger()->addStatus($this->t('Dit svar er sendt og gemt.'));
-      $state->setRedirect('bc_support_mail.mine_view', ['case_id' => $id], [
-        'fragment' => 'bc-support-customer-reply-editor',
-      ]);
+      // After a successful reply, return the customer to their case overview.
+      $state->setRedirect('bc_support_mail.mine');
     }
     finally {
       $lock->release($name);

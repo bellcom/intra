@@ -1968,3 +1968,50 @@ body:has(#bc-support-case-form):not(:has(.bc-support-case-create)) .region-conte
     width: 100% !important;
   }
 }
+
+
+/* Customer ticket history: the same compact read-only queue presentation as
+   active tickets, without drag handles. */
+.bc-support.bc-support-customer-portal .bc-support-customer-history {
+  margin-top: 20px;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-history > h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-history > p {
+  margin: 0 0 12px;
+  color: #53645a;
+  font-size: 14px;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-history-scroll {
+  overflow-x: auto !important;
+  border-radius: 12px;
+}
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table {
+  table-layout: fixed !important;
+  min-width: 1120px !important;
+  width: 100% !important;
+}
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table :is(th, td) {
+  box-sizing: border-box;
+  padding: 8px 10px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  vertical-align: middle !important;
+}
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table tbody td {
+  height: 48px !important;
+}
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(1) { width: 165px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(2) { width: auto !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(3) { width: 150px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(4) { width: 110px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(5) { width: 95px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(6) { width: 135px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(7) { width: 90px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(8) { width: 125px !important; }
+.bc-support.bc-support-customer-portal table.bc-support-customer-history-table th:nth-child(9) { width: 145px !important; }

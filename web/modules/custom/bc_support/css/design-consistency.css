@@ -245,19 +245,17 @@
 .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(8) { width: 8% !important; }
 .bc-support.bc-support-cases table.bc-support-queue-table th:nth-child(9) { width: 7% !important; }
 
-/* The right-hand ticket list has a more restrained reading width on large
-   screens, without reducing the sidebar or changing mobile layout. */
-@media (min-width: 1500px) {
-  .bc-support.bc-support-cases.bc-support-with-sidebar > .bc-support-with-sidebar__content {
-    width: 75% !important;
-    max-width: 100% !important;
-    min-width: 0;
-    justify-self: start;
+/* Reduce the left sidebar by 25% and give the freed space to the
+   right content column. Applied consistently to staff pages only; at
+   narrow viewport widths the existing single-column layout takes over. */
+@media (min-width: 901px) {
+  .bc-support.bc-support-with-sidebar {
+    --bc-rw-sidebar: clamp(187.5px, 14.25vw, 240px);
   }
-}
-@media (max-width: 1499px) {
-  .bc-support.bc-support-cases.bc-support-with-sidebar > .bc-support-with-sidebar__content {
+  .bc-support.bc-support-with-sidebar > .bc-support-with-sidebar__content {
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
+    justify-self: stretch;
   }
 }

@@ -1,0 +1,187 @@
+/*
+ * BC Support shared design contract.
+ *
+ * One visual scale for dashboard, staff tickets, reports, administration and
+ * the customer portal. Scoped to BC Support to avoid affecting the intranet
+ * theme or Drupal admin pages. Component-specific features remain intact.
+ */
+.bc-support {
+  --bc-design-font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --bc-design-ink: #1f2a26;
+  --bc-design-muted: #52635a;
+  --bc-design-green: #0f6e4a;
+  --bc-design-green-hover: #0c593c;
+  --bc-design-stroke: #dce5df;
+  --bc-design-surface: #ffffff;
+  --bc-design-radius: 12px;
+  --bc-design-control-radius: 8px;
+  --bc-design-gap: 14px;
+  color: var(--bc-design-ink);
+  font-family: var(--bc-design-font);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.bc-support,
+.bc-support *,
+.bc-support *::before,
+.bc-support *::after {
+  box-sizing: border-box;
+}
+.bc-support :is(h1, h2, h3, h4, p, a, label, button, input, select, textarea, th, td) {
+  font-family: var(--bc-design-font);
+}
+.bc-support :is(.bc-support-with-sidebar__content, .bc-support__main, .bc-support-queue-scroll, .bc-support-table-scroll) {
+  min-width: 0;
+}
+
+/* Shared headings, navigation and cards. Avoid touching message content. */
+.bc-support :is(.bc-support-standard-header, .bc-support-ticket-header, .bc-support-customer-header) {
+  border-radius: var(--bc-design-radius);
+}
+.bc-support :is(.bc-support-standard-header, .bc-support-ticket-header, .bc-support-customer-header) h1 {
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  font-weight: 720;
+  margin-top: 0;
+}
+.bc-support .bc-support__navigation {
+  gap: 6px;
+  border-radius: var(--bc-design-radius);
+}
+.bc-support .bc-support__navigation .bc-support__nav-item {
+  min-height: 38px;
+  padding: 8px 13px;
+  border-radius: var(--bc-design-control-radius);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.bc-support :is(.bc-support-side__panel, .bc-support__panel, .bc-support__metric,
+  .bc-support-queue-filters, .bc-support-queue-scroll, .bc-support-table-scroll,
+  .bc-support-ticket-pane, .bc-support-section__report) {
+  border-radius: var(--bc-design-radius);
+}
+.bc-support :is(.bc-support-side__panel, .bc-support__panel, .bc-support__metric,
+  .bc-support-queue-filters, .bc-support-ticket-pane) {
+  min-width: 0;
+}
+
+/* Consistent filter labels and controls throughout staff and customer views. */
+.bc-support :is(.bc-support-queue-filters, .bc-support-billing-filters,
+  .bc-support-customer-profile, .bc-support-group-admin, .bc-support-customer-order-form)
+  :is(label, legend) {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.bc-support :is(.bc-support-queue-filters, .bc-support-billing-filters,
+  .bc-support-customer-profile, .bc-support-group-admin)
+  :is(input[type="text"], input[type="search"], input[type="email"], input[type="date"], select) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  border-radius: var(--bc-design-control-radius);
+  border: 1px solid var(--bc-design-stroke);
+  background-color: var(--bc-design-surface);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.bc-support :is(.bc-support-queue-filters, .bc-support-billing-filters,
+  .bc-support-customer-profile, .bc-support-group-admin)
+  :is(input[type="text"], input[type="search"], input[type="email"], input[type="date"], select):focus-visible {
+  outline: 2px solid var(--bc-design-green);
+  outline-offset: 1px;
+}
+
+/* Common action sizing, without changing editor controls or modal buttons. */
+.bc-support :is(.bc-support-queue-filters, .bc-support-billing-filters,
+  .bc-support-customer-profile, .bc-support-group-admin, .bc-support-billing-bulk)
+  :is(input[type="submit"], button[type="submit"], .button) {
+  min-height: 40px;
+  border-radius: var(--bc-design-control-radius);
+  padding: 8px 15px;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.bc-support :is(.bc-support-queue-filters, .bc-support-billing-filters,
+  .bc-support-billing-bulk) :is(input[type="submit"], button[type="submit"]):focus-visible {
+  outline: 2px solid var(--bc-design-green);
+  outline-offset: 2px;
+}
+
+/* Ticket lists: natural row height and a shared compact density. The customer
+ * drag-and-drop controls keep their own hit targets and interactions. */
+.bc-support :is(.bc-support-queue-table, .bc-support-section__table) {
+  width: 100%;
+  border-spacing: 0;
+}
+.bc-support :is(.bc-support-queue-table, .bc-support-section__table) thead th {
+  height: auto;
+  padding: 11px 12px;
+  vertical-align: middle;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.bc-support :is(.bc-support-queue-table, .bc-support-section__table) tbody tr {
+  height: auto;
+  min-height: 0;
+}
+.bc-support :is(.bc-support-queue-table, .bc-support-section__table) tbody td {
+  height: auto;
+  min-height: 0;
+  padding: 11px 12px;
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.bc-support .bc-support-queue-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* Old group-column styles are intentionally not repeated here: group order
+ * itself conveys customer priority, without a separate numeric column. */
+
+/* Customer portal shares staff colors, spacing and type scale, but retains
+ * its separate navigation and access-controlled actions. */
+.bc-support.bc-support-customer-portal {
+  color: var(--bc-design-ink);
+  font-size: 16px;
+}
+.bc-support.bc-support-customer-portal .bc-support-customer-header {
+  padding: 18px 22px;
+  margin-bottom: var(--bc-design-gap);
+}
+.bc-support.bc-support-customer-portal .bc-support__navigation {
+  margin-bottom: var(--bc-design-gap);
+}
+.bc-support.bc-support-customer-portal .bc-support-order-help {
+  font-size: 14px;
+  color: var(--bc-design-muted);
+}
+
+/* Consistent mobile gutters and natural table scrolling, not squeezed cells. */
+@media (max-width: 900px) {
+  .bc-support :is(.bc-support-queue-scroll, .bc-support-table-scroll,
+    .bc-support-billing-table-wrapper, .bc-support-order-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .bc-support :is(.bc-support-standard-header, .bc-support-ticket-header,
+    .bc-support-customer-header) h1 {
+    font-size: clamp(22px, 4vw, 28px);
+  }
+}
+@media (max-width: 600px) {
+  .bc-support .bc-support__navigation {
+    gap: 4px;
+  }
+  .bc-support .bc-support__navigation .bc-support__nav-item {
+    padding: 8px 10px;
+  }
+  .bc-support :is(.bc-support-standard-header, .bc-support-customer-header) {
+    padding: 14px 16px;
+  }
+}
